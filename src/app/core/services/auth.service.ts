@@ -18,6 +18,8 @@ import {
 import { environment } from '../../../environments/environment';
 import { AppUser, AuthState } from '../models/user.model';
 
+const AUTH_USER_STORAGE_KEY = 'ubm_auth_user';
+
 @Injectable({
   providedIn: 'root'
 })
@@ -26,9 +28,12 @@ export class AuthService {
   private auth: Auth;
   private googleProvider = new GoogleAuthProvider();
 
+  // Initialize with cached user from localStorage if available for instant restore
+  private initialCachedUser: AppUser | null = this.getCachedUser();
+
   private state = signal<AuthState>({
-    user: null,
-    isAuthenticated: false,
+    user: this.initialCachedUser,
+    isAuthenticated: !!this.initialCachedUser,
     isLoading: true,
     error: null
   });
@@ -37,6 +42,12 @@ export class AuthService {
   readonly isAuthenticated = computed(() => this.state().isAuthenticated);
   readonly isLoading = computed(() => this.state().isLoading);
   readonly error = computed(() => this.state().error);
+
+  private authReadyResolve!: (isAuthed: boolean) => void;
+  readonly authReadyPromise: Promise<boolean> = new Promise((resolve) => {
+    this.authReadyResolve = resolve;
+  });
+  private isAuthReadySettled = false;
 
   constructor() {
     this.app = getApps().length === 0 ? initializeApp(environment.firebaseConfig) : getApp();
@@ -55,6 +66,25 @@ export class AuthService {
     this.checkRedirectResult();
   }
 
+  /**
+   * Returns a promise that resolves once Firebase Auth has restored credentials from storage.
+   */
+  async waitForAuthReady(): Promise<boolean> {
+    if (this.isAuthReadySettled) {
+      return this.state().isAuthenticated;
+    }
+    return this.authReadyPromise;
+  }
+
+  private getCachedUser(): AppUser | null {
+    try {
+      const raw = localStorage.getItem(AUTH_USER_STORAGE_KEY);
+      return raw ? JSON.parse(raw) : null;
+    } catch {
+      return null;
+    }
+  }
+
   private initAuthStateListener(): void {
     onAuthStateChanged(
       this.auth,
@@ -67,19 +97,36 @@ export class AuthService {
             photoURL: firebaseUser.photoURL,
             phoneNumber: firebaseUser.phoneNumber
           };
+
+          try {
+            localStorage.setItem(AUTH_USER_STORAGE_KEY, JSON.stringify(appUser));
+          } catch {
+            // Storage quota handled
+          }
+
           this.state.set({
             user: appUser,
             isAuthenticated: true,
             isLoading: false,
             error: null
           });
+
+          this.settleAuthReady(true);
         } else {
+          try {
+            localStorage.removeItem(AUTH_USER_STORAGE_KEY);
+          } catch {
+            // Ignore
+          }
+
           this.state.set({
             user: null,
             isAuthenticated: false,
             isLoading: false,
             error: null
           });
+
+          this.settleAuthReady(false);
         }
       },
       (error) => {
@@ -88,15 +135,23 @@ export class AuthService {
           isLoading: false,
           error: error.message
         }));
+        this.settleAuthReady(false);
       }
     );
+  }
+
+  private settleAuthReady(isAuthed: boolean): void {
+    if (!this.isAuthReadySettled) {
+      this.isAuthReadySettled = true;
+      this.authReadyResolve(isAuthed);
+    }
   }
 
   private async checkRedirectResult(): Promise<void> {
     try {
       const result = await getRedirectResult(this.auth);
       if (result?.user) {
-        // Auth state listener handles state propagation
+        // Auth listener handles user propagation
       }
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : 'Google sign-in redirect failed';
@@ -132,6 +187,12 @@ export class AuthService {
         phoneNumber: firebaseUser.phoneNumber
       };
 
+      try {
+        localStorage.setItem(AUTH_USER_STORAGE_KEY, JSON.stringify(appUser));
+      } catch {
+        // Ignore
+      }
+
       this.state.set({
         user: appUser,
         isAuthenticated: true,
@@ -163,6 +224,13 @@ export class AuthService {
         photoURL: cred.user.photoURL,
         phoneNumber: cred.user.phoneNumber
       };
+
+      try {
+        localStorage.setItem(AUTH_USER_STORAGE_KEY, JSON.stringify(appUser));
+      } catch {
+        // Ignore
+      }
+
       this.state.set({
         user: appUser,
         isAuthenticated: true,
@@ -171,7 +239,7 @@ export class AuthService {
       });
       return appUser;
     } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : 'Email sign-in failed';
+      const message = err instanceof Error ? err.message : 'Sign-in failed';
       this.state.update((s) => ({ ...s, isLoading: false, error: message }));
       throw err;
     }
@@ -191,6 +259,13 @@ export class AuthService {
         photoURL: cred.user.photoURL,
         phoneNumber: cred.user.phoneNumber
       };
+
+      try {
+        localStorage.setItem(AUTH_USER_STORAGE_KEY, JSON.stringify(appUser));
+      } catch {
+        // Ignore
+      }
+
       this.state.set({
         user: appUser,
         isAuthenticated: true,
@@ -208,6 +283,7 @@ export class AuthService {
   async signOut(): Promise<void> {
     this.state.update((s) => ({ ...s, isLoading: true }));
     try {
+      localStorage.removeItem(AUTH_USER_STORAGE_KEY);
       await firebaseSignOut(this.auth);
       this.state.set({
         user: null,

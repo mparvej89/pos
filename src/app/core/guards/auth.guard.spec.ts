@@ -9,7 +9,8 @@ describe('AuthGuards', () => {
 
   beforeEach(() => {
     routerSpy = jasmine.createSpyObj('Router', ['createUrlTree']);
-    authServiceSpy = jasmine.createSpyObj('AuthService', ['isAuthenticated']);
+    authServiceSpy = jasmine.createSpyObj('AuthService', ['isAuthenticated', 'waitForAuthReady']);
+    authServiceSpy.waitForAuthReady.and.resolveTo(true);
 
     TestBed.configureTestingModule({
       providers: [
@@ -19,21 +20,21 @@ describe('AuthGuards', () => {
     });
   });
 
-  it('authGuard allows access when user is authenticated', () => {
+  it('authGuard allows access when user is authenticated', async () => {
     authServiceSpy.isAuthenticated.and.returnValue(true);
-    const result = TestBed.runInInjectionContext(() => authGuard({} as any, {} as any));
+    const result = await TestBed.runInInjectionContext(() => authGuard({} as any, {} as any));
     expect(result).toBeTrue();
   });
 
-  it('authGuard redirects to login when user is unauthenticated', () => {
+  it('authGuard redirects to login when user is unauthenticated', async () => {
     authServiceSpy.isAuthenticated.and.returnValue(false);
-    TestBed.runInInjectionContext(() => authGuard({} as any, {} as any));
+    await TestBed.runInInjectionContext(() => authGuard({} as any, {} as any));
     expect(routerSpy.createUrlTree).toHaveBeenCalledWith(['/login']);
   });
 
-  it('unauthGuard allows access when user is not authenticated', () => {
+  it('unauthGuard allows access when user is not authenticated', async () => {
     authServiceSpy.isAuthenticated.and.returnValue(false);
-    const result = TestBed.runInInjectionContext(() => unauthGuard({} as any, {} as any));
+    const result = await TestBed.runInInjectionContext(() => unauthGuard({} as any, {} as any));
     expect(result).toBeTrue();
   });
 });
