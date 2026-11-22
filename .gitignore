@@ -1,0 +1,79 @@
+# ==============================================================================
+# Universal Business Management SaaS — Git Ignore Rules
+# ==============================================================================
+
+# OS & Filesystem Artifacts
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# IDE & Editor Configurations
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+.idea/
+*.sublime-project
+*.sublime-workspace
+*.swp
+*.swo
+
+# Local Backups & Legacy Review Bundles
+.backups/
+*.bak
+ARCHITECTURE_SPECIFICATION_SUITE_V2.1_REVIEW_BUNDLE.md
+DOCUMENTATION_REVISION_FINAL_AUDIT_REPORT.md
+
+# Node.js & Package Managers
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+lerna-debug.log*
+.pnpm-debug.log*
+
+# Angular Build Outputs & Cache
+.angular/
+dist/
+tmp/
+out-tsc/
+.sass-cache/
+
+# Ionic Framework & Capacitor Build Outputs
+www/
+.ionic/
+capacitor.config.json
+
+# Native Mobile Build Artifacts (Keep native scaffolding, ignore builds)
+android/app/build/
+android/.gradle/
+android/build/
+android/captures/
+ios/App/Pods/
+ios/App/build/
+ios/App/DerivedData/
+
+# Firebase Emulator Data & Logs
+.firebase/
+firebase-debug.log*
+firestore-debug.log*
+ui-debug.log*
+functions-debug.log*
+
+# Environment Variables & Credentials / Secrets
+.env
+.env.*
+!.env.example
+*.keystore
+*.jks
+*.p8
+*.p12
+*.mobileprovision
+service-account*.json
+google-services.json
+GoogleService-Info.plist
