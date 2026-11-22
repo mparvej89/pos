@@ -1,15 +1,227 @@
-.welcome-card {
-  border-radius: 16px;
+.dashboard-content {
+  --background: #f8fafc;
 }
 
-.user-row {
-  display: flex;
-  align-items: center;
-  gap: 16px;
+.dashboard-container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 12px 12px 32px;
+}
 
-  ion-avatar {
-    width: 56px;
-    height: 56px;
-    border: 2px solid #ffffff;
+.section-title {
+  padding: 8px 4px 4px;
+
+  h3 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 700;
+    color: #1e293b;
+    letter-spacing: -0.01em;
+  }
+}
+
+/* Setup Banner */
+.setup-banner-card {
+  border-radius: 16px;
+  border-left: 6px solid var(--ion-color-success);
+  box-shadow: 0 4px 12px rgba(22, 163, 74, 0.1);
+  background: #ffffff;
+  margin-bottom: 20px;
+
+  .banner-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: #fef2f2;
+    color: #dc2626;
+    padding: 4px 10px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+  }
+}
+
+/* Business Hero Banner */
+.business-hero-card {
+  border-radius: 16px;
+  background: linear-gradient(135deg, #1e3a8a 0%, #2563eb 100%);
+  color: #ffffff;
+  box-shadow: 0 8px 24px rgba(37, 99, 235, 0.2);
+  margin-bottom: 20px;
+
+  .hero-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .store-title {
+    font-size: 24px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    margin: 0 0 8px 0;
+    color: #ffffff;
+  }
+
+  .store-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .meta-chip {
+    --background: rgba(255, 255, 255, 0.2);
+    --color: #ffffff;
+    font-size: 12px;
+    height: 26px;
+  }
+
+  .status-badge {
+    padding: 6px 10px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 700;
+  }
+
+  .branch-info {
+    text-align: right;
+    background: rgba(255, 255, 255, 0.1);
+    padding: 8px 12px;
+    border-radius: 8px;
+
+    .text-muted {
+      color: rgba(255, 255, 255, 0.75);
+      font-size: 11px;
+    }
+
+    .branch-name {
+      font-weight: 700;
+      font-size: 14px;
+      color: #ffffff;
+    }
+  }
+}
+
+/* KPI Cards */
+.kpi-card {
+  border-radius: 14px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+  margin: 6px;
+
+  .kpi-inner {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .kpi-icon-box {
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 24px;
+    flex-shrink: 0;
+
+    &.bg-blue {
+      background: #eff6ff;
+      color: #2563eb;
+    }
+
+    &.bg-green {
+      background: #f0fdf4;
+      color: #16a34a;
+    }
+
+    &.bg-purple {
+      background: #faf5ff;
+      color: #9333ea;
+    }
+
+    &.bg-amber {
+      background: #fffbeb;
+      color: #d97706;
+    }
+  }
+
+  .kpi-data {
+    display: flex;
+    flex-direction: column;
+
+    .kpi-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: #64748b;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    .kpi-value {
+      font-size: 20px;
+      font-weight: 800;
+      color: #0f172a;
+      line-height: 1.2;
+      margin: 2px 0;
+    }
+
+    .kpi-subtext {
+      font-size: 11px;
+      color: #94a3b8;
+    }
+  }
+}
+
+/* Action Cards */
+.action-card {
+  border-radius: 14px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+  margin: 6px;
+  height: calc(100% - 12px);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+
+  ion-card-header {
+    padding-bottom: 4px;
+  }
+
+  .action-icon {
+    font-size: 32px;
+    margin-bottom: 8px;
+
+    &.text-green { color: #16a34a; }
+    &.text-blue { color: #2563eb; }
+    &.text-purple { color: #9333ea; }
+  }
+
+  ion-card-title {
+    font-size: 17px;
+    font-weight: 700;
+    color: #0f172a;
+  }
+
+  ion-card-subtitle {
+    font-size: 13px;
+    color: #64748b;
+  }
+
+  ion-card-content p {
+    font-size: 13px;
+    color: #475569;
+    line-height: 1.4;
+  }
+}
+
+@media (min-width: 768px) {
+  .dashboard-container {
+    padding: 24px 20px 48px;
   }
 }

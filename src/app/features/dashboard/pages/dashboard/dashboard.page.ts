@@ -1,6 +1,6 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import {
   IonHeader,
   IonToolbar,
@@ -14,16 +14,28 @@ import {
   IonButton,
   IonIcon,
   IonButtons,
-  IonAvatar,
   IonBadge,
   IonGrid,
   IonRow,
   IonCol,
+  IonChip,
   ToastController
 } from '@ionic/angular/standalone';
 import { addIcons } from 'ionicons';
-import { logOutOutline, businessOutline, cubeOutline, cartOutline, receiptOutline } from 'ionicons/icons';
+import {
+  logOutOutline,
+  businessOutline,
+  cubeOutline,
+  cartOutline,
+  receiptOutline,
+  trendingUpOutline,
+  walletOutline,
+  alertCircleOutline,
+  arrowForwardOutline,
+  settingsOutline
+} from 'ionicons/icons';
 import { AuthService } from '../../../../core/services/auth.service';
+import { BusinessService } from '../../../../core/services/business.service';
 
 @Component({
   selector: 'app-dashboard',
@@ -32,6 +44,7 @@ import { AuthService } from '../../../../core/services/auth.service';
   standalone: true,
   imports: [
     CommonModule,
+    RouterLink,
     IonHeader,
     IonToolbar,
     IonTitle,
@@ -44,24 +57,47 @@ import { AuthService } from '../../../../core/services/auth.service';
     IonButton,
     IonIcon,
     IonButtons,
-    IonAvatar,
     IonBadge,
     IonGrid,
     IonRow,
-    IonCol
+    IonCol,
+    IonChip
   ]
 })
-export class DashboardPage {
+export class DashboardPage implements OnInit {
   readonly authService = inject(AuthService);
+  readonly businessService = inject(BusinessService);
   private router = inject(Router);
   private toastCtrl = inject(ToastController);
 
+  isLoading = true;
+
   constructor() {
-    addIcons({ logOutOutline, businessOutline, cubeOutline, cartOutline, receiptOutline });
+    addIcons({
+      logOutOutline,
+      businessOutline,
+      cubeOutline,
+      cartOutline,
+      receiptOutline,
+      trendingUpOutline,
+      walletOutline,
+      alertCircleOutline,
+      arrowForwardOutline,
+      settingsOutline
+    });
+  }
+
+  async ngOnInit(): Promise<void> {
+    const user = this.authService.user();
+    if (user) {
+      await this.businessService.loadUserBusiness(user.uid);
+    }
+    this.isLoading = false;
   }
 
   async signOut(): Promise<void> {
     try {
+      this.businessService.clearBusiness();
       await this.authService.signOut();
       const toast = await this.toastCtrl.create({
         message: 'Signed out successfully',

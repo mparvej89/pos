@@ -1,0 +1,107 @@
+.setup-content {
+  --background: #f8fafc;
+}
+
+.setup-container {
+  max-width: 680px;
+  margin: 0 auto;
+  padding: 16px 16px 40px;
+}
+
+.setup-header {
+  margin-bottom: 8px;
+
+  .header-icon {
+    font-size: 48px;
+    margin-bottom: 8px;
+  }
+
+  h2 {
+    font-weight: 700;
+    color: #0f172a;
+    letter-spacing: -0.02em;
+  }
+
+  p {
+    font-size: 14px;
+    margin-top: 4px;
+  }
+}
+
+.step-segment {
+  --background: #ffffff;
+  border-radius: 12px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+  padding: 4px;
+
+  ion-segment-button {
+    --indicator-color: var(--ion-color-primary);
+    --color-checked: #ffffff;
+    min-height: 44px;
+    font-weight: 600;
+    border-radius: 8px;
+  }
+}
+
+.form-card {
+  border-radius: 16px;
+  background: #ffffff;
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
+  border: 1px solid #e2e8f0;
+  margin: 0;
+
+  ion-card-header {
+    padding-bottom: 8px;
+
+    ion-card-title {
+      font-size: 20px;
+      font-weight: 700;
+      color: #0f172a;
+    }
+
+    ion-card-subtitle {
+      font-size: 13px;
+      color: #64748b;
+      margin-top: 4px;
+    }
+  }
+}
+
+.form-item {
+  --background: #f8fafc;
+  --border-radius: 8px;
+  --padding-start: 12px;
+  --inner-padding-end: 12px;
+  margin-bottom: 8px;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+
+  &.item-has-focus {
+    border-color: var(--ion-color-primary);
+  }
+}
+
+.actions-row {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+
+  &.dual {
+    justify-content: space-between;
+  }
+
+  ion-button {
+    font-weight: 600;
+  }
+}
+
+/* Tablet & Desktop Responsiveness */
+@media (min-width: 768px) {
+  .setup-container {
+    padding-top: 32px;
+  }
+
+  .form-card {
+    padding: 12px;
+  }
+}

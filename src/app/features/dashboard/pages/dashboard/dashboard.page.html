@@ -1,66 +1,209 @@
 <ion-header [translucent]="true">
   <ion-toolbar color="primary">
-    <ion-title>Business Dashboard</ion-title>
+    <ion-title>
+      {{ businessService.currentBusiness()?.name || 'Business Dashboard' }}
+    </ion-title>
     <ion-buttons slot="end">
-      <ion-button (click)="signOut()">
+      <ion-button routerLink="/business-setup" *ngIf="businessService.hasBusiness()" title="Store Settings">
+        <ion-icon slot="icon-only" name="settings-outline"></ion-icon>
+      </ion-button>
+      <ion-button (click)="signOut()" title="Sign Out">
         <ion-icon slot="icon-only" name="log-out-outline"></ion-icon>
       </ion-button>
     </ion-buttons>
   </ion-toolbar>
 </ion-header>
 
-<ion-content [fullscreen]="true" class="ion-padding">
-  <!-- Business / User Header Banner -->
-  <ion-card color="primary" class="welcome-card">
-    <ion-card-header>
-      <div class="user-row">
-        <ion-avatar *ngIf="authService.user()?.photoURL">
-          <img [src]="authService.user()?.photoURL" alt="User avatar" />
-        </ion-avatar>
-        <div>
-          <ion-card-title>
-            Welcome, {{ authService.user()?.displayName || 'Merchant' }}
-          </ion-card-title>
-          <ion-card-subtitle class="ion-text-wrap" style="color: rgba(255, 255, 255, 0.85)">
-            {{ authService.user()?.email }}
-          </ion-card-subtitle>
+<ion-content [fullscreen]="true" class="dashboard-content">
+  <div class="dashboard-container">
+    <!-- Onboarding Card when no business setup is found -->
+    <ion-card *ngIf="!isLoading && !businessService.hasBusiness()" class="setup-banner-card">
+      <ion-card-header>
+        <div class="banner-badge">
+          <ion-icon name="alert-circle-outline"></ion-icon>
+          Action Required
         </div>
-      </div>
-    </ion-card-header>
-    <ion-card-content>
-      <ion-badge color="light">Owner Account</ion-badge>
-      <ion-badge color="success" class="ion-margin-start">Online Auth Active</ion-badge>
-    </ion-card-content>
-  </ion-card>
+        <ion-card-title class="ion-margin-top">Set Up Your Store Profile</ion-card-title>
+        <ion-card-subtitle>
+          Welcome, {{ authService.user()?.displayName || 'Merchant' }}! You have not configured a business yet.
+        </ion-card-subtitle>
+      </ion-card-header>
+      <ion-card-content>
+        <p>Complete a quick 1-minute setup to configure your currency, tax, branch, and start managing inventory.</p>
+        <ion-button expand="block" color="success" routerLink="/business-setup" class="ion-margin-top">
+          Start Business Setup Now
+          <ion-icon slot="end" name="arrow-forward-outline"></ion-icon>
+        </ion-button>
+      </ion-card-content>
+    </ion-card>
 
-  <!-- Quick Overview Grid -->
-  <ion-grid>
-    <ion-row>
-      <ion-col size="12" sizeMd="6">
-        <ion-card>
-          <ion-card-header>
-            <ion-icon name="business-outline" color="primary" size="large"></ion-icon>
-            <ion-card-title class="ion-margin-top">Business Setup</ion-card-title>
-            <ion-card-subtitle>Configure company profile & defaults</ion-card-subtitle>
-          </ion-card-header>
-          <ion-card-content>
-            <p>Setup currency, tax rules, default warehouse, and invoice printing settings.</p>
-          </ion-card-content>
-        </ion-card>
-      </ion-col>
+    <!-- Business Header Summary Banner -->
+    <ion-card *ngIf="businessService.hasBusiness()" class="business-hero-card">
+      <ion-card-content>
+        <div class="hero-header">
+          <div>
+            <h1 class="store-title">{{ businessService.currentBusiness()?.name }}</h1>
+            <div class="store-meta">
+              <ion-chip color="light" class="meta-chip">
+                <ion-icon name="business-outline"></ion-icon>
+                {{ businessService.currentBusiness()?.businessType }}
+              </ion-chip>
+              <ion-chip color="light" class="meta-chip">
+                Currency: {{ businessService.currentBusiness()?.currencySymbol }} ({{ businessService.currentBusiness()?.currencyCode }})
+              </ion-chip>
+              <ion-badge color="success" class="status-badge">Active Store</ion-badge>
+            </div>
+          </div>
+          <div class="branch-info" *ngIf="businessService.currentBusiness()?.defaultBranchName">
+            <small class="text-muted">Default Location</small>
+            <div class="branch-name">{{ businessService.currentBusiness()?.defaultBranchName }}</div>
+          </div>
+        </div>
+      </ion-card-content>
+    </ion-card>
 
-      <ion-col size="12" sizeMd="6">
-        <ion-card>
-          <ion-card-header>
-            <ion-icon name="cube-outline" color="secondary" size="large"></ion-icon>
-            <ion-card-title class="ion-margin-top">Inventory & Products</ion-card-title>
-            <ion-card-subtitle>Stock tracking with Moving Average Cost</ion-card-subtitle>
-          </ion-card-header>
-          <ion-card-content>
-            <p>Manage product catalog, batches, multi-units, and stock movement ledger.</p>
-          </ion-card-content>
-        </ion-card>
-      </ion-col>
-    </ion-row>
-  </ion-grid>
+    <!-- Key Performance Indicators (KPI Grid) -->
+    <div class="section-title">
+      <h3>Store Overview</h3>
+    </div>
+
+    <ion-grid class="ion-no-padding">
+      <ion-row>
+        <!-- KPI 1: Total Products -->
+        <ion-col size="12" sizeSm="6" sizeLg="3">
+          <ion-card class="kpi-card">
+            <ion-card-content>
+              <div class="kpi-inner">
+                <div class="kpi-icon-box bg-blue">
+                  <ion-icon name="cube-outline"></ion-icon>
+                </div>
+                <div class="kpi-data">
+                  <span class="kpi-label">Catalog Products</span>
+                  <span class="kpi-value">0</span>
+                  <span class="kpi-subtext">Active items</span>
+                </div>
+              </div>
+            </ion-card-content>
+          </ion-card>
+        </ion-col>
+
+        <!-- KPI 2: Today's Sales -->
+        <ion-col size="12" sizeSm="6" sizeLg="3">
+          <ion-card class="kpi-card">
+            <ion-card-content>
+              <div class="kpi-inner">
+                <div class="kpi-icon-box bg-green">
+                  <ion-icon name="trending-up-outline"></ion-icon>
+                </div>
+                <div class="kpi-data">
+                  <span class="kpi-label">Today's Sales</span>
+                  <span class="kpi-value">
+                    {{ businessService.currentBusiness()?.currencySymbol || '৳' }} 0.00
+                  </span>
+                  <span class="kpi-subtext">0 transactions</span>
+                </div>
+              </div>
+            </ion-card-content>
+          </ion-card>
+        </ion-col>
+
+        <!-- KPI 3: Stock Valuation -->
+        <ion-col size="12" sizeSm="6" sizeLg="3">
+          <ion-card class="kpi-card">
+            <ion-card-content>
+              <div class="kpi-inner">
+                <div class="kpi-icon-box bg-purple">
+                  <ion-icon name="receipt-outline"></ion-icon>
+                </div>
+                <div class="kpi-data">
+                  <span class="kpi-label">Stock Valuation (MAC)</span>
+                  <span class="kpi-value">
+                    {{ businessService.currentBusiness()?.currencySymbol || '৳' }} 0.00
+                  </span>
+                  <span class="kpi-subtext">0 units in stock</span>
+                </div>
+              </div>
+            </ion-card-content>
+          </ion-card>
+        </ion-col>
+
+        <!-- KPI 4: Customer Dues -->
+        <ion-col size="12" sizeSm="6" sizeLg="3">
+          <ion-card class="kpi-card">
+            <ion-card-content>
+              <div class="kpi-inner">
+                <div class="kpi-icon-box bg-amber">
+                  <ion-icon name="wallet-outline"></ion-icon>
+                </div>
+                <div class="kpi-data">
+                  <span class="kpi-label">Customer Receivables</span>
+                  <span class="kpi-value">
+                    {{ businessService.currentBusiness()?.currencySymbol || '৳' }} 0.00
+                  </span>
+                  <span class="kpi-subtext">Due balances</span>
+                </div>
+              </div>
+            </ion-card-content>
+          </ion-card>
+        </ion-col>
+      </ion-row>
+    </ion-grid>
+
+    <!-- Quick Operations Navigation -->
+    <div class="section-title ion-margin-top">
+      <h3>Quick Operations</h3>
+    </div>
+
+    <ion-grid class="ion-no-padding">
+      <ion-row>
+        <ion-col size="12" sizeMd="4">
+          <ion-card class="action-card">
+            <ion-card-header>
+              <ion-icon name="cart-outline" class="action-icon text-green"></ion-icon>
+              <ion-card-title>Point of Sale & Billing</ion-card-title>
+              <ion-card-subtitle>Create invoices and process customer sales</ion-card-subtitle>
+            </ion-card-header>
+            <ion-card-content>
+              <p>Fast offline-first POS with automated moving average cost and customer due tracking.</p>
+              <ion-button fill="outline" color="primary" expand="block" class="ion-margin-top">
+                Open Sales Terminal
+              </ion-button>
+            </ion-card-content>
+          </ion-card>
+        </ion-col>
+
+        <ion-col size="12" sizeMd="4">
+          <ion-card class="action-card">
+            <ion-card-header>
+              <ion-icon name="cube-outline" class="action-icon text-blue"></ion-icon>
+              <ion-card-title>Product & Inventory</ion-card-title>
+              <ion-card-subtitle>Manage categories, units, and stock balances</ion-card-subtitle>
+            </ion-card-header>
+            <ion-card-content>
+              <p>Configure multiple units, batches, expiry alerts, and immutable movement ledger.</p>
+              <ion-button fill="outline" color="primary" expand="block" class="ion-margin-top">
+                Manage Products
+              </ion-button>
+            </ion-card-content>
+          </ion-card>
+        </ion-col>
+
+        <ion-col size="12" sizeMd="4">
+          <ion-card class="action-card">
+            <ion-card-header>
+              <ion-icon name="receipt-outline" class="action-icon text-purple"></ion-icon>
+              <ion-card-title>Purchases & Receiving</ion-card-title>
+              <ion-card-subtitle>Stock-in and supplier payables</ion-card-subtitle>
+            </ion-card-header>
+            <ion-card-content>
+              <p>4-stage purchase receiving lifecycle updating moving average cost upon physical intake.</p>
+              <ion-button fill="outline" color="primary" expand="block" class="ion-margin-top">
+                New Purchase Entry
+              </ion-button>
+            </ion-card-content>
+          </ion-card>
+        </ion-col>
+      </ion-row>
+    </ion-grid>
+  </div>
 </ion-content>

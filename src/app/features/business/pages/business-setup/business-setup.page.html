@@ -1,0 +1,281 @@
+<ion-header [translucent]="true">
+  <ion-toolbar color="primary">
+    <ion-title>Business Setup</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content [fullscreen]="true" class="setup-content">
+  <div class="setup-container">
+    <!-- Header Banner -->
+    <div class="setup-header ion-text-center ion-padding">
+      <ion-icon name="business-outline" class="header-icon" color="primary"></ion-icon>
+      <h2 class="ion-no-margin">Set Up Your Store Profile</h2>
+      <ion-text color="medium">
+        <p>Configure your business identity, local currency, tax, and inventory defaults.</p>
+      </ion-text>
+    </div>
+
+    <!-- Step Progress Segment -->
+    <ion-segment [(ngModel)]="currentStep" class="step-segment ion-margin-bottom">
+      <ion-segment-button value="general">
+        <ion-icon name="business-outline"></ion-icon>
+        <ion-label>1. Identity</ion-label>
+      </ion-segment-button>
+      <ion-segment-button value="financial">
+        <ion-icon name="cash-outline"></ion-icon>
+        <ion-label>2. Currency & Tax</ion-label>
+      </ion-segment-button>
+      <ion-segment-button value="defaults">
+        <ion-icon name="storefront-outline"></ion-icon>
+        <ion-label>3. Defaults</ion-label>
+      </ion-segment-button>
+    </ion-segment>
+
+    <!-- Step 1: General Business Identity -->
+    <ion-card *ngIf="currentStep === 'general'" class="form-card">
+      <ion-card-header>
+        <ion-card-title>General Business Details</ion-card-title>
+        <ion-card-subtitle>Enter the trading name and operational category of your store</ion-card-subtitle>
+      </ion-card-header>
+
+      <ion-card-content>
+        <ion-grid class="ion-no-padding">
+          <ion-row>
+            <ion-col size="12">
+              <ion-item lines="inset" class="form-item">
+                <ion-input
+                  label="Business / Store Name *"
+                  labelPlacement="stacked"
+                  placeholder="e.g. Dhaka General Retail & Wholesale"
+                  [(ngModel)]="businessName"
+                  required
+                ></ion-input>
+              </ion-item>
+            </ion-col>
+
+            <ion-col size="12">
+              <ion-item lines="inset" class="form-item">
+                <ion-select
+                  label="Business Category *"
+                  labelPlacement="stacked"
+                  [(ngModel)]="businessType"
+                  interface="action-sheet"
+                >
+                  <ion-select-option *ngFor="let bt of businessTypes" [value]="bt.value">
+                    {{ bt.label }}
+                  </ion-select-option>
+                </ion-select>
+              </ion-item>
+            </ion-col>
+
+            <ion-col size="12" sizeMd="6">
+              <ion-item lines="inset" class="form-item">
+                <ion-input
+                  label="Contact Phone *"
+                  labelPlacement="stacked"
+                  type="tel"
+                  placeholder="+880 1711 000000"
+                  [(ngModel)]="phone"
+                  required
+                ></ion-input>
+              </ion-item>
+            </ion-col>
+
+            <ion-col size="12" sizeMd="6">
+              <ion-item lines="inset" class="form-item">
+                <ion-input
+                  label="Official Email"
+                  labelPlacement="stacked"
+                  type="email"
+                  placeholder="contact@yourbusiness.com"
+                  [(ngModel)]="email"
+                ></ion-input>
+              </ion-item>
+            </ion-col>
+
+            <ion-col size="12">
+              <ion-item lines="inset" class="form-item">
+                <ion-input
+                  label="Street Address / Market Location"
+                  labelPlacement="stacked"
+                  placeholder="Shop #12, Ground Floor, Central Market"
+                  [(ngModel)]="street"
+                ></ion-input>
+              </ion-item>
+            </ion-col>
+
+            <ion-col size="12" sizeMd="6">
+              <ion-item lines="inset" class="form-item">
+                <ion-input
+                  label="City / District"
+                  labelPlacement="stacked"
+                  placeholder="Dhaka"
+                  [(ngModel)]="city"
+                ></ion-input>
+              </ion-item>
+            </ion-col>
+
+            <ion-col size="12" sizeMd="6">
+              <ion-item lines="inset" class="form-item">
+                <ion-input
+                  label="Country"
+                  labelPlacement="stacked"
+                  placeholder="Bangladesh"
+                  [(ngModel)]="country"
+                ></ion-input>
+              </ion-item>
+            </ion-col>
+          </ion-row>
+        </ion-grid>
+
+        <div class="actions-row ion-margin-top">
+          <ion-button expand="block" color="primary" (click)="nextStep()">
+            Next: Currency & Tax
+            <ion-icon slot="end" name="arrow-forward-outline"></ion-icon>
+          </ion-button>
+        </div>
+      </ion-card-content>
+    </ion-card>
+
+    <!-- Step 2: Financial & Tax Settings -->
+    <ion-card *ngIf="currentStep === 'financial'" class="form-card">
+      <ion-card-header>
+        <ion-card-title>Currency & Tax Rules</ion-card-title>
+        <ion-card-subtitle>All monetary values are calculated with exact integer precision</ion-card-subtitle>
+      </ion-card-header>
+
+      <ion-card-content>
+        <ion-grid class="ion-no-padding">
+          <ion-row>
+            <ion-col size="12">
+              <ion-item lines="inset" class="form-item">
+                <ion-select
+                  label="Operating Currency *"
+                  labelPlacement="stacked"
+                  [(ngModel)]="currencyCode"
+                  interface="action-sheet"
+                >
+                  <ion-select-option *ngFor="let cur of currencies" [value]="cur.code">
+                    {{ cur.symbol }} — {{ cur.name }}
+                  </ion-select-option>
+                </ion-select>
+              </ion-item>
+              <ion-note class="ion-padding-start" color="medium">
+                Currency is fixed per tenant to maintain historical ledger integrity.
+              </ion-note>
+            </ion-col>
+
+            <ion-col size="12" sizeMd="6" class="ion-margin-top">
+              <ion-item lines="inset" class="form-item">
+                <ion-input
+                  label="Default Tax / VAT Rate (%)"
+                  labelPlacement="stacked"
+                  type="number"
+                  placeholder="0.00"
+                  [(ngModel)]="taxRatePercent"
+                  min="0"
+                  max="100"
+                  step="0.01"
+                ></ion-input>
+              </ion-item>
+              <ion-note class="ion-padding-start" color="medium">
+                Leave as 0 if your products are non-taxable or tax-exempt.
+              </ion-note>
+            </ion-col>
+
+            <ion-col size="12" sizeMd="6" class="ion-margin-top">
+              <ion-item lines="inset" class="form-item">
+                <ion-input
+                  label="Tax / VAT / BIN Number"
+                  labelPlacement="stacked"
+                  placeholder="e.g. BIN-001293848-01"
+                  [(ngModel)]="taxRegistrationNumber"
+                ></ion-input>
+              </ion-item>
+            </ion-col>
+          </ion-row>
+        </ion-grid>
+
+        <div class="actions-row dual ion-margin-top">
+          <ion-button fill="outline" color="medium" (click)="prevStep()">
+            <ion-icon slot="start" name="arrow-back-outline"></ion-icon>
+            Back
+          </ion-button>
+          <ion-button color="primary" (click)="nextStep()">
+            Next: Store Defaults
+            <ion-icon slot="end" name="arrow-forward-outline"></ion-icon>
+          </ion-button>
+        </div>
+      </ion-card-content>
+    </ion-card>
+
+    <!-- Step 3: Invoicing & Warehouse Defaults -->
+    <ion-card *ngIf="currentStep === 'defaults'" class="form-card">
+      <ion-card-header>
+        <ion-card-title>Invoicing & Inventory Defaults</ion-card-title>
+        <ion-card-subtitle>Setup default branch, warehouse, and server invoice sequence</ion-card-subtitle>
+      </ion-card-header>
+
+      <ion-card-content>
+        <ion-grid class="ion-no-padding">
+          <ion-row>
+            <ion-col size="12" sizeMd="6">
+              <ion-item lines="inset" class="form-item">
+                <ion-input
+                  label="Invoice Number Prefix"
+                  labelPlacement="stacked"
+                  placeholder="INV"
+                  [(ngModel)]="invoicePrefix"
+                ></ion-input>
+              </ion-item>
+              <ion-note class="ion-padding-start" color="medium">
+                Example: INV-00001 (Server sequential numbering).
+              </ion-note>
+            </ion-col>
+
+            <ion-col size="12" sizeMd="6">
+              <ion-item lines="inset" class="form-item">
+                <ion-input
+                  label="Default Store / Branch Name"
+                  labelPlacement="stacked"
+                  placeholder="Main Branch"
+                  [(ngModel)]="branchName"
+                ></ion-input>
+              </ion-item>
+            </ion-col>
+
+            <ion-col size="12" class="ion-margin-top">
+              <ion-item lines="inset" class="form-item">
+                <ion-input
+                  label="Default Warehouse / Stock Room"
+                  labelPlacement="stacked"
+                  placeholder="Main Warehouse"
+                  [(ngModel)]="warehouseName"
+                ></ion-input>
+              </ion-item>
+              <ion-note class="ion-padding-start" color="medium">
+                Inventory valuation and physical receiving are managed at this default location in V1.
+              </ion-note>
+            </ion-col>
+          </ion-row>
+        </ion-grid>
+
+        <div class="actions-row dual ion-margin-top">
+          <ion-button fill="outline" color="medium" (click)="prevStep()" [disabled]="isSubmitting">
+            <ion-icon slot="start" name="arrow-back-outline"></ion-icon>
+            Back
+          </ion-button>
+          <ion-button color="success" (click)="completeSetup()" [disabled]="isSubmitting">
+            <ng-container *ngIf="!isSubmitting; else submitSpinner">
+              <ion-icon slot="start" name="checkmark-circle-outline"></ion-icon>
+              Complete Setup & Open Store
+            </ng-container>
+            <ng-template #submitSpinner>
+              <ion-spinner name="crescent"></ion-spinner>
+            </ng-template>
+          </ion-button>
+        </div>
+      </ion-card-content>
+    </ion-card>
+  </div>
+</ion-content>

@@ -23,6 +23,12 @@ export const routes: Routes = [
     canActivate: [authGuard]
   },
   {
+    path: 'business-setup',
+    loadComponent: () =>
+      import('./features/business/pages/business-setup/business-setup.page').then((m) => m.BusinessSetupPage),
+    canActivate: [authGuard]
+  },
+  {
     path: '**',
     redirectTo: 'login'
   }

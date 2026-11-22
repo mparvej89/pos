@@ -1,0 +1,190 @@
+import { Injectable, signal, computed, inject } from '@angular/core';
+import { initializeApp, getApps, getApp, FirebaseApp } from 'firebase/app';
+import {
+  getFirestore,
+  Firestore,
+  doc,
+  setDoc,
+  getDoc,
+  collection,
+  query,
+  where,
+  getDocs,
+  connectFirestoreEmulator
+} from 'firebase/firestore';
+import { environment } from '../../../environments/environment';
+import { Business, BusinessMember, SUPPORTED_CURRENCIES } from '../models/business.model';
+import { AuthService } from './auth.service';
+
+const ACTIVE_BUSINESS_KEY = 'ubm_active_business_id';
+
+@Injectable({
+  providedIn: 'root'
+})
+export class BusinessService {
+  private authService = inject(AuthService);
+  private app: FirebaseApp;
+  private db: Firestore;
+
+  private currentBusinessSignal = signal<Business | null>(null);
+  private loadingSignal = signal<boolean>(false);
+
+  readonly currentBusiness = computed(() => this.currentBusinessSignal());
+  readonly isLoading = computed(() => this.loadingSignal());
+  readonly hasBusiness = computed(() => !!this.currentBusinessSignal());
+
+  constructor() {
+    this.app = getApps().length === 0 ? initializeApp(environment.firebaseConfig) : getApp();
+    this.db = getFirestore(this.app);
+
+    if (environment.useEmulators && environment.emulatorConfig?.firestoreHost) {
+      try {
+        connectFirestoreEmulator(
+          this.db,
+          environment.emulatorConfig.firestoreHost,
+          environment.emulatorConfig.firestorePort
+        );
+      } catch {
+        // Emulator already connected
+      }
+    }
+  }
+
+  async loadUserBusiness(uid: string): Promise<Business | null> {
+    this.loadingSignal.set(true);
+    try {
+      // 1. Try saved active business ID from local storage
+      const cachedBusinessId = localStorage.getItem(`${ACTIVE_BUSINESS_KEY}_${uid}`);
+      if (cachedBusinessId) {
+        const businessDoc = await getDoc(doc(this.db, 'businesses', cachedBusinessId));
+        if (businessDoc.exists() && businessDoc.data()['status'] === 'ACTIVE') {
+          const business = businessDoc.data() as Business;
+          this.currentBusinessSignal.set(business);
+          this.loadingSignal.set(false);
+          return business;
+        }
+      }
+
+      // 2. Query businesses where ownerUid == uid
+      const q = query(
+        collection(this.db, 'businesses'),
+        where('ownerUid', '==', uid),
+        where('status', '==', 'ACTIVE')
+      );
+      const querySnapshot = await getDocs(q);
+
+      if (!querySnapshot.empty) {
+        const firstDoc = querySnapshot.docs[0];
+        const business = firstDoc.data() as Business;
+        localStorage.setItem(`${ACTIVE_BUSINESS_KEY}_${uid}`, business.id);
+        this.currentBusinessSignal.set(business);
+        this.loadingSignal.set(false);
+        return business;
+      }
+
+      this.currentBusinessSignal.set(null);
+      this.loadingSignal.set(false);
+      return null;
+    } catch (err) {
+      console.error('Failed to load user business:', err);
+      this.loadingSignal.set(false);
+      return null;
+    }
+  }
+
+  async createBusiness(params: {
+    name: string;
+    businessType: Business['businessType'];
+    phone: string;
+    email: string;
+    currencyCode: string;
+    taxRatePercent: number; // e.g. 5 for 5%
+    taxRegistrationNumber?: string;
+    invoicePrefix?: string;
+    street?: string;
+    city?: string;
+    country?: string;
+    branchName?: string;
+    warehouseName?: string;
+  }): Promise<Business> {
+    const user = this.authService.user();
+    if (!user) {
+      throw new Error('Authentication required to create a business');
+    }
+
+    this.loadingSignal.set(true);
+    try {
+      // Deterministic or UUID business ID
+      const businessId = `biz_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
+      const now = new Date().toISOString();
+
+      const matchedCurrency =
+        SUPPORTED_CURRENCIES.find((c) => c.code === params.currencyCode) || SUPPORTED_CURRENCIES[0];
+
+      // Scale 4 for tax rate (e.g. 5% -> 50000)
+      const taxRatePercentScaled = Math.round((params.taxRatePercent || 0) * 10000);
+
+      const newBusiness: Business = {
+        id: businessId,
+        name: params.name.trim(),
+        businessType: params.businessType,
+        ownerUid: user.uid,
+        phone: params.phone.trim(),
+        email: params.email.trim() || user.email || '',
+        address: {
+          street: params.street?.trim() || '',
+          city: params.city?.trim() || '',
+          country: params.country?.trim() || ''
+        },
+        currencyCode: matchedCurrency.code,
+        currencySymbol: matchedCurrency.symbol,
+        currencyDecimals: 2,
+        taxRatePercentScaled,
+        taxRegistrationNumber: params.taxRegistrationNumber?.trim() || '',
+        invoicePrefix: (params.invoicePrefix || 'INV').trim().toUpperCase(),
+        invoiceNextNumber: 1,
+        defaultBranchId: 'branch_main',
+        defaultBranchName: params.branchName?.trim() || 'Main Branch',
+        defaultWarehouseId: 'warehouse_main',
+        defaultWarehouseName: params.warehouseName?.trim() || 'Main Warehouse',
+        status: 'ACTIVE',
+        createdAt: now,
+        updatedAt: now
+      };
+
+      // 1. Save business document under /businesses/{businessId}
+      await setDoc(doc(this.db, 'businesses', businessId), newBusiness);
+
+      // 2. Add owner to /businesses/{businessId}/members/{userId}
+      const memberDoc: BusinessMember = {
+        userId: user.uid,
+        businessId,
+        role: 'OWNER',
+        status: 'ACTIVE',
+        email: user.email || '',
+        displayName: user.displayName || null,
+        joinedAt: now
+      };
+      await setDoc(doc(this.db, `businesses/${businessId}/members`, user.uid), memberDoc);
+
+      // 3. Cache locally and update signal
+      localStorage.setItem(`${ACTIVE_BUSINESS_KEY}_${user.uid}`, businessId);
+      this.currentBusinessSignal.set(newBusiness);
+      this.loadingSignal.set(false);
+
+      return newBusiness;
+    } catch (err) {
+      this.loadingSignal.set(false);
+      console.error('Error creating business:', err);
+      throw err;
+    }
+  }
+
+  clearBusiness(): void {
+    const user = this.authService.user();
+    if (user) {
+      localStorage.removeItem(`${ACTIVE_BUSINESS_KEY}_${user.uid}`);
+    }
+    this.currentBusinessSignal.set(null);
+  }
+}
