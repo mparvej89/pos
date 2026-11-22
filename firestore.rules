@@ -1,0 +1,46 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    match /businesses/{businessId} {
+      // Allow authenticated user to create their business if they are the owner
+      allow create: if isAuthenticated() && request.resource.data.ownerUid == request.auth.uid;
+
+      // Allow read & update if the user is the owner or a tenant member
+      allow read, update: if isAuthenticated() && (
+        resource.data.ownerUid == request.auth.uid ||
+        request.resource.data.ownerUid == request.auth.uid ||
+        exists(/databases/$(database)/documents/businesses/$(businessId)/members/$(request.auth.uid))
+      );
+
+      // Prohibit hard delete (soft deactivation only)
+      allow delete: if false;
+
+      // Members subcollection
+      match /members/{memberId} {
+        allow read: if isAuthenticated();
+        allow write: if isAuthenticated() && (
+          memberId == request.auth.uid ||
+          get(/databases/$(database)/documents/businesses/$(businessId)).data.ownerUid == request.auth.uid
+        );
+      }
+
+      // All business operational subcollections (products, categories, purchases, sales, stock_ledger, etc.)
+      match /{subcollection=**} {
+        allow read, write: if isAuthenticated() && (
+          get(/databases/$(database)/documents/businesses/$(businessId)).data.ownerUid == request.auth.uid ||
+          exists(/databases/$(database)/documents/businesses/$(businessId)/members/$(request.auth.uid))
+        );
+      }
+    }
+
+    // Default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

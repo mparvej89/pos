@@ -10,6 +10,7 @@ import {
   query,
   where,
   getDocs,
+  writeBatch,
   connectFirestoreEmulator
 } from 'firebase/firestore';
 import { environment } from '../../../environments/environment';
@@ -156,10 +157,13 @@ export class BusinessService {
         updatedAt: now
       };
 
-      // 1. Save business document under /businesses/{businessId}
-      await setDoc(doc(this.db, 'businesses', businessId), newBusiness);
+      // 1. Atomic write using Firestore writeBatch
+      const batch = writeBatch(this.db);
 
-      // 2. Add owner to /businesses/{businessId}/members/{userId}
+      const businessRef = doc(this.db, 'businesses', businessId);
+      batch.set(businessRef, newBusiness);
+
+      const memberRef = doc(this.db, `businesses/${businessId}/members`, user.uid);
       const memberDoc: BusinessMember = {
         userId: user.uid,
         businessId,
@@ -169,7 +173,9 @@ export class BusinessService {
         displayName: user.displayName || null,
         joinedAt: now
       };
-      await setDoc(doc(this.db, `businesses/${businessId}/members`, user.uid), memberDoc);
+      batch.set(memberRef, memberDoc);
+
+      await batch.commit();
 
       // 3. Cache locally and update signal
       localStorage.setItem(`${ACTIVE_BUSINESS_KEY}_${user.uid}`, businessId);
