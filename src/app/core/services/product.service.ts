@@ -1,7 +1,6 @@
 import { Injectable, signal, computed, inject } from '@angular/core';
-import { initializeApp, getApps, getApp, FirebaseApp } from 'firebase/app';
+import { FirebaseApp } from 'firebase/app';
 import {
-  getFirestore,
   Firestore,
   doc,
   collection,
@@ -9,10 +8,9 @@ import {
   where,
   getDocs,
   writeBatch,
-  updateDoc,
-  connectFirestoreEmulator
+  updateDoc
 } from 'firebase/firestore';
-import { environment } from '../../../environments/environment';
+import { getFirebaseApp, getAppFirestore } from '../firebase/firestore';
 import {
   Category,
   Brand,
@@ -46,20 +44,8 @@ export class ProductService {
   readonly isLoading = computed(() => this.isLoadingSignal());
 
   constructor() {
-    this.app = getApps().length === 0 ? initializeApp(environment.firebaseConfig) : getApp();
-    this.db = getFirestore(this.app);
-
-    if (environment.useEmulators && environment.emulatorConfig?.firestoreHost) {
-      try {
-        connectFirestoreEmulator(
-          this.db,
-          environment.emulatorConfig.firestoreHost,
-          environment.emulatorConfig.firestorePort
-        );
-      } catch {
-        // Emulator already connected
-      }
-    }
+    this.app = getFirebaseApp();
+    this.db = getAppFirestore();
   }
 
   // --------------------------------------------------------------------------

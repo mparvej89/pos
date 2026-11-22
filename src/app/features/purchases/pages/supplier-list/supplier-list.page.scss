@@ -1,0 +1,39 @@
+.page-container {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 8px 4px 96px;
+}
+
+.summary-card ion-card-content {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+
+  .summary-label { font-size: 13px; color: var(--ion-color-medium); font-weight: 600; }
+  .summary-value { font-size: 20px; font-weight: 800; color: var(--ion-color-dark); }
+}
+
+.rounded-list { margin: 0 10px; border-radius: 12px; }
+
+ion-label p ion-icon { vertical-align: middle; margin-right: 2px; }
+
+.end-col {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+}
+
+.state-msg { text-align: center; color: var(--ion-color-medium); padding: 40px 0; }
+
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 48px 24px;
+
+  ion-icon { font-size: 64px; color: var(--ion-color-medium); }
+  h3 { margin: 12px 0 4px; font-weight: 700; }
+  p { color: var(--ion-color-medium); margin: 0 0 20px; }
+}

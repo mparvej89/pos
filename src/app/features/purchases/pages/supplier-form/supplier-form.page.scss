@@ -1,0 +1,32 @@
+.form-content { --background: var(--ion-color-light); }
+
+.form-container {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 4px 0 32px;
+}
+
+ion-card-title { font-size: 16px; font-weight: 700; }
+
+.phone-row {
+  display: flex;
+  gap: 8px;
+
+  .dial-item { flex: 0 0 130px; }
+  .number-item { flex: 1; }
+}
+
+.balance-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 6px 0;
+  font-size: 14px;
+}
+
+.hint {
+  display: block;
+  font-size: 12px;
+  margin-top: 8px;
+}
+
+.submit-area { margin: 16px 12px; }

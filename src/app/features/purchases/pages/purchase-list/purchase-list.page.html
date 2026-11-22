@@ -1,0 +1,70 @@
+<ion-header [translucent]="true">
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/dashboard"></ion-back-button>
+    </ion-buttons>
+    <ion-title>Purchases</ion-title>
+    <ion-buttons slot="end">
+      <ion-button (click)="goSuppliers()" title="Suppliers">
+        <ion-icon name="people-outline" slot="icon-only"></ion-icon>
+      </ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+  <ion-toolbar>
+    <ion-searchbar placeholder="Search number, supplier, bill no…" [debounce]="250" (ionInput)="onSearch($event)"></ion-searchbar>
+  </ion-toolbar>
+  <ion-toolbar>
+    <ion-segment [value]="filter()" (ionChange)="onFilter($event)" [scrollable]="true">
+      <ion-segment-button value="all"><ion-label>All</ion-label></ion-segment-button>
+      <ion-segment-button value="draft"><ion-label>Drafts</ion-label></ion-segment-button>
+      <ion-segment-button value="open"><ion-label>To Receive ({{ openCount() }})</ion-label></ion-segment-button>
+      <ion-segment-button value="received"><ion-label>Received</ion-label></ion-segment-button>
+    </ion-segment>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content [fullscreen]="true">
+  <ion-refresher slot="fixed" (ionRefresh)="handleRefresh($event)">
+    <ion-refresher-content></ion-refresher-content>
+  </ion-refresher>
+
+  <div class="page-container">
+    @if (isLoading()) {
+      <p class="state-msg">Loading purchases…</p>
+    } @else if (filtered().length === 0) {
+      <div class="empty-state">
+        <ion-icon name="receipt-outline"></ion-icon>
+        <h3>No purchases here</h3>
+        <p>Record what you buy from suppliers, then receive goods into stock.</p>
+        <ion-button (click)="create()">
+          <ion-icon name="add-outline" slot="start"></ion-icon>
+          New Purchase
+        </ion-button>
+      </div>
+    } @else {
+      <ion-list lines="full" class="rounded-list">
+        @for (p of filtered(); track p.id) {
+          <ion-item button detail="true" (click)="open(p)">
+            <ion-label>
+              <h2 class="po-number">{{ p.purchaseNumber }}</h2>
+              <p>{{ p.supplierName }}</p>
+              <p class="meta">{{ p.purchaseDate }} · {{ p.lines.length }} item(s)
+                @if (p.supplierReference) { · Bill {{ p.supplierReference }} }
+              </p>
+            </ion-label>
+            <div slot="end" class="end-col">
+              <strong>{{ currency() }} {{ format(p.totalMinor) }}</strong>
+              <ion-badge [color]="statusColor[p.status]">{{ statusLabel[p.status] }}</ion-badge>
+            </div>
+          </ion-item>
+        }
+      </ion-list>
+    }
+  </div>
+
+  <ion-fab slot="fixed" vertical="bottom" horizontal="end">
+    <ion-fab-button (click)="create()">
+      <ion-icon name="add-outline"></ion-icon>
+    </ion-fab-button>
+  </ion-fab>
+</ion-content>

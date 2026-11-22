@@ -1,0 +1,70 @@
+<ion-header [translucent]="true">
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/dashboard"></ion-back-button>
+    </ion-buttons>
+    <ion-title>Suppliers</ion-title>
+  </ion-toolbar>
+  <ion-toolbar>
+    <ion-searchbar placeholder="Search name, company, phone…" [debounce]="250" (ionInput)="onSearch($event)"></ion-searchbar>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content [fullscreen]="true">
+  <ion-refresher slot="fixed" (ionRefresh)="handleRefresh($event)">
+    <ion-refresher-content></ion-refresher-content>
+  </ion-refresher>
+
+  <div class="page-container">
+    <ion-card class="summary-card">
+      <ion-card-content>
+        <span class="summary-label">Total Supplier Payables</span>
+        <span class="summary-value">{{ currency() }} {{ format(totalPayable()) }}</span>
+      </ion-card-content>
+    </ion-card>
+
+    @if (isLoading()) {
+      <p class="state-msg">Loading suppliers…</p>
+    } @else if (filtered().length === 0) {
+      <div class="empty-state">
+        <ion-icon name="people-outline"></ion-icon>
+        <h3>No suppliers found</h3>
+        <p>Add the businesses you buy stock from.</p>
+        <ion-button (click)="create()">
+          <ion-icon name="add-outline" slot="start"></ion-icon>
+          Add Supplier
+        </ion-button>
+      </div>
+    } @else {
+      <ion-list lines="full" class="rounded-list">
+        @for (s of filtered(); track s.id) {
+          <ion-item button detail="true" (click)="openSupplier(s)">
+            <ion-label>
+              <h2>{{ s.name }}</h2>
+              @if (s.companyName) {
+                <p><ion-icon name="business-outline"></ion-icon> {{ s.companyName }}</p>
+              }
+              @if (s.phone) {
+                <p><ion-icon name="call-outline"></ion-icon> {{ s.phone }}</p>
+              }
+            </ion-label>
+            <div slot="end" class="end-col">
+              <ion-badge [color]="s.payableBalanceMinor > 0 ? 'warning' : 'success'">
+                {{ currency() }} {{ format(s.payableBalanceMinor) }}
+              </ion-badge>
+              @if (!s.isActive) {
+                <ion-badge color="medium">Inactive</ion-badge>
+              }
+            </div>
+          </ion-item>
+        }
+      </ion-list>
+    }
+  </div>
+
+  <ion-fab slot="fixed" vertical="bottom" horizontal="end">
+    <ion-fab-button (click)="create()">
+      <ion-icon name="add-outline"></ion-icon>
+    </ion-fab-button>
+  </ion-fab>
+</ion-content>

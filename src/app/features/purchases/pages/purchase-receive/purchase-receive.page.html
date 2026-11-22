@@ -1,0 +1,103 @@
+<ion-header [translucent]="true">
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/purchases"></ion-back-button>
+    </ion-buttons>
+    <ion-title>Receive {{ purchase?.purchaseNumber }}</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content [fullscreen]="true" class="receive-content">
+  <div class="receive-container">
+    @if (isLoading()) {
+      <p class="state-msg">Loading…</p>
+    } @else if (purchase) {
+      <ion-card>
+        <ion-card-content class="summary">
+          <div>
+            <div class="supplier">{{ purchase.supplierName }}</div>
+            <div class="meta">{{ purchase.purchaseDate }}</div>
+          </div>
+          <div class="quick">
+            <ion-button size="small" fill="outline" (click)="receiveAll()">Fill All</ion-button>
+            <ion-button size="small" fill="clear" color="medium" (click)="clearAll()">Clear</ion-button>
+          </div>
+        </ion-card-content>
+      </ion-card>
+
+      @for (row of rows; track row.line.lineId) {
+        <ion-card class="row-card" [class.has-error]="submitted && rowError(row)">
+          <ion-card-content>
+            <div class="row-head">
+              <div>
+                <div class="name">{{ row.line.productName }}
+                  @if (row.line.hasBatchExpiry) { <ion-badge color="tertiary">Batch</ion-badge> }
+                </div>
+                <div class="meta">
+                  Ordered {{ qty(row.line.baseQuantityScaled) }} · Received {{ qty(row.line.receivedBaseQuantityScaled) }} ·
+                  <strong>Remaining {{ qty(row.remainingScaled) }} {{ row.line.baseUnitShortCode }}</strong>
+                </div>
+                <div class="meta">Cost {{ currency() }} {{ costPerBase(row) }} / {{ row.line.baseUnitShortCode }}</div>
+              </div>
+              <div class="value">{{ currency() }} {{ rowValue(row) }}</div>
+            </div>
+
+            <ion-grid class="ion-no-padding">
+              <ion-row>
+                <ion-col size="12" [sizeMd]="row.line.hasBatchExpiry ? '4' : '12'">
+                  <ion-item lines="none" class="compact">
+                    <ion-input
+                      [label]="'Receive now (' + row.line.baseUnitShortCode + ')'"
+                      labelPlacement="stacked"
+                      type="number"
+                      inputmode="decimal"
+                      min="0"
+                      [(ngModel)]="row.qtyStr">
+                    </ion-input>
+                  </ion-item>
+                </ion-col>
+                @if (row.line.hasBatchExpiry) {
+                  <ion-col size="12" [sizeMd]="row.line.isExpiryTracked ? '4' : '8'">
+                    <ion-item lines="none" class="compact">
+                      <ion-input label="Batch No. *" labelPlacement="stacked" [(ngModel)]="row.batchNumber" [maxlength]="60" placeholder="e.g. B-2026-01"></ion-input>
+                    </ion-item>
+                  </ion-col>
+                  @if (row.line.isExpiryTracked) {
+                    <ion-col size="12" sizeMd="4">
+                      <ion-item lines="none" class="compact">
+                        <ion-input label="Expiry Date" labelPlacement="stacked" type="date" [(ngModel)]="row.expiryDate"></ion-input>
+                      </ion-item>
+                    </ion-col>
+                  }
+                }
+              </ion-row>
+            </ion-grid>
+
+            @if (submitted && rowError(row)) {
+              <ion-note color="danger" class="field-error">{{ rowError(row) }}</ion-note>
+            }
+          </ion-card-content>
+        </ion-card>
+      }
+
+      <ion-card>
+        <ion-card-content>
+          <ion-item lines="none">
+            <ion-textarea label="Receiving Notes" labelPlacement="stacked" [(ngModel)]="notes" [autoGrow]="true" [maxlength]="500" placeholder="Optional (e.g. delivery challan no.)"></ion-textarea>
+          </ion-item>
+          <div class="total-row">
+            <span>Stock value received</span>
+            <strong>{{ currency() }} {{ totalValue }}</strong>
+          </div>
+        </ion-card-content>
+      </ion-card>
+
+      <div class="actions">
+        <ion-button expand="block" color="success" size="large" (click)="submit()" [disabled]="isSaving()">
+          <ion-icon name="download-outline" slot="start"></ion-icon>
+          {{ isSaving() ? 'Updating stock…' : 'Receive into Stock' }}
+        </ion-button>
+      </div>
+    }
+  </div>
+</ion-content>

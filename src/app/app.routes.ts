@@ -65,6 +65,55 @@ export const routes: Routes = [
       import('./features/products/pages/unit-list/unit-list.page').then((m) => m.UnitListPage),
     canActivate: [authGuard]
   },
+  // ── Suppliers & Purchases ───────────────────────────────────────────────────
+  {
+    path: 'suppliers',
+    loadComponent: () =>
+      import('./features/purchases/pages/supplier-list/supplier-list.page').then((m) => m.SupplierListPage),
+    canActivate: [authGuard]
+  },
+  {
+    path: 'suppliers/new',
+    loadComponent: () =>
+      import('./features/purchases/pages/supplier-form/supplier-form.page').then((m) => m.SupplierFormPage),
+    canActivate: [authGuard]
+  },
+  {
+    path: 'suppliers/:id/edit',
+    loadComponent: () =>
+      import('./features/purchases/pages/supplier-form/supplier-form.page').then((m) => m.SupplierFormPage),
+    canActivate: [authGuard]
+  },
+  {
+    path: 'purchases',
+    loadComponent: () =>
+      import('./features/purchases/pages/purchase-list/purchase-list.page').then((m) => m.PurchaseListPage),
+    canActivate: [authGuard]
+  },
+  {
+    path: 'purchases/new',
+    loadComponent: () =>
+      import('./features/purchases/pages/purchase-form/purchase-form.page').then((m) => m.PurchaseFormPage),
+    canActivate: [authGuard]
+  },
+  {
+    path: 'purchases/:id/edit',
+    loadComponent: () =>
+      import('./features/purchases/pages/purchase-form/purchase-form.page').then((m) => m.PurchaseFormPage),
+    canActivate: [authGuard]
+  },
+  {
+    path: 'purchases/:id/receive',
+    loadComponent: () =>
+      import('./features/purchases/pages/purchase-receive/purchase-receive.page').then((m) => m.PurchaseReceivePage),
+    canActivate: [authGuard]
+  },
+  {
+    path: 'purchases/:id',
+    loadComponent: () =>
+      import('./features/purchases/pages/purchase-detail/purchase-detail.page').then((m) => m.PurchaseDetailPage),
+    canActivate: [authGuard]
+  },
   // ── Catch-all ───────────────────────────────────────────────────────────────
   {
     path: '**',

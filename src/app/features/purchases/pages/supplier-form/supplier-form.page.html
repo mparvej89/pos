@@ -1,0 +1,132 @@
+<ion-header [translucent]="true">
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/suppliers"></ion-back-button>
+    </ion-buttons>
+    <ion-title>{{ isEdit ? 'Edit Supplier' : 'New Supplier' }}</ion-title>
+    <ion-buttons slot="end">
+      @if (isEdit) {
+        <ion-button color="danger" (click)="confirmDelete()">
+          <ion-icon name="trash-outline" slot="icon-only"></ion-icon>
+        </ion-button>
+      }
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content [fullscreen]="true" class="form-content">
+  <div class="form-container">
+    <ion-card>
+      <ion-card-header><ion-card-title>Supplier Details</ion-card-title></ion-card-header>
+      <ion-card-content>
+        <ion-list lines="none">
+          <ion-item [class.ion-invalid]="show('name')" [class.ion-touched]="touched.name">
+            <ion-input
+              label="Supplier Name *"
+              labelPlacement="stacked"
+              [(ngModel)]="name"
+              (ionBlur)="touch('name')"
+              placeholder="e.g. Rahim Traders"
+              [maxlength]="120"
+              [errorText]="error('name')">
+            </ion-input>
+          </ion-item>
+
+          <ion-item>
+            <ion-input label="Company Name" labelPlacement="stacked" [(ngModel)]="companyName" placeholder="Optional" [maxlength]="120"></ion-input>
+          </ion-item>
+
+          <div class="phone-row">
+            <ion-item class="dial-item">
+              <ion-select label="Code" labelPlacement="stacked" [(ngModel)]="countryCode" interface="popover" (ionChange)="onPhoneInput(phoneNational)">
+                @for (d of dialCodes; track d.code) {
+                  <ion-select-option [value]="d.code">{{ d.flag }} {{ d.dialCode }}</ion-select-option>
+                }
+              </ion-select>
+            </ion-item>
+            <ion-item class="number-item" [class.ion-invalid]="show('phone')" [class.ion-touched]="touched.phone">
+              <ion-input
+                label="Phone"
+                labelPlacement="stacked"
+                type="tel"
+                inputmode="numeric"
+                [ngModel]="phoneNational"
+                (ngModelChange)="onPhoneInput($event)"
+                (ionBlur)="touch('phone')"
+                [placeholder]="selectedDial.example"
+                [maxlength]="selectedDial.maxDigits"
+                [errorText]="error('phone')">
+              </ion-input>
+            </ion-item>
+          </div>
+
+          <ion-item [class.ion-invalid]="show('email')" [class.ion-touched]="touched.email">
+            <ion-input
+              label="Email"
+              labelPlacement="stacked"
+              type="email"
+              inputmode="email"
+              [(ngModel)]="email"
+              (ionBlur)="touch('email')"
+              placeholder="Optional"
+              [errorText]="error('email')">
+            </ion-input>
+          </ion-item>
+
+          <ion-item>
+            <ion-textarea label="Address" labelPlacement="stacked" [(ngModel)]="address" [autoGrow]="true" [maxlength]="300" placeholder="Optional"></ion-textarea>
+          </ion-item>
+
+          <ion-item>
+            <ion-textarea label="Notes" labelPlacement="stacked" [(ngModel)]="notes" [autoGrow]="true" [maxlength]="500" placeholder="Optional"></ion-textarea>
+          </ion-item>
+
+          <ion-item>
+            <ion-toggle [(ngModel)]="isActive" justify="space-between">Active supplier</ion-toggle>
+          </ion-item>
+        </ion-list>
+      </ion-card-content>
+    </ion-card>
+
+    <ion-card>
+      <ion-card-header><ion-card-title>Balance</ion-card-title></ion-card-header>
+      <ion-card-content>
+        @if (!isEdit) {
+          <ion-list lines="none">
+            <ion-item [class.ion-invalid]="show('openingBalance')" [class.ion-touched]="touched.openingBalance">
+              <ion-input
+                [label]="'Opening Payable (' + currency + ')'"
+                labelPlacement="stacked"
+                type="number"
+                inputmode="decimal"
+                min="0"
+                [(ngModel)]="openingBalanceStr"
+                (ionBlur)="touch('openingBalance')"
+                placeholder="0.00"
+                [errorText]="error('openingBalance')">
+              </ion-input>
+            </ion-item>
+          </ion-list>
+          <ion-note class="hint">Amount you already owe this supplier before using the app.</ion-note>
+        } @else {
+          <div class="balance-row">
+            <span>Opening payable</span>
+            <strong>{{ currency }} {{ openingBalanceStr }}</strong>
+          </div>
+          <div class="balance-row">
+            <span>Current payable</span>
+            <strong>{{ currency }} {{ formatMinor(currentPayableMinor) }}</strong>
+          </div>
+          <ion-note class="hint">Balances change only through purchases and payments.</ion-note>
+        }
+      </ion-card-content>
+    </ion-card>
+
+    <div class="submit-area">
+      <ion-button expand="block" size="large" (click)="save()" [disabled]="isSaving()">
+        <ion-icon name="checkmark-outline" slot="start"></ion-icon>
+        {{ isSaving() ? 'Saving…' : (isEdit ? 'Save Changes' : 'Create Supplier') }}
+      </ion-button>
+    </div>
+  </div>
+</ion-content>

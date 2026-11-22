@@ -35,11 +35,15 @@ import {
   settingsOutline,
   addOutline,
   pricetagOutline,
-  scaleOutline
+  scaleOutline,
+  peopleOutline,
+  folderOpenOutline
 } from 'ionicons/icons';
 import { AuthService } from '../../../../core/services/auth.service';
 import { BusinessService } from '../../../../core/services/business.service';
 import { ProductService } from '../../../../core/services/product.service';
+import { SupplierService } from '../../../../core/services/supplier.service';
+import { PurchaseService } from '../../../../core/services/purchase.service';
 import { MathEngine } from '../../../../core/utils/math-engine';
 
 @Component({
@@ -73,6 +77,8 @@ export class DashboardPage implements OnInit {
   readonly authService = inject(AuthService);
   readonly businessService = inject(BusinessService);
   readonly productService = inject(ProductService);
+  readonly supplierService = inject(SupplierService);
+  readonly purchaseService = inject(PurchaseService);
   private router = inject(Router);
   private toastCtrl = inject(ToastController);
 
@@ -96,6 +102,16 @@ export class DashboardPage implements OnInit {
     return MathEngine.minorToDecimalString(totalMinor);
   });
 
+  readonly totalSupplierPayableStr = computed(() => {
+    return MathEngine.minorToDecimalString(this.supplierService.totalPayableMinor());
+  });
+
+  readonly openPurchasesCount = computed(() => {
+    return this.purchaseService.purchases().filter(
+      p => p.status === 'CONFIRMED' || p.status === 'PARTIALLY_RECEIVED'
+    ).length;
+  });
+
   readonly currencySymbol = computed(() =>
     this.businessService.currentBusiness()?.currencySymbol ?? '৳'
   );
@@ -114,7 +130,9 @@ export class DashboardPage implements OnInit {
       settingsOutline,
       addOutline,
       pricetagOutline,
-      scaleOutline
+      scaleOutline,
+      peopleOutline,
+      folderOpenOutline
     });
   }
 
@@ -124,8 +142,11 @@ export class DashboardPage implements OnInit {
       await this.businessService.loadUserBusiness(user.uid);
       const business = this.businessService.currentBusiness();
       if (business) {
-        // Load products to populate KPIs
-        await this.productService.loadProducts(business.id);
+        await Promise.all([
+          this.productService.loadProducts(business.id),
+          this.supplierService.loadSuppliers(business.id),
+          this.purchaseService.loadPurchases(business.id)
+        ]);
       }
     }
     this.isLoading = false;

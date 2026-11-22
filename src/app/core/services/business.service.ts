@@ -1,7 +1,6 @@
 import { Injectable, signal, computed, inject } from '@angular/core';
-import { initializeApp, getApps, getApp, FirebaseApp } from 'firebase/app';
+import { FirebaseApp } from 'firebase/app';
 import {
-  getFirestore,
   Firestore,
   doc,
   setDoc,
@@ -10,10 +9,9 @@ import {
   query,
   where,
   getDocs,
-  writeBatch,
-  connectFirestoreEmulator
+  writeBatch
 } from 'firebase/firestore';
-import { environment } from '../../../environments/environment';
+import { getFirebaseApp, getAppFirestore } from '../firebase/firestore';
 import { Business, BusinessMember, SUPPORTED_CURRENCIES } from '../models/business.model';
 import { AuthService } from './auth.service';
 
@@ -35,20 +33,8 @@ export class BusinessService {
   readonly hasBusiness = computed(() => !!this.currentBusinessSignal());
 
   constructor() {
-    this.app = getApps().length === 0 ? initializeApp(environment.firebaseConfig) : getApp();
-    this.db = getFirestore(this.app);
-
-    if (environment.useEmulators && environment.emulatorConfig?.firestoreHost) {
-      try {
-        connectFirestoreEmulator(
-          this.db,
-          environment.emulatorConfig.firestoreHost,
-          environment.emulatorConfig.firestorePort
-        );
-      } catch {
-        // Emulator already connected
-      }
-    }
+    this.app = getFirebaseApp();
+    this.db = getAppFirestore();
   }
 
   async loadUserBusiness(uid: string): Promise<Business | null> {

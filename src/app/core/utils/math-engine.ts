@@ -112,4 +112,29 @@ export class MathEngine {
   static minorToCostMicros(minorAmount: number): number {
     return Math.round(minorAmount * 10000);
   }
+
+  /**
+   * Effective cost per BASE unit in micros (Scale 6) for a line whose net value
+   * (after discount) is `lineNetMinor` (Scale 2) covering `baseQuantityScaled` (Scale 4).
+   *
+   * costMicros = round((lineNetMinor × 10_000 × 10_000) / baseQuantityScaled)
+   *   – first ×10_000 converts minor → micros
+   *   – second ×10_000 cancels the Scale 4 of the quantity divisor
+   */
+  static computeBaseUnitCostMicros(lineNetMinor: number, baseQuantityScaled: number): number {
+    const q = BigInt(Math.round(baseQuantityScaled));
+    if (q <= 0n) return 0;
+    const net = BigInt(Math.max(0, Math.round(lineNetMinor)));
+    const numerator = net * 100000000n + q / 2n;
+    return Number(numerator / q);
+  }
+
+  /**
+   * Line gross value in minor units: quantity (Scale 4) × unit price (minor), Half-Up.
+   */
+  static computeLineGrossMinor(quantityScaled: number, unitPriceMinor: number): number {
+    const q = BigInt(Math.max(0, Math.round(quantityScaled)));
+    const p = BigInt(Math.max(0, Math.round(unitPriceMinor)));
+    return Number((q * p + 5000n) / 10000n);
+  }
 }

@@ -1,0 +1,204 @@
+<ion-header [translucent]="true">
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/purchases"></ion-back-button>
+    </ion-buttons>
+    <ion-title>{{ purchaseId ? 'Edit ' + purchaseNumber : 'New Purchase' }}</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content [fullscreen]="true" class="form-content">
+  <div class="form-container">
+    <!-- Header -->
+    <ion-card>
+      <ion-card-header><ion-card-title>Purchase Details</ion-card-title></ion-card-header>
+      <ion-card-content>
+        <ion-list lines="none">
+          <ion-item [class.ion-invalid]="submitted && supplierError" [class.ion-touched]="submitted">
+            <ion-select
+              label="Supplier *"
+              labelPlacement="stacked"
+              [(ngModel)]="supplierId"
+              placeholder="Select supplier"
+              interface="action-sheet">
+              @for (s of suppliers(); track s.id) {
+                <ion-select-option [value]="s.id">{{ s.name }}{{ s.companyName ? ' — ' + s.companyName : '' }}</ion-select-option>
+              }
+            </ion-select>
+          </ion-item>
+          @if (submitted && supplierError) {
+            <ion-note color="danger" class="field-error">{{ supplierError }}</ion-note>
+          }
+          @if (suppliers().length === 0) {
+            <div class="field-error">
+              <ion-note>No suppliers yet.</ion-note>
+              <ion-button size="small" fill="clear" (click)="goNewSupplier()">Add a supplier</ion-button>
+            </div>
+          }
+
+          <ion-grid class="ion-no-padding">
+            <ion-row>
+              <ion-col size="12" sizeMd="6">
+                <ion-item [class.ion-invalid]="submitted && dateError" [class.ion-touched]="submitted">
+                  <ion-input
+                    label="Purchase Date *"
+                    labelPlacement="stacked"
+                    type="date"
+                    [(ngModel)]="purchaseDate"
+                    [errorText]="dateError">
+                  </ion-input>
+                </ion-item>
+              </ion-col>
+              <ion-col size="12" sizeMd="6">
+                <ion-item>
+                  <ion-input
+                    label="Supplier Bill / Invoice No."
+                    labelPlacement="stacked"
+                    [(ngModel)]="supplierReference"
+                    placeholder="Optional"
+                    [maxlength]="60">
+                  </ion-input>
+                </ion-item>
+              </ion-col>
+            </ion-row>
+          </ion-grid>
+        </ion-list>
+      </ion-card-content>
+    </ion-card>
+
+    <!-- Lines -->
+    <ion-card>
+      <ion-card-header class="lines-header">
+        <ion-card-title>Products ({{ lines.length }})</ion-card-title>
+        <ion-button size="small" (click)="openPicker()">
+          <ion-icon name="add-outline" slot="start"></ion-icon>
+          Add Product
+        </ion-button>
+      </ion-card-header>
+      <ion-card-content>
+        @if (lines.length === 0) {
+          <div class="empty-lines">
+            <ion-icon name="cube-outline"></ion-icon>
+            <p>No products added yet.</p>
+          </div>
+        }
+
+        @for (line of lines; track line.lineId; let i = $index) {
+          <div class="line-card" [class.has-error]="submitted && lineError(line)">
+            <div class="line-top">
+              <div>
+                <div class="line-name">{{ line.product.name }}</div>
+                <div class="line-sku">{{ line.product.sku }}
+                  @if (line.product.hasBatchExpiry) { <ion-badge color="tertiary">Batch</ion-badge> }
+                </div>
+              </div>
+              <ion-button fill="clear" color="danger" (click)="removeLine(i)">
+                <ion-icon name="trash-outline" slot="icon-only"></ion-icon>
+              </ion-button>
+            </div>
+
+            <ion-grid class="ion-no-padding">
+              <ion-row>
+                <ion-col size="6" sizeMd="3">
+                  <ion-item lines="none" class="compact">
+                    <ion-input label="Qty" labelPlacement="stacked" type="number" inputmode="decimal" min="0" [(ngModel)]="line.qtyStr"></ion-input>
+                  </ion-item>
+                </ion-col>
+                <ion-col size="6" sizeMd="3">
+                  <ion-item lines="none" class="compact">
+                    <ion-select label="Unit" labelPlacement="stacked" [(ngModel)]="line.unitId" (ionChange)="onUnitChange(line)" interface="popover">
+                      @for (u of line.unitOptions; track u.unitId) {
+                        <ion-select-option [value]="u.unitId">{{ u.shortCode }}</ion-select-option>
+                      }
+                    </ion-select>
+                  </ion-item>
+                </ion-col>
+                <ion-col size="6" sizeMd="3">
+                  <ion-item lines="none" class="compact">
+                    <ion-input [label]="'Rate (' + currency() + ')'" labelPlacement="stacked" type="number" inputmode="decimal" min="0" [(ngModel)]="line.priceStr"></ion-input>
+                  </ion-item>
+                </ion-col>
+                <ion-col size="6" sizeMd="3">
+                  <ion-item lines="none" class="compact">
+                    <ion-input label="Discount" labelPlacement="stacked" type="number" inputmode="decimal" min="0" [(ngModel)]="line.discountStr" placeholder="0.00"></ion-input>
+                  </ion-item>
+                </ion-col>
+              </ion-row>
+            </ion-grid>
+
+            <div class="line-bottom">
+              <span class="hint">{{ baseQtyHint(line) }}</span>
+              <span class="line-total">{{ currency() }} {{ lineTotal(line) }}</span>
+            </div>
+            @if (submitted && lineError(line)) {
+              <ion-note color="danger" class="field-error">{{ lineError(line) }}</ion-note>
+            }
+          </div>
+        }
+
+        <div class="grand-total">
+          <span>Total Payable</span>
+          <strong>{{ currency() }} {{ grandTotal }}</strong>
+        </div>
+      </ion-card-content>
+    </ion-card>
+
+    <ion-card>
+      <ion-card-content>
+        <ion-item lines="none">
+          <ion-textarea label="Notes" labelPlacement="stacked" [(ngModel)]="notes" [autoGrow]="true" [maxlength]="500" placeholder="Optional"></ion-textarea>
+        </ion-item>
+      </ion-card-content>
+    </ion-card>
+
+    <ion-note class="info-note">
+      Saving or confirming does <strong>not</strong> change stock. Stock increases only when you receive the goods.
+    </ion-note>
+
+    <div class="actions">
+      <ion-button fill="outline" expand="block" (click)="save(false)" [disabled]="isSaving()">
+        <ion-icon name="save-outline" slot="start"></ion-icon>
+        Save Draft
+      </ion-button>
+      <ion-button expand="block" (click)="save(true)" [disabled]="isSaving()">
+        <ion-icon name="checkmark-done-outline" slot="start"></ion-icon>
+        {{ isSaving() ? 'Saving…' : 'Save & Confirm' }}
+      </ion-button>
+    </div>
+  </div>
+
+  <!-- Product picker -->
+  <ion-modal [isOpen]="pickerOpen" (didDismiss)="pickerOpen = false">
+    <ng-template>
+      <ion-header>
+        <ion-toolbar>
+          <ion-title>Select Product</ion-title>
+          <ion-buttons slot="end">
+            <ion-button (click)="pickerOpen = false">
+              <ion-icon name="close-outline" slot="icon-only"></ion-icon>
+            </ion-button>
+          </ion-buttons>
+        </ion-toolbar>
+        <ion-toolbar>
+          <ion-searchbar placeholder="Search name or SKU" [debounce]="200" (ionInput)="pickerSearch.set(($event.detail.value ?? '').trim())"></ion-searchbar>
+        </ion-toolbar>
+      </ion-header>
+      <ion-content>
+        @if (pickerProducts().length === 0) {
+          <p class="picker-empty">No matching active products.</p>
+        }
+        <ion-list>
+          @for (p of pickerProducts(); track p.id) {
+            <ion-item button (click)="pickProduct(p)">
+              <ion-label>
+                <h3>{{ p.name }}</h3>
+                <p>{{ p.sku }} · Stock {{ stockLabel(p) }} {{ p.baseUnitName }}</p>
+              </ion-label>
+              <ion-note slot="end">{{ currency() }} {{ format(p.purchasePriceMinor) }}</ion-note>
+            </ion-item>
+          }
+        </ion-list>
+      </ion-content>
+    </ng-template>
+  </ion-modal>
+</ion-content>

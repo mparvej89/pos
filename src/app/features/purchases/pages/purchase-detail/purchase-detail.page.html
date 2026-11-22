@@ -1,0 +1,100 @@
+<ion-header [translucent]="true">
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/purchases"></ion-back-button>
+    </ion-buttons>
+    <ion-title>{{ purchase()?.purchaseNumber || 'Purchase' }}</ion-title>
+    <ion-buttons slot="end">
+      @if (canEdit()) {
+        <ion-button (click)="edit()">
+          <ion-icon name="create-outline" slot="icon-only"></ion-icon>
+        </ion-button>
+      }
+    </ion-buttons>
+  </ion-toolbar>
+  @if (isWorking()) {
+    <ion-progress-bar type="indeterminate"></ion-progress-bar>
+  }
+</ion-header>
+
+<ion-content [fullscreen]="true" class="detail-content">
+  <div class="detail-container">
+    @if (isLoading()) {
+      <p class="state-msg">Loading…</p>
+    } @else if (!purchase()) {
+      <p class="state-msg">Purchase not found.</p>
+    } @else {
+      @let p = purchase()!;
+
+      <ion-card>
+        <ion-card-content>
+          <div class="head-row">
+            <div>
+              <div class="supplier">{{ p.supplierName }}</div>
+              <div class="meta">{{ p.purchaseDate }}
+                @if (p.supplierReference) { · Bill {{ p.supplierReference }} }
+              </div>
+            </div>
+            <ion-badge [color]="statusColor[p.status]">{{ statusLabel[p.status] }}</ion-badge>
+          </div>
+          <div class="total-row">
+            <span>Total</span>
+            <strong>{{ currency() }} {{ format(p.totalMinor) }}</strong>
+          </div>
+          @if (p.notes) {
+            <ion-note class="notes">{{ p.notes }}</ion-note>
+          }
+        </ion-card-content>
+      </ion-card>
+
+      <ion-card>
+        <ion-card-header><ion-card-title>Items</ion-card-title></ion-card-header>
+        <ion-card-content>
+          @for (l of p.lines; track l.lineId) {
+            <div class="line">
+              <div class="line-head">
+                <div>
+                  <div class="name">{{ l.productName }}</div>
+                  <div class="sku">{{ l.sku }}</div>
+                </div>
+                <div class="amount">{{ currency() }} {{ format(l.lineTotalMinor) }}</div>
+              </div>
+              <div class="line-meta">
+                {{ qty(l.quantityScaled) }} {{ l.unitShortCode }} × {{ currency() }} {{ format(l.unitPriceMinor) }}
+                @if (l.discountMinor > 0) { − {{ currency() }} {{ format(l.discountMinor) }} disc. }
+                @if (!l.isBaseUnit) { · {{ qty(l.baseQuantityScaled) }} {{ l.baseUnitShortCode }} }
+              </div>
+              @if (p.status !== 'DRAFT' && p.status !== 'CANCELLED') {
+                <div class="received">
+                  <span>Received {{ qty(l.receivedBaseQuantityScaled) }} / {{ qty(l.baseQuantityScaled) }} {{ l.baseUnitShortCode }}</span>
+                </div>
+                <ion-progress-bar [value]="receivedPct(l)" [color]="receivedPct(l) >= 1 ? 'success' : 'warning'"></ion-progress-bar>
+              }
+            </div>
+          }
+        </ion-card-content>
+      </ion-card>
+
+      <div class="actions">
+        @if (canConfirm()) {
+          <ion-button expand="block" (click)="confirm()" [disabled]="isWorking()">
+            <ion-icon name="checkmark-done-outline" slot="start"></ion-icon>
+            Confirm Purchase
+          </ion-button>
+        }
+        @if (canReceive()) {
+          <ion-button expand="block" color="success" (click)="receive()" [disabled]="isWorking()">
+            <ion-icon name="download-outline" slot="start"></ion-icon>
+            Receive Goods
+          </ion-button>
+        }
+        @if (canCancel()) {
+          <ion-button expand="block" fill="outline" color="danger" (click)="cancel()" [disabled]="isWorking()">
+            <ion-icon name="close-circle-outline" slot="start"></ion-icon>
+            Cancel Purchase
+          </ion-button>
+        }
+      </div>
+    }
+  </div>
+</ion-content>
