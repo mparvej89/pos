@@ -96,6 +96,8 @@ export class BusinessService {
     name: string;
     businessType: Business['businessType'];
     phone: string;
+    phoneCountryCode?: string;
+    phoneNational?: string;
     email: string;
     currencyCode: string;
     taxRatePercent: number; // e.g. 5 for 5%
@@ -130,6 +132,8 @@ export class BusinessService {
         businessType: params.businessType,
         ownerUid: user.uid,
         phone: params.phone.trim(),
+        phoneCountryCode: params.phoneCountryCode?.trim(),
+        phoneNational: params.phoneNational?.trim(),
         email: params.email.trim() || user.email || '',
         address: {
           street: params.street?.trim() || '',

@@ -51,7 +51,7 @@
   margin: 0;
 
   ion-card-header {
-    padding-bottom: 8px;
+    padding-bottom: 12px;
 
     ion-card-title {
       font-size: 20px;
@@ -67,18 +67,71 @@
   }
 }
 
+.field-label-group {
+  margin: 8px 0 6px 4px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+
+  strong {
+    font-size: 13px;
+    color: #334155;
+  }
+
+  ion-note {
+    font-size: 11px;
+  }
+}
+
+.phone-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+
+  .country-code-item {
+    margin-bottom: 0;
+  }
+}
+
 .form-item {
   --background: #f8fafc;
   --border-radius: 8px;
   --padding-start: 12px;
   --inner-padding-end: 12px;
-  margin-bottom: 8px;
-  border: 1px solid #e2e8f0;
+  margin-bottom: 4px;
+  border: 1px solid #cbd5e1;
   border-radius: 8px;
+  transition: all 0.2s ease;
 
   &.item-has-focus {
     border-color: var(--ion-color-primary);
+    box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.15);
+    --background: #ffffff;
   }
+
+  &.has-error {
+    border-color: var(--ion-color-danger, #dc2626) !important;
+    --background: #fff5f5;
+
+    &.item-has-focus {
+      box-shadow: 0 0 0 2px rgba(220, 38, 38, 0.15);
+    }
+  }
+}
+
+.error-note {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 2px 8px 8px 8px;
+  color: var(--ion-color-danger, #dc2626);
+}
+
+.helper-note {
+  display: block;
+  font-size: 11px;
+  padding: 2px 8px 8px 8px;
+  color: #64748b;
 }
 
 .actions-row {
@@ -92,6 +145,7 @@
 
   ion-button {
     font-weight: 600;
+    --border-radius: 8px;
   }
 }
 

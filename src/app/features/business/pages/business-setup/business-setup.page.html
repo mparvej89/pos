@@ -35,30 +35,37 @@
     <ion-card *ngIf="currentStep === 'general'" class="form-card">
       <ion-card-header>
         <ion-card-title>General Business Details</ion-card-title>
-        <ion-card-subtitle>Enter the trading name and operational category of your store</ion-card-subtitle>
+        <ion-card-subtitle>Enter the trading name and operational contact of your store</ion-card-subtitle>
       </ion-card-header>
 
       <ion-card-content>
         <ion-grid class="ion-no-padding">
           <ion-row>
+            <!-- Business Name -->
             <ion-col size="12">
-              <ion-item lines="inset" class="form-item">
+              <ion-item lines="inset" class="form-item" [class.has-error]="isInvalid('businessName')">
                 <ion-input
                   label="Business / Store Name *"
                   labelPlacement="stacked"
                   placeholder="e.g. Dhaka General Retail & Wholesale"
                   [(ngModel)]="businessName"
+                  (ionBlur)="markTouched('businessName')"
                   required
                 ></ion-input>
               </ion-item>
+              <ion-note color="danger" class="error-note" *ngIf="isInvalid('businessName')">
+                {{ getErrorMessage('businessName') }}
+              </ion-note>
             </ion-col>
 
+            <!-- Business Category -->
             <ion-col size="12">
-              <ion-item lines="inset" class="form-item">
+              <ion-item lines="inset" class="form-item" [class.has-error]="isInvalid('businessType')">
                 <ion-select
                   label="Business Category *"
                   labelPlacement="stacked"
                   [(ngModel)]="businessType"
+                  (ionChange)="markTouched('businessType')"
                   interface="action-sheet"
                 >
                   <ion-select-option *ngFor="let bt of businessTypes" [value]="bt.value">
@@ -66,64 +73,134 @@
                   </ion-select-option>
                 </ion-select>
               </ion-item>
+              <ion-note color="danger" class="error-note" *ngIf="isInvalid('businessType')">
+                {{ getErrorMessage('businessType') }}
+              </ion-note>
             </ion-col>
 
-            <ion-col size="12" sizeMd="6">
-              <ion-item lines="inset" class="form-item">
-                <ion-input
-                  label="Contact Phone *"
-                  labelPlacement="stacked"
-                  type="tel"
-                  placeholder="+880 1711 000000"
-                  [(ngModel)]="phone"
-                  required
-                ></ion-input>
-              </ion-item>
+            <!-- Country Code Dropdown + National Phone Number -->
+            <ion-col size="12">
+              <div class="field-label-group">
+                <ion-text color="dark">
+                  <strong>Contact Phone Number *</strong>
+                </ion-text>
+                <ion-note color="medium" class="ion-margin-start">
+                  Select country code and enter digits without leading zero
+                </ion-note>
+              </div>
+
+              <ion-row class="phone-row ion-no-padding">
+                <!-- Country Dial Code Selector -->
+                <ion-col size="12" sizeSm="5" sizeMd="4">
+                  <ion-item lines="inset" class="form-item country-code-item">
+                    <ion-select
+                      label="Country Code"
+                      labelPlacement="stacked"
+                      [(ngModel)]="selectedCountryCode"
+                      (ionChange)="onCountryCodeChange()"
+                      interface="action-sheet"
+                    >
+                      <ion-select-option *ngFor="let dc of dialCodes" [value]="dc.code">
+                        {{ dc.flag }} {{ dc.dialCode }} ({{ dc.code }})
+                      </ion-select-option>
+                    </ion-select>
+                  </ion-item>
+                </ion-col>
+
+                <!-- Proper Number Input (Digits Only) -->
+                <ion-col size="12" sizeSm="7" sizeMd="8">
+                  <ion-item lines="inset" class="form-item" [class.has-error]="isInvalid('phoneNational')">
+                    <ion-input
+                      label="National Phone Number *"
+                      labelPlacement="stacked"
+                      type="tel"
+                      inputmode="numeric"
+                      [placeholder]="'e.g. ' + selectedCountry.example"
+                      [value]="phoneNational"
+                      (ionInput)="onPhoneInput($event)"
+                      (ionBlur)="markTouched('phoneNational')"
+                      required
+                    ></ion-input>
+                  </ion-item>
+                </ion-col>
+              </ion-row>
+
+              <!-- Phone Error Note -->
+              <ion-note color="danger" class="error-note" *ngIf="isInvalid('phoneNational')">
+                {{ getErrorMessage('phoneNational') }}
+              </ion-note>
+              <ion-note color="medium" class="helper-note" *ngIf="!isInvalid('phoneNational')">
+                Full dialing format: <strong>{{ selectedCountry.dialCode }}{{ phoneNational || selectedCountry.example }}</strong>
+              </ion-note>
             </ion-col>
 
-            <ion-col size="12" sizeMd="6">
-              <ion-item lines="inset" class="form-item">
+            <!-- Official Email -->
+            <ion-col size="12">
+              <ion-item lines="inset" class="form-item" [class.has-error]="isInvalid('email')">
                 <ion-input
-                  label="Official Email"
+                  label="Official Email (Optional)"
                   labelPlacement="stacked"
                   type="email"
                   placeholder="contact@yourbusiness.com"
                   [(ngModel)]="email"
+                  (ionBlur)="markTouched('email')"
+                  autocomplete="email"
                 ></ion-input>
               </ion-item>
+              <ion-note color="danger" class="error-note" *ngIf="isInvalid('email')">
+                {{ getErrorMessage('email') }}
+              </ion-note>
             </ion-col>
 
+            <!-- Street Address -->
             <ion-col size="12">
-              <ion-item lines="inset" class="form-item">
+              <ion-item lines="inset" class="form-item" [class.has-error]="isInvalid('street')">
                 <ion-input
-                  label="Street Address / Market Location"
+                  label="Street Address / Market Location *"
                   labelPlacement="stacked"
                   placeholder="Shop #12, Ground Floor, Central Market"
                   [(ngModel)]="street"
+                  (ionBlur)="markTouched('street')"
+                  required
                 ></ion-input>
               </ion-item>
+              <ion-note color="danger" class="error-note" *ngIf="isInvalid('street')">
+                {{ getErrorMessage('street') }}
+              </ion-note>
             </ion-col>
 
+            <!-- City / District -->
             <ion-col size="12" sizeMd="6">
-              <ion-item lines="inset" class="form-item">
+              <ion-item lines="inset" class="form-item" [class.has-error]="isInvalid('city')">
                 <ion-input
-                  label="City / District"
+                  label="City / District *"
                   labelPlacement="stacked"
                   placeholder="Dhaka"
                   [(ngModel)]="city"
+                  (ionBlur)="markTouched('city')"
+                  required
                 ></ion-input>
               </ion-item>
+              <ion-note color="danger" class="error-note" *ngIf="isInvalid('city')">
+                {{ getErrorMessage('city') }}
+              </ion-note>
             </ion-col>
 
+            <!-- Country -->
             <ion-col size="12" sizeMd="6">
-              <ion-item lines="inset" class="form-item">
+              <ion-item lines="inset" class="form-item" [class.has-error]="isInvalid('country')">
                 <ion-input
-                  label="Country"
+                  label="Country *"
                   labelPlacement="stacked"
                   placeholder="Bangladesh"
                   [(ngModel)]="country"
+                  (ionBlur)="markTouched('country')"
+                  required
                 ></ion-input>
               </ion-item>
+              <ion-note color="danger" class="error-note" *ngIf="isInvalid('country')">
+                {{ getErrorMessage('country') }}
+              </ion-note>
             </ion-col>
           </ion-row>
         </ion-grid>
@@ -160,25 +237,29 @@
                   </ion-select-option>
                 </ion-select>
               </ion-item>
-              <ion-note class="ion-padding-start" color="medium">
+              <ion-note class="helper-note" color="medium">
                 Currency is fixed per tenant to maintain historical ledger integrity.
               </ion-note>
             </ion-col>
 
             <ion-col size="12" sizeMd="6" class="ion-margin-top">
-              <ion-item lines="inset" class="form-item">
+              <ion-item lines="inset" class="form-item" [class.has-error]="isInvalid('taxRatePercent')">
                 <ion-input
                   label="Default Tax / VAT Rate (%)"
                   labelPlacement="stacked"
                   type="number"
                   placeholder="0.00"
                   [(ngModel)]="taxRatePercent"
+                  (ionBlur)="markTouched('taxRatePercent')"
                   min="0"
                   max="100"
                   step="0.01"
                 ></ion-input>
               </ion-item>
-              <ion-note class="ion-padding-start" color="medium">
+              <ion-note color="danger" class="error-note" *ngIf="isInvalid('taxRatePercent')">
+                {{ getErrorMessage('taxRatePercent') }}
+              </ion-note>
+              <ion-note class="helper-note" color="medium" *ngIf="!isInvalid('taxRatePercent')">
                 Leave as 0 if your products are non-taxable or tax-exempt.
               </ion-note>
             </ion-col>
@@ -186,7 +267,7 @@
             <ion-col size="12" sizeMd="6" class="ion-margin-top">
               <ion-item lines="inset" class="form-item">
                 <ion-input
-                  label="Tax / VAT / BIN Number"
+                  label="Tax / VAT / BIN Number (Optional)"
                   labelPlacement="stacked"
                   placeholder="e.g. BIN-001293848-01"
                   [(ngModel)]="taxRegistrationNumber"
@@ -220,40 +301,56 @@
         <ion-grid class="ion-no-padding">
           <ion-row>
             <ion-col size="12" sizeMd="6">
-              <ion-item lines="inset" class="form-item">
+              <ion-item lines="inset" class="form-item" [class.has-error]="isInvalid('invoicePrefix')">
                 <ion-input
-                  label="Invoice Number Prefix"
+                  label="Invoice Number Prefix *"
                   labelPlacement="stacked"
                   placeholder="INV"
                   [(ngModel)]="invoicePrefix"
+                  (ionBlur)="markTouched('invoicePrefix')"
+                  maxlength="8"
+                  required
                 ></ion-input>
               </ion-item>
-              <ion-note class="ion-padding-start" color="medium">
-                Example: INV-00001 (Server sequential numbering).
+              <ion-note color="danger" class="error-note" *ngIf="isInvalid('invoicePrefix')">
+                {{ getErrorMessage('invoicePrefix') }}
+              </ion-note>
+              <ion-note class="helper-note" color="medium" *ngIf="!isInvalid('invoicePrefix')">
+                Example: {{ invoicePrefix || 'INV' }}-00001 (Server sequential numbering).
               </ion-note>
             </ion-col>
 
             <ion-col size="12" sizeMd="6">
-              <ion-item lines="inset" class="form-item">
+              <ion-item lines="inset" class="form-item" [class.has-error]="isInvalid('branchName')">
                 <ion-input
-                  label="Default Store / Branch Name"
+                  label="Default Store / Branch Name *"
                   labelPlacement="stacked"
                   placeholder="Main Branch"
                   [(ngModel)]="branchName"
+                  (ionBlur)="markTouched('branchName')"
+                  required
                 ></ion-input>
               </ion-item>
+              <ion-note color="danger" class="error-note" *ngIf="isInvalid('branchName')">
+                {{ getErrorMessage('branchName') }}
+              </ion-note>
             </ion-col>
 
             <ion-col size="12" class="ion-margin-top">
-              <ion-item lines="inset" class="form-item">
+              <ion-item lines="inset" class="form-item" [class.has-error]="isInvalid('warehouseName')">
                 <ion-input
-                  label="Default Warehouse / Stock Room"
+                  label="Default Warehouse / Stock Room *"
                   labelPlacement="stacked"
                   placeholder="Main Warehouse"
                   [(ngModel)]="warehouseName"
+                  (ionBlur)="markTouched('warehouseName')"
+                  required
                 ></ion-input>
               </ion-item>
-              <ion-note class="ion-padding-start" color="medium">
+              <ion-note color="danger" class="error-note" *ngIf="isInvalid('warehouseName')">
+                {{ getErrorMessage('warehouseName') }}
+              </ion-note>
+              <ion-note class="helper-note" color="medium" *ngIf="!isInvalid('warehouseName')">
                 Inventory valuation and physical receiving are managed at this default location in V1.
               </ion-note>
             </ion-col>
