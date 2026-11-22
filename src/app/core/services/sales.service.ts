@@ -1,0 +1,414 @@
+import { Injectable, signal, computed, inject } from '@angular/core';
+import {
+  Firestore,
+  doc,
+  collection,
+  getDocs,
+  getDoc,
+  runTransaction,
+  DocumentReference
+} from 'firebase/firestore';
+import { getAppFirestore } from '../firebase/firestore';
+import { Sale, SaleLine, SalePayment, SaleStatus } from '../models/sale.model';
+import { Product, ProductBatch, StockLedgerEntry } from '../models/product.model';
+import { MathEngine } from '../utils/math-engine';
+import { computeSaleTotals } from '../utils/sales-calc';
+import { CustomerService } from './customer.service';
+
+export interface SaleCreateInput {
+  customerId: string;
+  customerName: string;
+  customerPhone?: string;
+  isWalkIn: boolean;
+  saleDate: string; // YYYY-MM-DD
+  lines: SaleLine[];
+  invoiceDiscountMinor: number;
+  taxPercentScaled: number;
+  payments: SalePayment[];
+  notes?: string;
+  branchId: string;
+  warehouseId: string;
+}
+
+@Injectable({ providedIn: 'root' })
+export class SalesService {
+  private db: Firestore = getAppFirestore();
+  private customerService = inject(CustomerService);
+
+  private salesSignal = signal<Sale[]>([]);
+  private loadingSignal = signal(false);
+
+  readonly sales = computed(() => this.salesSignal());
+  readonly isLoading = computed(() => this.loadingSignal());
+
+  private salesPath(businessId: string): string {
+    return `businesses/${businessId}/sales`;
+  }
+
+  async loadSales(businessId: string): Promise<Sale[]> {
+    this.loadingSignal.set(true);
+    try {
+      const snap = await getDocs(collection(this.db, this.salesPath(businessId)));
+      const list = snap.docs
+        .map((d) => ({ id: d.id, ...d.data() } as Sale))
+        .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+      this.salesSignal.set(list);
+      return list;
+    } catch (err) {
+      console.error('Failed to load sales:', err);
+      return [];
+    } finally {
+      this.loadingSignal.set(false);
+    }
+  }
+
+  async getSale(businessId: string, id: string): Promise<Sale | null> {
+    const snap = await getDoc(doc(this.db, this.salesPath(businessId), id));
+    if (!snap.exists()) return null;
+    const sale = { id: snap.id, ...snap.data() } as Sale;
+    this.upsertLocal(sale);
+    return sale;
+  }
+
+  /**
+   * Confirms a sale atomically:
+   * 1. Validates stock sufficiency (strictly rejects negative stock).
+   * 2. Decrements product stock and updates valuation based on authoritative MAC.
+   * 3. Decrements batch stock if batch-tracked.
+   * 4. Appends immutable SALES_ISSUE to stock_ledger.
+   * 5. If due > 0, updates customer receivable balance.
+   * 6. Allocates invoice number sequentially.
+   * 7. Writes sale document with status = CONFIRMED.
+   */
+  async confirmSale(businessId: string, input: SaleCreateInput): Promise<Sale> {
+    if (!input.lines.length) throw new Error('Cannot create a sale without product lines.');
+    if (!input.customerId) throw new Error('Select a customer or use Walk-in Customer.');
+
+    const totals = computeSaleTotals(
+      input.lines,
+      input.invoiceDiscountMinor,
+      input.taxPercentScaled,
+      input.payments
+    );
+
+    const now = new Date().toISOString();
+    const stamp = Date.now();
+
+    const result = await runTransaction(this.db, async (tx) => {
+      // 1. Read counters
+      const counterRef = doc(this.db, `businesses/${businessId}/counters`, 'invoices');
+      const counterSnap = await tx.get(counterRef);
+      const nextNum = counterSnap.exists() ? (counterSnap.data()['next'] as number) : 1;
+      const invoiceNumber = `INV-${String(nextNum).padStart(6, '0')}`;
+
+      // 2. Read customer (if dues exist)
+      let customerRef: DocumentReference | null = null;
+      let currentCustomerReceivable = 0;
+      if (totals.dueAmountMinor > 0) {
+        customerRef = doc(this.db, `businesses/${businessId}/customers`, input.customerId);
+        const custSnap = await tx.get(customerRef);
+        if (!custSnap.exists()) throw new Error('Customer not found for dues booking.');
+        currentCustomerReceivable = (custSnap.data()['receivableBalanceMinor'] as number) || 0;
+      }
+
+      // 3. Read products and validate stock sufficiency
+      const productIds = Array.from(new Set(input.lines.map((l) => l.productId)));
+      const productRefs = new Map<string, DocumentReference>();
+      const productState = new Map<string, { product: Product; stock: number; mac: number }>();
+
+      for (const pid of productIds) {
+        const pRef = doc(this.db, `businesses/${businessId}/products`, pid);
+        const pSnap = await tx.get(pRef);
+        if (!pSnap.exists()) throw new Error('Product not found in store catalog.');
+        const product = { ...(pSnap.data() as Product), id: pid };
+        productRefs.set(pid, pRef);
+        productState.set(pid, {
+          product,
+          stock: product.currentStockScaled || 0,
+          mac: product.movingAverageCostMicros || 0
+        });
+      }
+
+      // Read batches if needed
+      const batchIds = input.lines.map((l) => l.batchId).filter((b): b is string => !!b);
+      const batchRefs = new Map<string, DocumentReference>();
+      const batchState = new Map<string, { batch: ProductBatch; stock: number }>();
+
+      for (const bid of batchIds) {
+        const bRef = doc(this.db, `businesses/${businessId}/product_batches`, bid);
+        const bSnap = await tx.get(bRef);
+        if (!bSnap.exists()) throw new Error('Batch lot not found.');
+        const batch = { ...(bSnap.data() as ProductBatch), id: bid };
+        batchRefs.set(bid, bRef);
+        batchState.set(bid, { batch, stock: batch.currentStockScaled || 0 });
+      }
+
+      // 4. Verify stock and calculate stock movements
+      const saleId = `sale_${stamp}_${Math.random().toString(36).substring(2, 7)}`;
+      const ledgerEntries: StockLedgerEntry[] = [];
+      const updatedLines: SaleLine[] = [];
+
+      for (let i = 0; i < input.lines.length; i++) {
+        const line = input.lines[i];
+        const state = productState.get(line.productId)!;
+        const requiredQty = line.baseQuantityScaled;
+
+        if (state.stock < requiredQty) {
+          const available = MathEngine.scaledToQuantityString(state.stock);
+          const requested = MathEngine.scaledToQuantityString(requiredQty);
+          throw new Error(
+            `Insufficient stock for "${line.productName}". Available: ${available} ${line.baseUnitShortCode}, Requested: ${requested} ${line.baseUnitShortCode}.`
+          );
+        }
+
+        state.stock -= requiredQty;
+
+        // If batch lot specified, verify and decrement batch
+        if (line.batchId) {
+          const bState = batchState.get(line.batchId);
+          if (bState) {
+            if (bState.stock < requiredQty) {
+              throw new Error(`Insufficient stock in batch lot ${line.batchNumber} for "${line.productName}".`);
+            }
+            bState.stock -= requiredQty;
+          }
+        }
+
+        // Snapshot current MAC for this line
+        const lineWithMac: SaleLine = {
+          ...line,
+          costMicros: state.mac
+        };
+        updatedLines.push(lineWithMac);
+
+        // Immutable ledger entry: Outflow
+        const ledgerId = `stk_sale_${saleId}_${i}`;
+        ledgerEntries.push({
+          id: ledgerId,
+          businessId,
+          productId: line.productId,
+          productName: line.productName,
+          movementType: 'SALES_ISSUE',
+          quantityScaled: -requiredQty, // Negative for issue
+          balanceAfterScaled: state.stock,
+          unitCostMicros: state.mac,
+          totalMovementValueMinor: MathEngine.computeLineTotalMinor(requiredQty, state.mac),
+          batchId: line.batchId,
+          batchNumber: line.batchNumber,
+          referenceId: saleId,
+          notes: `Sales issue: ${invoiceNumber}`,
+          branchId: input.branchId,
+          warehouseId: input.warehouseId,
+          createdAt: now
+        });
+      }
+
+      // 5. Construct final Sale object
+      const sale: Sale = {
+        id: saleId,
+        businessId,
+        invoiceNumber,
+        customerId: input.customerId,
+        customerName: input.customerName,
+        customerPhone: input.customerPhone,
+        isWalkIn: input.isWalkIn,
+        saleDate: input.saleDate,
+        status: 'CONFIRMED',
+        lines: updatedLines,
+        subtotalMinor: totals.subtotalMinor,
+        invoiceDiscountMinor: totals.invoiceDiscountMinor,
+        taxPercentScaled: totals.taxPercentScaled,
+        taxMinor: totals.taxMinor,
+        totalMinor: totals.totalMinor,
+        paidAmountMinor: totals.paidAmountMinor,
+        dueAmountMinor: totals.dueAmountMinor,
+        changeMinor: totals.changeMinor,
+        payments: input.payments,
+        notes: input.notes?.trim() || undefined,
+        branchId: input.branchId,
+        warehouseId: input.warehouseId,
+        confirmedAt: now,
+        createdAt: now,
+        updatedAt: now
+      };
+
+      // 6. WRITES
+      // Increment counter
+      tx.set(counterRef, { next: nextNum + 1, updatedAt: now });
+
+      // Update products stock & valuation
+      productState.forEach((state, pid) => {
+        const ref = productRefs.get(pid)!;
+        tx.update(ref, {
+          currentStockScaled: state.stock,
+          totalValuationMinor: MathEngine.computeLineTotalMinor(state.stock, state.mac),
+          updatedAt: now
+        });
+      });
+
+      // Update batches
+      batchState.forEach((bState, bid) => {
+        const ref = batchRefs.get(bid)!;
+        tx.update(ref, {
+          currentStockScaled: bState.stock,
+          updatedAt: now
+        });
+      });
+
+      // Write ledger entries
+      ledgerEntries.forEach((entry) => {
+        tx.set(doc(this.db, `businesses/${businessId}/stock_ledger`, entry.id), entry);
+      });
+
+      // Update customer receivable dues
+      if (totals.dueAmountMinor > 0 && customerRef) {
+        tx.update(customerRef, {
+          receivableBalanceMinor: currentCustomerReceivable + totals.dueAmountMinor,
+          updatedAt: now
+        });
+      }
+
+      // Write sale document
+      tx.set(doc(this.db, this.salesPath(businessId), saleId), sale);
+
+      return sale;
+    });
+
+    if (result.dueAmountMinor > 0) {
+      this.customerService.applyReceivableDelta(result.customerId, result.dueAmountMinor);
+    }
+    this.upsertLocal(result);
+    return result;
+  }
+
+  /**
+   * Voids an existing confirmed sale:
+   * Restores stock, reverses ledger movements, reverses customer dues.
+   */
+  async voidSale(businessId: string, id: string, reason: string): Promise<Sale> {
+    const now = new Date().toISOString();
+    let receivableReversal = 0;
+
+    const result = await runTransaction(this.db, async (tx) => {
+      const saleRef = doc(this.db, this.salesPath(businessId), id);
+      const snap = await tx.get(saleRef);
+      if (!snap.exists()) throw new Error('Sale not found.');
+      const sale = snap.data() as Sale;
+
+      if (sale.status !== 'CONFIRMED') {
+        throw new Error(`Only confirmed sales can be voided.`);
+      }
+
+      // 1. Read products
+      const productIds = Array.from(new Set(sale.lines.map((l) => l.productId)));
+      const productRefs = new Map<string, DocumentReference>();
+      const productState = new Map<string, { stock: number; mac: number }>();
+
+      for (const pid of productIds) {
+        const pRef = doc(this.db, `businesses/${businessId}/products`, pid);
+        const pSnap = await tx.get(pRef);
+        if (pSnap.exists()) {
+          const product = pSnap.data() as Product;
+          productRefs.set(pid, pRef);
+          productState.set(pid, {
+            stock: product.currentStockScaled || 0,
+            mac: product.movingAverageCostMicros || 0
+          });
+        }
+      }
+
+      // 2. Read customer
+      let customerRef: DocumentReference | null = null;
+      let currentCustomerReceivable = 0;
+      if (sale.dueAmountMinor > 0) {
+        customerRef = doc(this.db, `businesses/${businessId}/customers`, sale.customerId);
+        const cSnap = await tx.get(customerRef);
+        if (cSnap.exists()) {
+          currentCustomerReceivable = (cSnap.data()['receivableBalanceMinor'] as number) || 0;
+        }
+      }
+
+      // 3. Reverse inventory movements
+      const ledgerEntries: StockLedgerEntry[] = [];
+      sale.lines.forEach((line, idx) => {
+        const state = productState.get(line.productId);
+        if (state) {
+          state.stock += line.baseQuantityScaled;
+          const ledgerId = `stk_void_${sale.id}_${idx}`;
+          ledgerEntries.push({
+            id: ledgerId,
+            businessId,
+            productId: line.productId,
+            productName: line.productName,
+            movementType: 'SALES_RETURN',
+            quantityScaled: line.baseQuantityScaled, // positive stock return
+            balanceAfterScaled: state.stock,
+            unitCostMicros: line.costMicros,
+            totalMovementValueMinor: MathEngine.computeLineTotalMinor(line.baseQuantityScaled, line.costMicros),
+            batchId: line.batchId,
+            batchNumber: line.batchNumber,
+            referenceId: sale.id,
+            notes: `Voided invoice: ${sale.invoiceNumber} (${reason})`,
+            branchId: sale.branchId,
+            warehouseId: sale.warehouseId,
+            createdAt: now
+          });
+        }
+      });
+
+      // 4. Update customer receivables
+      if (sale.dueAmountMinor > 0 && customerRef) {
+        const newDue = Math.max(0, currentCustomerReceivable - sale.dueAmountMinor);
+        tx.update(customerRef, {
+          receivableBalanceMinor: newDue,
+          updatedAt: now
+        });
+        receivableReversal = -sale.dueAmountMinor;
+      }
+
+      // 5. Update products
+      productState.forEach((state, pid) => {
+        const ref = productRefs.get(pid);
+        if (ref) {
+          tx.update(ref, {
+            currentStockScaled: state.stock,
+            totalValuationMinor: MathEngine.computeLineTotalMinor(state.stock, state.mac),
+            updatedAt: now
+          });
+        }
+      });
+
+      // 6. Write return ledger
+      ledgerEntries.forEach((entry) => {
+        tx.set(doc(this.db, `businesses/${businessId}/stock_ledger`, entry.id), entry);
+      });
+
+      // 7. Update sale status
+      const updatedSale: Sale = {
+        ...sale,
+        id,
+        status: 'VOIDED',
+        voidedAt: now,
+        voidReason: reason,
+        updatedAt: now
+      };
+      tx.set(saleRef, updatedSale);
+
+      return updatedSale;
+    });
+
+    if (receivableReversal !== 0) {
+      this.customerService.applyReceivableDelta(result.customerId, receivableReversal);
+    }
+    this.upsertLocal(result);
+    return result;
+  }
+
+  private upsertLocal(sale: Sale): void {
+    this.salesSignal.update((list) => {
+      const exists = list.some((s) => s.id === sale.id);
+      const next = exists ? list.map((s) => (s.id === sale.id ? sale : s)) : [sale, ...list];
+      return next.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    });
+  }
+}

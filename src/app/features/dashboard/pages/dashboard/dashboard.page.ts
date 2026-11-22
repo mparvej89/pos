@@ -37,6 +37,7 @@ import {
   pricetagOutline,
   scaleOutline,
   peopleOutline,
+  personOutline,
   folderOpenOutline
 } from 'ionicons/icons';
 import { AuthService } from '../../../../core/services/auth.service';
@@ -44,6 +45,8 @@ import { BusinessService } from '../../../../core/services/business.service';
 import { ProductService } from '../../../../core/services/product.service';
 import { SupplierService } from '../../../../core/services/supplier.service';
 import { PurchaseService } from '../../../../core/services/purchase.service';
+import { CustomerService } from '../../../../core/services/customer.service';
+import { SalesService } from '../../../../core/services/sales.service';
 import { MathEngine } from '../../../../core/utils/math-engine';
 
 @Component({
@@ -79,25 +82,27 @@ export class DashboardPage implements OnInit {
   readonly productService = inject(ProductService);
   readonly supplierService = inject(SupplierService);
   readonly purchaseService = inject(PurchaseService);
+  readonly customerService = inject(CustomerService);
+  readonly salesService = inject(SalesService);
   private router = inject(Router);
   private toastCtrl = inject(ToastController);
 
   isLoading = true;
 
-  // Computed KPIs from product service
+  // Computed KPIs
   readonly totalProducts = computed(() =>
-    this.productService.products().filter(p => !p.isDeleted && !p.isArchived && p.isActive).length
+    this.productService.products().filter((p) => !p.isDeleted && !p.isArchived && p.isActive).length
   );
 
   readonly lowStockCount = computed(() =>
     this.productService.products().filter(
-      p => !p.isDeleted && !p.isArchived && p.minStockAlertScaled > 0 && p.currentStockScaled <= p.minStockAlertScaled
+      (p) => !p.isDeleted && !p.isArchived && p.minStockAlertScaled > 0 && p.currentStockScaled <= p.minStockAlertScaled
     ).length
   );
 
   readonly totalStockValuationStr = computed(() => {
     const totalMinor = this.productService.products()
-      .filter(p => !p.isDeleted && !p.isArchived)
+      .filter((p) => !p.isDeleted && !p.isArchived)
       .reduce((sum, p) => sum + p.totalValuationMinor, 0);
     return MathEngine.minorToDecimalString(totalMinor);
   });
@@ -106,9 +111,26 @@ export class DashboardPage implements OnInit {
     return MathEngine.minorToDecimalString(this.supplierService.totalPayableMinor());
   });
 
+  readonly totalCustomerReceivableStr = computed(() => {
+    return MathEngine.minorToDecimalString(this.customerService.totalReceivableMinor());
+  });
+
+  readonly todaySalesStr = computed(() => {
+    const today = new Date().toISOString().substring(0, 10);
+    const todayTotalMinor = this.salesService.sales()
+      .filter((s) => s.status === 'CONFIRMED' && s.saleDate === today)
+      .reduce((sum, s) => sum + s.totalMinor, 0);
+    return MathEngine.minorToDecimalString(todayTotalMinor);
+  });
+
+  readonly todaySalesCount = computed(() => {
+    const today = new Date().toISOString().substring(0, 10);
+    return this.salesService.sales().filter((s) => s.status === 'CONFIRMED' && s.saleDate === today).length;
+  });
+
   readonly openPurchasesCount = computed(() => {
     return this.purchaseService.purchases().filter(
-      p => p.status === 'CONFIRMED' || p.status === 'PARTIALLY_RECEIVED'
+      (p) => p.status === 'CONFIRMED' || p.status === 'PARTIALLY_RECEIVED'
     ).length;
   });
 
@@ -132,6 +154,7 @@ export class DashboardPage implements OnInit {
       pricetagOutline,
       scaleOutline,
       peopleOutline,
+      personOutline,
       folderOpenOutline
     });
   }
@@ -145,7 +168,9 @@ export class DashboardPage implements OnInit {
         await Promise.all([
           this.productService.loadProducts(business.id),
           this.supplierService.loadSuppliers(business.id),
-          this.purchaseService.loadPurchases(business.id)
+          this.purchaseService.loadPurchases(business.id),
+          this.customerService.loadCustomers(business.id),
+          this.salesService.loadSales(business.id)
         ]);
       }
     }

@@ -1,0 +1,158 @@
+.detail-content {
+  --background: #f1f5f9;
+}
+
+.detail-container {
+  max-width: 650px;
+  margin: 0 auto;
+  padding: 12px 12px 48px;
+}
+
+.state-msg {
+  text-align: center;
+  color: #64748b;
+  padding: 40px 0;
+}
+
+/* Receipt Card / Thermal layout */
+.receipt-card {
+  background: #ffffff;
+  padding: 24px;
+  border-radius: 12px;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.04);
+  font-family: 'Courier New', Courier, monospace;
+  color: #0f172a;
+}
+
+.receipt-header {
+  text-align: center;
+
+  .store-name {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 800;
+  }
+
+  .store-address, .store-phone {
+    font-size: 12px;
+    color: #475569;
+  }
+
+  .divider {
+    font-weight: 700;
+    margin: 8px 0;
+    overflow: hidden;
+  }
+
+  .invoice-meta {
+    text-align: left;
+    font-size: 13px;
+    line-height: 1.4;
+  }
+}
+
+.receipt-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  margin: 8px 0;
+
+  th {
+    border-bottom: 1px dashed #94a3b8;
+    padding: 6px 2px;
+    font-weight: 700;
+    text-align: left;
+  }
+
+  td {
+    padding: 6px 2px;
+    vertical-align: top;
+  }
+
+  .col-item {
+    width: 45%;
+    .line-name { font-weight: 700; }
+    .line-sku { font-size: 11px; color: #64748b; }
+  }
+  .col-qty { text-align: center; width: 20%; }
+  .col-price { text-align: right; width: 15%; }
+  .col-total { text-align: right; width: 20%; font-weight: 700; }
+}
+
+.receipt-totals {
+  font-size: 13px;
+  line-height: 1.5;
+
+  .divider {
+    margin: 6px 0;
+    overflow: hidden;
+  }
+
+  .tot-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 2px 0;
+  }
+
+  .grand-total {
+    font-size: 16px;
+    font-weight: 800;
+  }
+
+  .due-highlight {
+    color: #dc2626;
+    font-weight: 700;
+  }
+}
+
+.receipt-footer {
+  text-align: center;
+  margin-top: 16px;
+  padding-top: 12px;
+
+  p { margin: 4px 0; font-weight: 600; }
+  small { color: #64748b; font-size: 11px; }
+
+  .voided-stamp {
+    color: #dc2626;
+    font-weight: 900;
+    font-size: 18px;
+    margin-bottom: 4px;
+  }
+  .void-reason {
+    font-size: 12px;
+    color: #64748b;
+  }
+}
+
+.actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+/* Print CSS */
+@media print {
+  .no-print {
+    display: none !important;
+  }
+
+  body, ion-content {
+    background: #ffffff !important;
+  }
+
+  .detail-container {
+    padding: 0 !important;
+    max-width: 100% !important;
+  }
+
+  .receipt-card {
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    width: 80mm;
+    margin: 0 auto;
+  }
+}

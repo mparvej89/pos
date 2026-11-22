@@ -114,6 +114,44 @@ export const routes: Routes = [
       import('./features/purchases/pages/purchase-detail/purchase-detail.page').then((m) => m.PurchaseDetailPage),
     canActivate: [authGuard]
   },
+  // ── Customers ──────────────────────────────────────────────────────────────
+  {
+    path: 'customers',
+    loadComponent: () =>
+      import('./features/customers/pages/customer-list/customer-list.page').then((m) => m.CustomerListPage),
+    canActivate: [authGuard]
+  },
+  {
+    path: 'customers/new',
+    loadComponent: () =>
+      import('./features/customers/pages/customer-form/customer-form.page').then((m) => m.CustomerFormPage),
+    canActivate: [authGuard]
+  },
+  {
+    path: 'customers/:id/edit',
+    loadComponent: () =>
+      import('./features/customers/pages/customer-form/customer-form.page').then((m) => m.CustomerFormPage),
+    canActivate: [authGuard]
+  },
+  // ── Point of Sale & Sales ──────────────────────────────────────────────────
+  {
+    path: 'pos',
+    loadComponent: () =>
+      import('./features/sales/pages/pos/pos.page').then((m) => m.PosPage),
+    canActivate: [authGuard]
+  },
+  {
+    path: 'sales',
+    loadComponent: () =>
+      import('./features/sales/pages/sales-list/sales-list.page').then((m) => m.SalesListPage),
+    canActivate: [authGuard]
+  },
+  {
+    path: 'sales/:id',
+    loadComponent: () =>
+      import('./features/sales/pages/invoice-detail/invoice-detail.page').then((m) => m.InvoiceDetailPage),
+    canActivate: [authGuard]
+  },
   // ── Catch-all ───────────────────────────────────────────────────────────────
   {
     path: '**',

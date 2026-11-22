@@ -1,0 +1,73 @@
+<ion-header [translucent]="true">
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/dashboard"></ion-back-button>
+    </ion-buttons>
+    <ion-title>Customers</ion-title>
+  </ion-toolbar>
+  <ion-toolbar>
+    <ion-searchbar placeholder="Search name, company, phone…" [debounce]="250" (ionInput)="onSearch($event)"></ion-searchbar>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content [fullscreen]="true">
+  <ion-refresher slot="fixed" (ionRefresh)="handleRefresh($event)">
+    <ion-refresher-content></ion-refresher-content>
+  </ion-refresher>
+
+  <div class="page-container">
+    <ion-card class="summary-card">
+      <ion-card-content>
+        <span class="summary-label">Total Customer Receivables</span>
+        <span class="summary-value">{{ currency() }} {{ format(totalReceivable()) }}</span>
+      </ion-card-content>
+    </ion-card>
+
+    @if (isLoading()) {
+      <p class="state-msg">Loading customers…</p>
+    } @else if (filtered().length === 0) {
+      <div class="empty-state">
+        <ion-icon name="person-outline"></ion-icon>
+        <h3>No customers found</h3>
+        <p>Add regular customers to track dues and sales history.</p>
+        <ion-button (click)="create()">
+          <ion-icon name="add-outline" slot="start"></ion-icon>
+          Add Customer
+        </ion-button>
+      </div>
+    } @else {
+      <ion-list lines="full" class="rounded-list">
+        @for (c of filtered(); track c.id) {
+          <ion-item [button]="!c.isWalkIn" [detail]="!c.isWalkIn" (click)="openCustomer(c)">
+            <ion-label>
+              <h2>
+                {{ c.name }}
+                @if (c.isWalkIn) { <ion-badge color="medium" class="walkin-badge">Default</ion-badge> }
+              </h2>
+              @if (c.companyName) {
+                <p><ion-icon name="business-outline"></ion-icon> {{ c.companyName }}</p>
+              }
+              @if (c.phone) {
+                <p><ion-icon name="call-outline"></ion-icon> {{ c.phone }}</p>
+              }
+            </ion-label>
+            <div slot="end" class="end-col">
+              <ion-badge [color]="c.receivableBalanceMinor > 0 ? 'danger' : 'success'">
+                {{ currency() }} {{ format(c.receivableBalanceMinor) }}
+              </ion-badge>
+              @if (!c.isActive && !c.isWalkIn) {
+                <ion-badge color="medium">Inactive</ion-badge>
+              }
+            </div>
+          </ion-item>
+        }
+      </ion-list>
+    }
+  </div>
+
+  <ion-fab slot="fixed" vertical="bottom" horizontal="end">
+    <ion-fab-button (click)="create()">
+      <ion-icon name="add-outline"></ion-icon>
+    </ion-fab-button>
+  </ion-fab>
+</ion-content>

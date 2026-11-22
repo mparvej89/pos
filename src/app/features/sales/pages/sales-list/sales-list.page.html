@@ -1,0 +1,82 @@
+<ion-header [translucent]="true">
+  <ion-toolbar color="primary">
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/dashboard"></ion-back-button>
+    </ion-buttons>
+    <ion-title>Sales Invoices</ion-title>
+    <ion-buttons slot="end">
+      <ion-button routerLink="/pos" title="Open POS">
+        <ion-icon name="cart-outline" slot="icon-only"></ion-icon>
+      </ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+
+  <ion-toolbar>
+    <ion-searchbar
+      placeholder="Search invoice number or customer…"
+      [debounce]="250"
+      (ionInput)="searchTerm.set(($event.detail.value ?? '').trim())">
+    </ion-searchbar>
+  </ion-toolbar>
+
+  <ion-toolbar>
+    <ion-segment [value]="filter()" (ionChange)="onFilterChange($event)" [scrollable]="true">
+      <ion-segment-button value="ALL"><ion-label>All</ion-label></ion-segment-button>
+      <ion-segment-button value="PAID"><ion-label>Paid</ion-label></ion-segment-button>
+      <ion-segment-button value="DUE"><ion-label>Has Dues</ion-label></ion-segment-button>
+      <ion-segment-button value="VOIDED"><ion-label>Voided</ion-label></ion-segment-button>
+    </ion-segment>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content [fullscreen]="true">
+  <ion-refresher slot="fixed" (ionRefresh)="handleRefresh($event)">
+    <ion-refresher-content></ion-refresher-content>
+  </ion-refresher>
+
+  <div class="page-container">
+    @if (isLoading()) {
+      <p class="state-msg">Loading invoices…</p>
+    } @else if (filteredSales().length === 0) {
+      <div class="empty-state">
+        <ion-icon name="receipt-outline"></ion-icon>
+        <h3>No sales recorded</h3>
+        <p>Complete orders in the POS terminal to generate invoices.</p>
+        <ion-button (click)="openPos()">
+          <ion-icon name="cart-outline" slot="start"></ion-icon>
+          Open POS Terminal
+        </ion-button>
+      </div>
+    } @else {
+      <ion-list lines="full" class="rounded-list">
+        @for (sale of filteredSales(); track sale.id) {
+          <ion-item button detail="true" (click)="openSale(sale)">
+            <ion-label>
+              <h2 class="inv-number">{{ sale.invoiceNumber }}</h2>
+              <p class="customer-line">{{ sale.customerName }}</p>
+              <p class="meta">{{ sale.saleDate }} · {{ sale.lines.length }} item(s)</p>
+            </ion-label>
+
+            <div slot="end" class="end-col">
+              <strong class="total-text">{{ currency() }} {{ format(sale.totalMinor) }}</strong>
+
+              @if (sale.status === 'VOIDED') {
+                <ion-badge color="danger">VOIDED</ion-badge>
+              } @else if (sale.dueAmountMinor > 0) {
+                <ion-badge color="warning">Due {{ currency() }} {{ format(sale.dueAmountMinor) }}</ion-badge>
+              } @else {
+                <ion-badge color="success">PAID</ion-badge>
+              }
+            </div>
+          </ion-item>
+        }
+      </ion-list>
+    }
+  </div>
+
+  <ion-fab slot="fixed" vertical="bottom" horizontal="end">
+    <ion-fab-button (click)="openPos()">
+      <ion-icon name="add-outline"></ion-icon>
+    </ion-fab-button>
+  </ion-fab>
+</ion-content>

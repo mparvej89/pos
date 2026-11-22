@@ -1,0 +1,273 @@
+<ion-header [translucent]="true">
+  <ion-toolbar color="primary">
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/dashboard"></ion-back-button>
+    </ion-buttons>
+    <ion-title>Point of Sale</ion-title>
+    <ion-buttons slot="end">
+      <ion-button routerLink="/sales" title="Sales History">
+        <ion-icon name="receipt-outline" slot="icon-only"></ion-icon>
+      </ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content [fullscreen]="true" class="pos-content">
+  <div class="pos-layout">
+
+    <!-- ── Left Side: Product Catalog ────────────────────────── -->
+    <div class="catalog-pane">
+      <div class="catalog-header">
+        <ion-searchbar
+          placeholder="Search product, SKU or barcode…"
+          [debounce]="200"
+          (ionInput)="searchTerm.set(($event.detail.value ?? '').trim())">
+        </ion-searchbar>
+
+        <!-- Category selector -->
+        <ion-segment [value]="selectedCategory()" (ionChange)="selectedCategory.set($event.detail.value?.toString() || 'ALL')" [scrollable]="true">
+          <ion-segment-button value="ALL"><ion-label>All Items</ion-label></ion-segment-button>
+          @for (c of categories(); track c.id) {
+            <ion-segment-button [value]="c.id"><ion-label>{{ c.name }}</ion-label></ion-segment-button>
+          }
+        </ion-segment>
+      </div>
+
+      <div class="product-grid-container">
+        @if (availableProducts().length === 0) {
+          <div class="empty-catalog">
+            <p>No products match your search or selected category.</p>
+          </div>
+        }
+
+        <ion-grid class="ion-no-padding">
+          <ion-row>
+            @for (p of availableProducts(); track p.id) {
+              <ion-col size="6" sizeSm="4" sizeMd="4" sizeXl="3">
+                <ion-card class="product-item-card" [class.out-of-stock]="p.currentStockScaled <= 0" (click)="addToCart(p)">
+                  <ion-card-content>
+                    <div class="product-name">{{ p.name }}</div>
+                    <div class="product-sku">{{ p.sku }}</div>
+                    <div class="product-bottom">
+                      <span class="product-price">{{ currency() }} {{ format(p.retailPriceMinor) }}</span>
+                      <ion-badge [color]="p.currentStockScaled <= 0 ? 'danger' : 'success'">
+                        {{ stockLabel(p) }} {{ p.baseUnitName }}
+                      </ion-badge>
+                    </div>
+                  </ion-card-content>
+                </ion-card>
+              </ion-col>
+            }
+          </ion-row>
+        </ion-grid>
+      </div>
+    </div>
+
+    <!-- ── Right Side: Cart & Checkout ───────────────────────── -->
+    <div class="cart-pane">
+      <div class="cart-header">
+        <div class="customer-picker">
+          <ion-icon name="person-outline"></ion-icon>
+          <ion-select
+            label="Customer"
+            [value]="selectedCustomerId()"
+            (ionChange)="selectedCustomerId.set($event.detail.value)"
+            interface="popover">
+            @for (c of customers(); track c.id) {
+              <ion-select-option [value]="c.id">
+                {{ c.name }}{{ c.isWalkIn ? ' (Default)' : (c.phone ? ' · ' + c.phone : '') }}
+              </ion-select-option>
+            }
+          </ion-select>
+        </div>
+        <ion-button fill="clear" color="danger" size="small" (click)="clearCart()" [disabled]="cart().length === 0">
+          <ion-icon name="trash-outline" slot="icon-only"></ion-icon>
+        </ion-button>
+      </div>
+
+      <!-- Cart Item List -->
+      <div class="cart-items">
+        @if (cart().length === 0) {
+          <div class="empty-cart">
+            <ion-icon name="cart-outline"></ion-icon>
+            <p>Cart is empty</p>
+            <small>Tap items on the left to add them</small>
+          </div>
+        }
+
+        @for (item of cart(); track item.lineId; let idx = $index) {
+          <div class="cart-row">
+            <div class="cart-row-info">
+              <div class="title">{{ item.product.name }}</div>
+              <div class="price-calc">
+                {{ currency() }} {{ format(item.unitPriceMinor) }} / {{ item.unitShortCode }}
+              </div>
+            </div>
+
+            <div class="cart-row-controls">
+              <ion-button fill="clear" color="medium" size="small" (click)="decrementQty(idx)">
+                <ion-icon name="remove-outline" slot="icon-only"></ion-icon>
+              </ion-button>
+              <span class="qty-badge">{{ item.qty }}</span>
+              <ion-button fill="clear" color="medium" size="small" (click)="incrementQty(idx)">
+                <ion-icon name="add-outline" slot="icon-only"></ion-icon>
+              </ion-button>
+            </div>
+
+            <div class="cart-row-total">
+              <strong>{{ currency() }} {{ format(item.qty * item.unitPriceMinor - item.discountMinor) }}</strong>
+            </div>
+          </div>
+        }
+      </div>
+
+      <!-- Cart Summary & Bottom Trigger -->
+      <div class="cart-summary">
+        <div class="summary-line">
+          <span>Subtotal</span>
+          <span>{{ currency() }} {{ format(totals().subtotalMinor) }}</span>
+        </div>
+
+        <div class="summary-line">
+          <span>Invoice Discount</span>
+          <ion-input
+            type="number"
+            inputmode="decimal"
+            placeholder="0.00"
+            [(ngModel)]="invoiceDiscountStr"
+            class="discount-input">
+          </ion-input>
+        </div>
+
+        @if (totals().taxMinor > 0) {
+          <div class="summary-line">
+            <span>Tax</span>
+            <span>+ {{ currency() }} {{ format(totals().taxMinor) }}</span>
+          </div>
+        }
+
+        <div class="summary-total">
+          <span>Payable Amount</span>
+          <strong>{{ currency() }} {{ format(totals().totalMinor) }}</strong>
+        </div>
+
+        <ion-button expand="block" size="large" color="success" (click)="openCheckout()" [disabled]="cart().length === 0">
+          <ion-icon name="checkmark-circle-outline" slot="start"></ion-icon>
+          Proceed to Pay
+        </ion-button>
+      </div>
+
+    </div>
+
+  </div>
+
+  <!-- ── Checkout & Payment Modal ──────────────────────────── -->
+  <ion-modal [isOpen]="isCheckoutOpen" (didDismiss)="isCheckoutOpen = false">
+    <ng-template>
+      <ion-header>
+        <ion-toolbar color="primary">
+          <ion-title>Checkout: {{ currency() }} {{ format(totals().totalMinor) }}</ion-title>
+          <ion-buttons slot="end">
+            <ion-button (click)="isCheckoutOpen = false">
+              <ion-icon name="close-outline" slot="icon-only"></ion-icon>
+            </ion-button>
+          </ion-buttons>
+        </ion-toolbar>
+      </ion-header>
+
+      <ion-content class="checkout-modal-content">
+        <div class="modal-container">
+          <ion-card>
+            <ion-card-content>
+              <div class="customer-info-banner">
+                <ion-icon name="person-outline"></ion-icon>
+                <span>Billing Customer: <strong>{{ activeCustomer()?.name }}</strong></span>
+              </div>
+            </ion-card-content>
+          </ion-card>
+
+          <!-- Payment Method Segment -->
+          <div class="payment-methods">
+            <span class="section-label">Payment Method</span>
+            <ion-segment [(ngModel)]="selectedPaymentMethod">
+              <ion-segment-button value="CASH">
+                <ion-icon name="cash-outline"></ion-icon>
+                <ion-label>Cash</ion-label>
+              </ion-segment-button>
+              <ion-segment-button value="MFS">
+                <ion-icon name="phone-portrait-outline"></ion-icon>
+                <ion-label>MFS</ion-label>
+              </ion-segment-button>
+              <ion-segment-button value="CARD">
+                <ion-icon name="card-outline"></ion-icon>
+                <ion-label>Card</ion-label>
+              </ion-segment-button>
+              <ion-segment-button value="DUE">
+                <ion-icon name="wallet-outline"></ion-icon>
+                <ion-label>Credit/Due</ion-label>
+              </ion-segment-button>
+            </ion-segment>
+          </div>
+
+          <!-- Paid Amount & Fast Helper buttons -->
+          <ion-card>
+            <ion-card-content>
+              <ion-item lines="none">
+                <ion-input
+                  label="Received Amount"
+                  labelPlacement="stacked"
+                  type="number"
+                  inputmode="decimal"
+                  [(ngModel)]="paidAmountStr"
+                  class="paid-input">
+                </ion-input>
+              </ion-item>
+
+              <div class="quick-cash-row">
+                <ion-button size="small" fill="outline" (click)="setExactAmount()">Exact</ion-button>
+                <ion-button size="small" fill="outline" color="danger" (click)="setZeroAmount()">All Due</ion-button>
+              </div>
+
+              @if (selectedPaymentMethod === 'MFS' || selectedPaymentMethod === 'CARD' || selectedPaymentMethod === 'BANK') {
+                <ion-item lines="none" class="ion-margin-top">
+                  <ion-input
+                    label="Transaction Reference / TrxID"
+                    labelPlacement="stacked"
+                    placeholder="e.g. bKash TrxID or card last 4 digits"
+                    [(ngModel)]="transactionRef">
+                  </ion-input>
+                </ion-item>
+              }
+
+              <div class="change-due-box">
+                @if (checkoutTotals().changeMinor > 0) {
+                  <div class="change-row">
+                    <span>Return Change:</span>
+                    <strong class="text-success">{{ currency() }} {{ format(checkoutTotals().changeMinor) }}</strong>
+                  </div>
+                }
+                @if (checkoutTotals().dueMinor > 0) {
+                  <div class="due-row">
+                    <span>Remaining Due:</span>
+                    <strong class="text-danger">{{ currency() }} {{ format(checkoutTotals().dueMinor) }}</strong>
+                  </div>
+                }
+              </div>
+            </ion-card-content>
+          </ion-card>
+
+          <ion-button
+            expand="block"
+            size="large"
+            color="success"
+            (click)="processSale()"
+            [disabled]="isProcessing()">
+            <ion-icon name="checkmark-circle-outline" slot="start"></ion-icon>
+            {{ isProcessing() ? 'Processing Invoice…' : 'Complete Sale' }}
+          </ion-button>
+        </div>
+      </ion-content>
+    </ng-template>
+  </ion-modal>
+
+</ion-content>

@@ -1,0 +1,149 @@
+<ion-header [translucent]="true" class="no-print">
+  <ion-toolbar color="primary">
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/sales"></ion-back-button>
+    </ion-buttons>
+    <ion-title>{{ sale()?.invoiceNumber || 'Invoice' }}</ion-title>
+    <ion-buttons slot="end">
+      <ion-button (click)="printInvoice()" title="Print Receipt">
+        <ion-icon name="print-outline" slot="icon-only"></ion-icon>
+      </ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+  @if (isWorking()) {
+    <ion-progress-bar type="indeterminate"></ion-progress-bar>
+  }
+</ion-header>
+
+<ion-content [fullscreen]="true" class="detail-content">
+  <div class="detail-container">
+    @if (isLoading()) {
+      <p class="state-msg">Loading invoice…</p>
+    } @else if (!sale()) {
+      <p class="state-msg">Invoice not found.</p>
+    } @else {
+      @let s = sale()!;
+
+      <!-- Thermal Printable Receipt View -->
+      <div class="receipt-card">
+        <!-- Receipt Header -->
+        <div class="receipt-header">
+          <h2 class="store-name">{{ currentBusiness()?.name }}</h2>
+          <div class="store-address">{{ currentBusiness()?.address?.street }} {{ currentBusiness()?.address?.city }}</div>
+          <div class="store-phone">Tel: {{ currentBusiness()?.phone }}</div>
+          <div class="divider">================================</div>
+          <div class="invoice-meta">
+            <div><strong>INVOICE:</strong> {{ s.invoiceNumber }}</div>
+            <div><strong>Date:</strong> {{ s.saleDate }}</div>
+            <div><strong>Customer:</strong> {{ s.customerName }}</div>
+            @if (s.customerPhone) {
+              <div><strong>Phone:</strong> {{ s.customerPhone }}</div>
+            }
+          </div>
+          <div class="divider">================================</div>
+        </div>
+
+        <!-- Receipt Line Items -->
+        <table class="receipt-table">
+          <thead>
+            <tr>
+              <th class="col-item">Item</th>
+              <th class="col-qty">Qty</th>
+              <th class="col-price">Rate</th>
+              <th class="col-total">Total</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (line of s.lines; track line.lineId) {
+              <tr>
+                <td class="col-item">
+                  <div class="line-name">{{ line.productName }}</div>
+                  <div class="line-sku">{{ line.sku }}</div>
+                </td>
+                <td class="col-qty">{{ qty(line.quantityScaled) }} {{ line.unitShortCode }}</td>
+                <td class="col-price">{{ format(line.unitPriceMinor) }}</td>
+                <td class="col-total">{{ format(line.lineTotalMinor) }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+
+        <!-- Receipt Totals -->
+        <div class="receipt-totals">
+          <div class="divider">--------------------------------</div>
+          <div class="tot-row">
+            <span>Subtotal:</span>
+            <span>{{ currency() }} {{ format(s.subtotalMinor) }}</span>
+          </div>
+
+          @if (s.invoiceDiscountMinor > 0) {
+            <div class="tot-row">
+              <span>Discount:</span>
+              <span>- {{ currency() }} {{ format(s.invoiceDiscountMinor) }}</span>
+            </div>
+          }
+
+          @if (s.taxMinor > 0) {
+            <div class="tot-row">
+              <span>Tax (VAT):</span>
+              <span>+ {{ currency() }} {{ format(s.taxMinor) }}</span>
+            </div>
+          }
+
+          <div class="divider">================================</div>
+          <div class="tot-row grand-total">
+            <span>NET TOTAL:</span>
+            <strong>{{ currency() }} {{ format(s.totalMinor) }}</strong>
+          </div>
+
+          <div class="tot-row">
+            <span>Paid:</span>
+            <span>{{ currency() }} {{ format(s.paidAmountMinor) }}</span>
+          </div>
+
+          @if (s.changeMinor > 0) {
+            <div class="tot-row">
+              <span>Change:</span>
+              <span>{{ currency() }} {{ format(s.changeMinor) }}</span>
+            </div>
+          }
+
+          @if (s.dueAmountMinor > 0) {
+            <div class="tot-row due-highlight">
+              <span>Due Balance:</span>
+              <span>{{ currency() }} {{ format(s.dueAmountMinor) }}</span>
+            </div>
+          }
+
+          <div class="divider">================================</div>
+        </div>
+
+        <!-- Status & Notes -->
+        <div class="receipt-footer">
+          @if (s.status === 'VOIDED') {
+            <div class="voided-stamp">*** INVOICE VOIDED ***</div>
+            <div class="void-reason">Reason: {{ s.voidReason }}</div>
+          } @else {
+            <p>Thank you for your business!</p>
+          }
+          <small>Powered by Universal Business Management</small>
+        </div>
+      </div>
+
+      <!-- Action Buttons (Hidden when printing) -->
+      <div class="actions no-print">
+        <ion-button expand="block" size="large" (click)="printInvoice()">
+          <ion-icon name="print-outline" slot="start"></ion-icon>
+          Print Receipt
+        </ion-button>
+
+        @if (canVoid()) {
+          <ion-button expand="block" fill="outline" color="danger" (click)="voidInvoice()" [disabled]="isWorking()">
+            <ion-icon name="close-circle-outline" slot="start"></ion-icon>
+            Void Invoice &amp; Restore Stock
+          </ion-button>
+        }
+      </div>
+    }
+  </div>
+</ion-content>

@@ -82,18 +82,20 @@
 
     <ion-grid class="ion-no-padding">
       <ion-row>
-        <!-- KPI 1: Total Products -->
+        <!-- KPI 1: Today's Sales -->
         <ion-col size="6" sizeLg="3">
-          <ion-card class="kpi-card" (click)="navigateTo('/products')">
+          <ion-card class="kpi-card" (click)="navigateTo('/sales')">
             <ion-card-content>
               <div class="kpi-inner">
-                <div class="kpi-icon-box bg-blue">
-                  <ion-icon name="cube-outline"></ion-icon>
+                <div class="kpi-icon-box bg-green">
+                  <ion-icon name="trending-up-outline"></ion-icon>
                 </div>
                 <div class="kpi-data">
-                  <span class="kpi-label">Catalog Products</span>
-                  <span class="kpi-value">{{ totalProducts() }}</span>
-                  <span class="kpi-subtext">Active items</span>
+                  <span class="kpi-label">Today's Sales</span>
+                  <span class="kpi-value">
+                    {{ currencySymbol() }} {{ todaySalesStr() }}
+                  </span>
+                  <span class="kpi-subtext">{{ todaySalesCount() }} invoices</span>
                 </div>
               </div>
             </ion-card-content>
@@ -120,40 +122,40 @@
           </ion-card>
         </ion-col>
 
-        <!-- KPI 3: Supplier Payables -->
+        <!-- KPI 3: Customer Receivables / Dues -->
         <ion-col size="6" sizeLg="3">
-          <ion-card class="kpi-card" (click)="navigateTo('/suppliers')">
+          <ion-card class="kpi-card" (click)="navigateTo('/customers')">
             <ion-card-content>
               <div class="kpi-inner">
                 <div class="kpi-icon-box bg-amber">
                   <ion-icon name="wallet-outline"></ion-icon>
                 </div>
                 <div class="kpi-data">
-                  <span class="kpi-label">Supplier Payables</span>
+                  <span class="kpi-label">Customer Dues</span>
                   <span class="kpi-value">
-                    {{ currencySymbol() }} {{ totalSupplierPayableStr() }}
+                    {{ currencySymbol() }} {{ totalCustomerReceivableStr() }}
                   </span>
-                  <span class="kpi-subtext">{{ supplierService.suppliers().length }} suppliers</span>
+                  <span class="kpi-subtext">Total receivables</span>
                 </div>
               </div>
             </ion-card-content>
           </ion-card>
         </ion-col>
 
-        <!-- KPI 4: Pending Receiving -->
+        <!-- KPI 4: Supplier Payables -->
         <ion-col size="6" sizeLg="3">
-          <ion-card class="kpi-card" (click)="navigateTo('/purchases')">
+          <ion-card class="kpi-card" (click)="navigateTo('/suppliers')">
             <ion-card-content>
               <div class="kpi-inner">
-                <div class="kpi-icon-box bg-green">
-                  <ion-icon name="receipt-outline"></ion-icon>
+                <div class="kpi-icon-box bg-blue">
+                  <ion-icon name="people-outline"></ion-icon>
                 </div>
                 <div class="kpi-data">
-                  <span class="kpi-label">Pending Receiving</span>
+                  <span class="kpi-label">Supplier Payables</span>
                   <span class="kpi-value">
-                    {{ openPurchasesCount() }}
+                    {{ currencySymbol() }} {{ totalSupplierPayableStr() }}
                   </span>
-                  <span class="kpi-subtext">Orders awaiting stock</span>
+                  <span class="kpi-subtext">Amount owed</span>
                 </div>
               </div>
             </ion-card-content>
@@ -174,12 +176,13 @@
             <ion-card-header>
               <ion-icon name="cart-outline" class="action-icon text-green"></ion-icon>
               <ion-card-title>Point of Sale &amp; Billing</ion-card-title>
-              <ion-card-subtitle>Create invoices and process customer sales</ion-card-subtitle>
+              <ion-card-subtitle>Fast sales terminal and receipt checkout</ion-card-subtitle>
             </ion-card-header>
             <ion-card-content>
-              <p>Fast offline-first POS with automated moving average cost and customer due tracking.</p>
-              <ion-button fill="outline" color="primary" expand="block" class="ion-margin-top" disabled>
-                Coming in Wave 4
+              <p>Instant item lookup, multi-unit conversions, barcode readiness, and thermal receipt printing.</p>
+              <ion-button color="success" expand="block" class="ion-margin-top" (click)="navigateTo('/pos')">
+                <ion-icon name="arrow-forward-outline" slot="end"></ion-icon>
+                Open POS Terminal
               </ion-button>
             </ion-card-content>
           </ion-card>
@@ -228,35 +231,51 @@
       </div>
       <ion-grid class="ion-no-padding">
         <ion-row>
-          <ion-col size="6" sizeMd="3">
-            <ion-card class="shortcut-card" (click)="navigateTo('/purchases/new')">
+          <ion-col size="4" sizeMd="2">
+            <ion-card class="shortcut-card" (click)="navigateTo('/pos')">
               <ion-card-content>
-                <ion-icon name="add-outline" color="success"></ion-icon>
-                <p>New Purchase</p>
+                <ion-icon name="cart-outline" color="success"></ion-icon>
+                <p>POS</p>
               </ion-card-content>
             </ion-card>
           </ion-col>
-          <ion-col size="6" sizeMd="3">
+          <ion-col size="4" sizeMd="2">
+            <ion-card class="shortcut-card" (click)="navigateTo('/sales')">
+              <ion-card-content>
+                <ion-icon name="receipt-outline" color="primary"></ion-icon>
+                <p>Invoices</p>
+              </ion-card-content>
+            </ion-card>
+          </ion-col>
+          <ion-col size="4" sizeMd="2">
+            <ion-card class="shortcut-card" (click)="navigateTo('/customers')">
+              <ion-card-content>
+                <ion-icon name="person-outline" color="secondary"></ion-icon>
+                <p>Customers</p>
+              </ion-card-content>
+            </ion-card>
+          </ion-col>
+          <ion-col size="4" sizeMd="2">
+            <ion-card class="shortcut-card" (click)="navigateTo('/purchases/new')">
+              <ion-card-content>
+                <ion-icon name="add-outline" color="tertiary"></ion-icon>
+                <p>Purchase</p>
+              </ion-card-content>
+            </ion-card>
+          </ion-col>
+          <ion-col size="4" sizeMd="2">
             <ion-card class="shortcut-card" (click)="navigateTo('/suppliers')">
               <ion-card-content>
-                <ion-icon name="people-outline" color="primary"></ion-icon>
+                <ion-icon name="people-outline" color="warning"></ion-icon>
                 <p>Suppliers</p>
               </ion-card-content>
             </ion-card>
           </ion-col>
-          <ion-col size="6" sizeMd="3">
-            <ion-card class="shortcut-card" (click)="navigateTo('/products/new')">
+          <ion-col size="4" sizeMd="2">
+            <ion-card class="shortcut-card" (click)="navigateTo('/products')">
               <ion-card-content>
-                <ion-icon name="cube-outline" color="tertiary"></ion-icon>
-                <p>New Product</p>
-              </ion-card-content>
-            </ion-card>
-          </ion-col>
-          <ion-col size="6" sizeMd="3">
-            <ion-card class="shortcut-card" (click)="navigateTo('/categories')">
-              <ion-card-content>
-                <ion-icon name="folder-open-outline" color="secondary"></ion-icon>
-                <p>Categories</p>
+                <ion-icon name="cube-outline" color="dark"></ion-icon>
+                <p>Catalog</p>
               </ion-card-content>
             </ion-card>
           </ion-col>
