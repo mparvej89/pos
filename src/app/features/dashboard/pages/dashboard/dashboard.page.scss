@@ -220,6 +220,63 @@
   }
 }
 
+/* Alert Card */
+.alert-card {
+  margin: 0 0 12px;
+  cursor: pointer;
+
+  ion-card-content { padding: 10px 16px; }
+
+  .alert-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 14px;
+    font-weight: 500;
+
+    .alert-icon { font-size: 20px; flex-shrink: 0; }
+    &:last-child { margin-left: auto; }
+  }
+}
+
+/* KPI cards clickable */
+.kpi-card {
+  cursor: pointer;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+
+  &:active {
+    transform: scale(0.97);
+    box-shadow: 0 1px 4px rgba(15, 23, 42, 0.08);
+  }
+}
+
+/* Shortcut cards */
+.shortcut-card {
+  margin: 6px;
+  cursor: pointer;
+  transition: transform 0.15s ease;
+
+  &:active { transform: scale(0.95); }
+
+  ion-card-content {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 12px 8px;
+    gap: 6px;
+
+    ion-icon { font-size: 28px; }
+
+    p {
+      margin: 0;
+      font-size: 12px;
+      font-weight: 600;
+      color: #475569;
+      text-align: center;
+    }
+  }
+}
+
 @media (min-width: 768px) {
   .dashboard-container {
     padding: 24px 20px 48px;

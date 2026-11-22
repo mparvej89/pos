@@ -28,6 +28,44 @@ export const routes: Routes = [
       import('./features/business/pages/business-setup/business-setup.page').then((m) => m.BusinessSetupPage),
     canActivate: [authGuard]
   },
+  // ── Product Management ──────────────────────────────────────────────────────
+  {
+    path: 'products',
+    loadComponent: () =>
+      import('./features/products/pages/product-list/product-list.page').then((m) => m.ProductListPage),
+    canActivate: [authGuard]
+  },
+  {
+    path: 'products/new',
+    loadComponent: () =>
+      import('./features/products/pages/product-form/product-form.page').then((m) => m.ProductFormPage),
+    canActivate: [authGuard]
+  },
+  {
+    path: 'products/:id/edit',
+    loadComponent: () =>
+      import('./features/products/pages/product-form/product-form.page').then((m) => m.ProductFormPage),
+    canActivate: [authGuard]
+  },
+  {
+    path: 'categories',
+    loadComponent: () =>
+      import('./features/products/pages/category-list/category-list.page').then((m) => m.CategoryListPage),
+    canActivate: [authGuard]
+  },
+  {
+    path: 'brands',
+    loadComponent: () =>
+      import('./features/products/pages/brand-list/brand-list.page').then((m) => m.BrandListPage),
+    canActivate: [authGuard]
+  },
+  {
+    path: 'units',
+    loadComponent: () =>
+      import('./features/products/pages/unit-list/unit-list.page').then((m) => m.UnitListPage),
+    canActivate: [authGuard]
+  },
+  // ── Catch-all ───────────────────────────────────────────────────────────────
   {
     path: '**',
     redirectTo: 'dashboard'

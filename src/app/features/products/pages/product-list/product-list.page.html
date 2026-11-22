@@ -1,0 +1,161 @@
+<ion-header [translucent]="true">
+  <ion-toolbar>
+    <ion-title>Products</ion-title>
+    <ion-buttons slot="end">
+      <ion-button fill="clear" (click)="toggleView()" title="Toggle view">
+        <ion-icon [name]="viewMode() === 'list' ? 'grid-outline' : 'list-outline'" slot="icon-only"></ion-icon>
+      </ion-button>
+      <ion-button fill="clear" (click)="navigateToCategories()" title="Categories">
+        <ion-icon name="folder-open-outline" slot="icon-only"></ion-icon>
+      </ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+
+  <ion-toolbar>
+    <ion-searchbar
+      placeholder="Search by name, SKU, category…"
+      (ionInput)="onSearch($event)"
+      [debounce]="300"
+      animated="true">
+    </ion-searchbar>
+  </ion-toolbar>
+
+  <ion-toolbar>
+    <ion-segment [value]="activeFilter()" (ionChange)="onFilterChange($event)">
+      <ion-segment-button value="all">
+        <ion-label>All ({{ products().length }})</ion-label>
+      </ion-segment-button>
+      <ion-segment-button value="active">
+        <ion-label>Active</ion-label>
+      </ion-segment-button>
+      <ion-segment-button value="low_stock">
+        <ion-label>
+          Low Stock
+          @if (lowStockCount() > 0) {
+            <ion-badge color="warning" class="segment-badge">{{ lowStockCount() }}</ion-badge>
+          }
+        </ion-label>
+      </ion-segment-button>
+    </ion-segment>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content [fullscreen]="true">
+  <ion-refresher slot="fixed" (ionRefresh)="handleRefresh($event)">
+    <ion-refresher-content></ion-refresher-content>
+  </ion-refresher>
+
+  <!-- Quick actions bar -->
+  <div class="quick-actions">
+    <ion-button size="small" fill="outline" (click)="navigateToCategories()">
+      <ion-icon name="folder-open-outline" slot="start"></ion-icon>
+      Categories
+    </ion-button>
+    <ion-button size="small" fill="outline" (click)="navigateToBrands()">
+      <ion-icon name="pricetag-outline" slot="start"></ion-icon>
+      Brands
+    </ion-button>
+    <ion-button size="small" fill="outline" (click)="navigateToUnits()">
+      <ion-icon name="scale-outline" slot="start"></ion-icon>
+      Units
+    </ion-button>
+  </div>
+
+  <!-- Loading state -->
+  @if (isLoading()) {
+    <div class="loading-container">
+      <div class="loading-spinner"></div>
+      <p class="loading-text">Loading products…</p>
+    </div>
+  }
+
+  <!-- Empty state -->
+  @if (!isLoading() && filteredProducts().length === 0) {
+    <div class="empty-state">
+      <ion-icon name="cube-outline" class="empty-icon"></ion-icon>
+      <h3>{{ products().length === 0 ? 'No Products Yet' : 'No Results' }}</h3>
+      <p>{{ products().length === 0 ? 'Add your first product to get started.' : 'Try a different search or filter.' }}</p>
+      @if (products().length === 0) {
+        <ion-button (click)="navigateToCreate()">
+          <ion-icon name="add-outline" slot="start"></ion-icon>
+          Add First Product
+        </ion-button>
+      }
+    </div>
+  }
+
+  <!-- List view -->
+  @if (!isLoading() && filteredProducts().length > 0 && viewMode() === 'list') {
+    <ion-list lines="full" class="product-list">
+      @for (product of filteredProducts(); track product.id) {
+        <ion-item class="product-item" (click)="navigateToEdit(product)" button detail="false">
+          <div class="product-icon-wrap" slot="start">
+            <ion-icon name="cube-outline" class="product-icon"></ion-icon>
+          </div>
+          <ion-label>
+            <h2 class="product-name">{{ product.name }}</h2>
+            <p class="product-meta">
+              <span class="sku">{{ product.sku }}</span>
+              @if (product.categoryName) {
+                <span class="separator">·</span>
+                <span class="category">{{ product.categoryName }}</span>
+              }
+            </p>
+            <p class="product-pricing">
+              Buy: <strong>{{ formatPrice(product.purchasePriceMinor) }}</strong>
+              &nbsp;·&nbsp;
+              Sell: <strong>{{ formatPrice(product.retailPriceMinor) }}</strong>
+            </p>
+          </ion-label>
+          <div slot="end" class="product-stock-info">
+            <ion-badge [color]="getStockBadgeColor(product)" class="stock-badge">
+              {{ formatStock(product) }} {{ product.baseUnitName }}
+            </ion-badge>
+            @if (!product.isActive) {
+              <ion-chip color="medium" class="status-chip">Inactive</ion-chip>
+            }
+          </div>
+          <ion-button fill="clear" slot="end" (click)="$event.stopPropagation(); confirmArchive(product)" class="archive-btn">
+            <ion-icon name="archive-outline" slot="icon-only" color="medium"></ion-icon>
+          </ion-button>
+        </ion-item>
+      }
+    </ion-list>
+  }
+
+  <!-- Grid view -->
+  @if (!isLoading() && filteredProducts().length > 0 && viewMode() === 'grid') {
+    <ion-grid class="product-grid">
+      <ion-row>
+        @for (product of filteredProducts(); track product.id) {
+          <ion-col size="6" size-md="4" size-lg="3">
+            <ion-card class="product-card" (click)="navigateToEdit(product)">
+              <ion-card-content>
+                <div class="card-icon-wrap">
+                  <ion-icon name="cube-outline"></ion-icon>
+                </div>
+                <h3 class="card-product-name">{{ product.name }}</h3>
+                <p class="card-sku">{{ product.sku }}</p>
+                <div class="card-footer">
+                  <ion-badge [color]="getStockBadgeColor(product)">
+                    {{ formatStock(product) }}
+                  </ion-badge>
+                  <span class="card-price">{{ formatPrice(product.retailPriceMinor) }}</span>
+                </div>
+              </ion-card-content>
+            </ion-card>
+          </ion-col>
+        }
+      </ion-row>
+    </ion-grid>
+  }
+
+  <div class="bottom-spacer"></div>
+
+  <!-- FAB -->
+  <ion-fab slot="fixed" vertical="bottom" horizontal="end">
+    <ion-fab-button (click)="navigateToCreate()">
+      <ion-icon name="add-outline"></ion-icon>
+    </ion-fab-button>
+  </ion-fab>
+</ion-content>

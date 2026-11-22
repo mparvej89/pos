@@ -1,0 +1,101 @@
+.form-content {
+  --background: var(--ion-color-light);
+}
+
+.form-section {
+  margin: 12px;
+
+  ion-card-header {
+    padding-bottom: 4px;
+  }
+
+  ion-card-title {
+    font-size: 15px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+
+    .section-icon {
+      font-size: 18px;
+      color: var(--ion-color-primary);
+    }
+  }
+}
+
+.required { color: var(--ion-color-danger); }
+
+.error-item {
+  --border-color: var(--ion-color-danger);
+  --highlight-color-focused: var(--ion-color-danger);
+}
+
+.gen-btn {
+  --padding-start: 8px;
+  --padding-end: 8px;
+  font-size: 12px;
+  margin-top: 20px;
+}
+
+// Secondary units
+.toggle-item {
+  cursor: pointer;
+  --background: var(--ion-color-light-shade);
+  border-radius: 8px;
+  margin-top: 8px;
+}
+
+.secondary-units {
+  margin-top: 8px;
+}
+
+.unit-row-card {
+  margin: 8px 0;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+
+  ion-card-content { padding: 8px; }
+}
+
+.conversion-grid {
+  padding: 0;
+  width: 100%;
+
+  .divider-col {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+    font-weight: 300;
+    color: var(--ion-color-medium);
+  }
+}
+
+.conv-preview {
+  display: block;
+  font-size: 12px;
+  padding: 4px 0 8px 4px;
+}
+
+.remove-unit-btn { margin-top: 4px; }
+.add-unit-btn { margin-top: 8px; }
+
+// Ledger note
+.ledger-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  font-size: 12px;
+  line-height: 1.4;
+  margin-top: 12px;
+  padding: 8px;
+  background: var(--ion-color-light-shade);
+  border-radius: 8px;
+
+  ion-icon { flex-shrink: 0; margin-top: 1px; }
+}
+
+.submit-area {
+  margin: 16px 12px 8px;
+}
+
+.bottom-spacer { height: 40px; }

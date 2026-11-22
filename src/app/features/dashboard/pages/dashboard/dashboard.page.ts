@@ -1,4 +1,4 @@
-import { Component, inject, OnInit } from '@angular/core';
+import { Component, inject, OnInit, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import {
@@ -32,10 +32,15 @@ import {
   walletOutline,
   alertCircleOutline,
   arrowForwardOutline,
-  settingsOutline
+  settingsOutline,
+  addOutline,
+  pricetagOutline,
+  scaleOutline
 } from 'ionicons/icons';
 import { AuthService } from '../../../../core/services/auth.service';
 import { BusinessService } from '../../../../core/services/business.service';
+import { ProductService } from '../../../../core/services/product.service';
+import { MathEngine } from '../../../../core/utils/math-engine';
 
 @Component({
   selector: 'app-dashboard',
@@ -67,10 +72,33 @@ import { BusinessService } from '../../../../core/services/business.service';
 export class DashboardPage implements OnInit {
   readonly authService = inject(AuthService);
   readonly businessService = inject(BusinessService);
+  readonly productService = inject(ProductService);
   private router = inject(Router);
   private toastCtrl = inject(ToastController);
 
   isLoading = true;
+
+  // Computed KPIs from product service
+  readonly totalProducts = computed(() =>
+    this.productService.products().filter(p => !p.isDeleted && !p.isArchived && p.isActive).length
+  );
+
+  readonly lowStockCount = computed(() =>
+    this.productService.products().filter(
+      p => !p.isDeleted && !p.isArchived && p.minStockAlertScaled > 0 && p.currentStockScaled <= p.minStockAlertScaled
+    ).length
+  );
+
+  readonly totalStockValuationStr = computed(() => {
+    const totalMinor = this.productService.products()
+      .filter(p => !p.isDeleted && !p.isArchived)
+      .reduce((sum, p) => sum + p.totalValuationMinor, 0);
+    return MathEngine.minorToDecimalString(totalMinor);
+  });
+
+  readonly currencySymbol = computed(() =>
+    this.businessService.currentBusiness()?.currencySymbol ?? '৳'
+  );
 
   constructor() {
     addIcons({
@@ -83,7 +111,10 @@ export class DashboardPage implements OnInit {
       walletOutline,
       alertCircleOutline,
       arrowForwardOutline,
-      settingsOutline
+      settingsOutline,
+      addOutline,
+      pricetagOutline,
+      scaleOutline
     });
   }
 
@@ -91,6 +122,11 @@ export class DashboardPage implements OnInit {
     const user = this.authService.user();
     if (user) {
       await this.businessService.loadUserBusiness(user.uid);
+      const business = this.businessService.currentBusiness();
+      if (business) {
+        // Load products to populate KPIs
+        await this.productService.loadProducts(business.id);
+      }
     }
     this.isLoading = false;
   }
@@ -115,5 +151,9 @@ export class DashboardPage implements OnInit {
       });
       await toast.present();
     }
+  }
+
+  navigateTo(path: string): void {
+    this.router.navigate([path]);
   }
 }

@@ -1,0 +1,133 @@
+<ion-header [translucent]="true">
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-button fill="clear" (click)="goBack()">
+        <ion-icon name="chevron-back-outline" slot="icon-only"></ion-icon>
+      </ion-button>
+    </ion-buttons>
+    <ion-title>Units of Measure</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content [fullscreen]="true">
+  <ion-refresher slot="fixed" (ionRefresh)="handleRefresh($event)">
+    <ion-refresher-content></ion-refresher-content>
+  </ion-refresher>
+
+  <!-- Add Unit Card -->
+  <ion-card class="add-card">
+    <ion-card-header>
+      <ion-card-title>Add Unit</ion-card-title>
+    </ion-card-header>
+    <ion-card-content>
+      <ion-list lines="none">
+        <ion-item>
+          <ion-label position="stacked">Unit Name <span class="required">*</span></ion-label>
+          <ion-input [(ngModel)]="newName" placeholder="e.g. Piece, Box, Kilogram" clearInput="true"></ion-input>
+        </ion-item>
+        <ion-item>
+          <ion-label position="stacked">Short Code <span class="required">*</span></ion-label>
+          <ion-input [(ngModel)]="newShortCode" placeholder="e.g. PCS, BOX, KG" [maxlength]="6" style="text-transform:uppercase"></ion-input>
+        </ion-item>
+        <ion-item>
+          <ion-label>Is Base Unit</ion-label>
+          <ion-toggle [(ngModel)]="newIsBase" slot="end"></ion-toggle>
+        </ion-item>
+
+        @if (!newIsBase) {
+          <ion-item>
+            <ion-label position="stacked">Base Unit <span class="required">*</span></ion-label>
+            <ion-select [(ngModel)]="newBaseUnitId" placeholder="Select base unit">
+              @for (u of baseUnits(); track u.id) {
+                <ion-select-option [value]="u.id">{{ u.name }} ({{ u.shortCode }})</ion-select-option>
+              }
+            </ion-select>
+          </ion-item>
+
+          <ion-item>
+            <ion-label position="stacked">Conversion: 1 {{ newShortCode || '?' }} =</ion-label>
+            <ion-grid class="conversion-grid">
+              <ion-row>
+                <ion-col size="5">
+                  <ion-input type="number" [(ngModel)]="newNumerator" min="1" placeholder="Numerator (e.g. 12)"></ion-input>
+                </ion-col>
+                <ion-col size="2" class="divider-col"><span>/</span></ion-col>
+                <ion-col size="5">
+                  <ion-input type="number" [(ngModel)]="newDenominator" min="1" placeholder="Denominator (e.g. 1)"></ion-input>
+                </ion-col>
+              </ion-row>
+            </ion-grid>
+          </ion-item>
+
+          @if (conversionPreview) {
+            <ion-item lines="none">
+              <ion-note color="primary" class="preview-note">
+                <ion-icon name="swap-horizontal-outline"></ion-icon>
+                {{ conversionPreview }}
+              </ion-note>
+            </ion-item>
+          }
+        }
+      </ion-list>
+
+      <ion-button expand="block" (click)="addUnit()" [disabled]="!newName.trim() || !newShortCode.trim() || isSaving()" class="add-btn">
+        <ion-icon name="add-outline" slot="start"></ion-icon>
+        {{ isSaving() ? 'Saving…' : 'Add Unit' }}
+      </ion-button>
+    </ion-card-content>
+  </ion-card>
+
+  <!-- Units List -->
+  <ion-card>
+    <ion-card-header>
+      <ion-card-title>
+        All Units
+        <ion-badge color="primary" class="count-badge">{{ units().length }}</ion-badge>
+      </ion-card-title>
+    </ion-card-header>
+    <ion-card-content class="no-padding">
+      @if (isLoading()) {
+        <div class="state-msg"><p>Loading…</p></div>
+      } @else if (units().length === 0) {
+        <div class="state-msg">
+          <ion-icon name="scale-outline" class="empty-icon"></ion-icon>
+          <p>No units yet. Add a base unit first (e.g. Piece).</p>
+        </div>
+      } @else {
+        <!-- Base units -->
+        <div class="list-section-header">Base Units</div>
+        <ion-list lines="full">
+          @for (unit of baseUnits(); track unit.id) {
+            <ion-item>
+              <ion-label>
+                <h3>{{ unit.name }} <ion-badge color="primary" class="base-badge">Base</ion-badge></h3>
+                <p>{{ unit.shortCode }}</p>
+              </ion-label>
+              <ion-button fill="clear" color="danger" slot="end" (click)="confirmDelete(unit)">
+                <ion-icon name="trash-outline" slot="icon-only"></ion-icon>
+              </ion-button>
+            </ion-item>
+          }
+        </ion-list>
+
+        <!-- Derived units -->
+        @if (derivedUnits().length > 0) {
+          <div class="list-section-header">Derived Units</div>
+          <ion-list lines="full">
+            @for (unit of derivedUnits(); track unit.id) {
+              <ion-item>
+                <ion-label>
+                  <h3>{{ unit.name }} ({{ unit.shortCode }})</h3>
+                  <p class="conversion-label">{{ formatConversion(unit) }}</p>
+                </ion-label>
+                <ion-button fill="clear" color="danger" slot="end" (click)="confirmDelete(unit)">
+                  <ion-icon name="trash-outline" slot="icon-only"></ion-icon>
+                </ion-button>
+              </ion-item>
+            }
+          </ion-list>
+        }
+      }
+    </ion-card-content>
+  </ion-card>
+</ion-content>
