@@ -1,0 +1,114 @@
+<ion-header [translucent]="true">
+  <ion-toolbar color="primary">
+    <ion-title>Register Business</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content [fullscreen]="true" class="ion-padding auth-content">
+  <div class="auth-wrapper">
+    <ion-card class="auth-card">
+      <ion-card-header class="ion-text-center">
+        <ion-card-title color="primary">Create Account</ion-card-title>
+        <ion-card-subtitle>Start managing your inventory & sales</ion-card-subtitle>
+      </ion-card-header>
+
+      <ion-card-content>
+        <!-- Google Fast Registration -->
+        <ion-button
+          expand="block"
+          color="danger"
+          class="google-btn ion-margin-bottom"
+          (click)="registerWithGoogle()"
+          [disabled]="isSubmitting"
+        >
+          <ion-icon slot="start" name="logo-google"></ion-icon>
+          Sign up with Google
+        </ion-button>
+
+        <div class="divider ion-margin-vertical">
+          <ion-text color="medium">
+            <small>or register with email</small>
+          </ion-text>
+        </div>
+
+        <form (ngSubmit)="registerWithEmail()">
+          <ion-item lines="inset" class="ion-margin-bottom">
+            <ion-icon slot="start" name="person-outline" color="medium"></ion-icon>
+            <ion-input
+              label="Owner / Business Name"
+              labelPlacement="floating"
+              type="text"
+              [(ngModel)]="businessOwnerName"
+              name="businessOwnerName"
+              autocomplete="name"
+            ></ion-input>
+          </ion-item>
+
+          <ion-item lines="inset" class="ion-margin-bottom">
+            <ion-icon slot="start" name="mail-outline" color="medium"></ion-icon>
+            <ion-input
+              label="Email"
+              labelPlacement="floating"
+              type="email"
+              [(ngModel)]="email"
+              name="email"
+              required
+              autocomplete="email"
+            ></ion-input>
+          </ion-item>
+
+          <ion-item lines="inset" class="ion-margin-bottom">
+            <ion-icon slot="start" name="lock-closed-outline" color="medium"></ion-icon>
+            <ion-input
+              label="Password (min 6 chars)"
+              labelPlacement="floating"
+              type="password"
+              [(ngModel)]="password"
+              name="password"
+              required
+              autocomplete="new-password"
+            ></ion-input>
+          </ion-item>
+
+          <ion-item lines="inset" class="ion-margin-bottom">
+            <ion-icon slot="start" name="lock-closed-outline" color="medium"></ion-icon>
+            <ion-input
+              label="Confirm Password"
+              labelPlacement="floating"
+              type="password"
+              [(ngModel)]="confirmPassword"
+              name="confirmPassword"
+              required
+              autocomplete="new-password"
+            ></ion-input>
+          </ion-item>
+
+          <ion-button
+            expand="block"
+            color="primary"
+            type="submit"
+            [disabled]="isSubmitting"
+            class="ion-margin-top"
+          >
+            <ng-container *ngIf="!isSubmitting; else loadingSpinner">
+              <ion-icon slot="start" name="checkmark-circle-outline"></ion-icon>
+              Register
+            </ng-container>
+            <ng-template #loadingSpinner>
+              <ion-spinner name="crescent"></ion-spinner>
+            </ng-template>
+          </ion-button>
+        </form>
+
+        <div class="ion-text-center ion-margin-top">
+          <ion-text color="medium">
+            <small>Already have an account?</small>
+          </ion-text>
+          <ion-button fill="clear" size="small" routerLink="/login">
+            Sign In
+          </ion-button>
+        </div>
+      </ion-card-content>
+    </ion-card>
+  </div>
+</ion-content>

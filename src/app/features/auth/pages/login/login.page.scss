@@ -1,0 +1,39 @@
+.auth-content {
+  --background: var(--ion-color-light);
+}
+
+.auth-wrapper {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 100%;
+}
+
+.auth-card {
+  width: 100%;
+  max-width: 440px;
+  border-radius: 16px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+}
+
+.google-btn {
+  --border-radius: 8px;
+  font-weight: 600;
+}
+
+.divider {
+  display: flex;
+  align-items: center;
+  text-align: center;
+
+  &::before,
+  &::after {
+    content: "";
+    flex: 1;
+    border-bottom: 1px solid var(--ion-color-light-shade, #e0e0e0);
+  }
+
+  ion-text {
+    padding: 0 12px;
+  }
+}

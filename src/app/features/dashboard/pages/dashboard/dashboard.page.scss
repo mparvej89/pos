@@ -1,0 +1,15 @@
+.welcome-card {
+  border-radius: 16px;
+}
+
+.user-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+
+  ion-avatar {
+    width: 56px;
+    height: 56px;
+    border: 2px solid #ffffff;
+  }
+}

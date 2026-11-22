@@ -1,0 +1,66 @@
+<ion-header [translucent]="true">
+  <ion-toolbar color="primary">
+    <ion-title>Business Dashboard</ion-title>
+    <ion-buttons slot="end">
+      <ion-button (click)="signOut()">
+        <ion-icon slot="icon-only" name="log-out-outline"></ion-icon>
+      </ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content [fullscreen]="true" class="ion-padding">
+  <!-- Business / User Header Banner -->
+  <ion-card color="primary" class="welcome-card">
+    <ion-card-header>
+      <div class="user-row">
+        <ion-avatar *ngIf="authService.user()?.photoURL">
+          <img [src]="authService.user()?.photoURL" alt="User avatar" />
+        </ion-avatar>
+        <div>
+          <ion-card-title>
+            Welcome, {{ authService.user()?.displayName || 'Merchant' }}
+          </ion-card-title>
+          <ion-card-subtitle class="ion-text-wrap" style="color: rgba(255, 255, 255, 0.85)">
+            {{ authService.user()?.email }}
+          </ion-card-subtitle>
+        </div>
+      </div>
+    </ion-card-header>
+    <ion-card-content>
+      <ion-badge color="light">Owner Account</ion-badge>
+      <ion-badge color="success" class="ion-margin-start">Online Auth Active</ion-badge>
+    </ion-card-content>
+  </ion-card>
+
+  <!-- Quick Overview Grid -->
+  <ion-grid>
+    <ion-row>
+      <ion-col size="12" sizeMd="6">
+        <ion-card>
+          <ion-card-header>
+            <ion-icon name="business-outline" color="primary" size="large"></ion-icon>
+            <ion-card-title class="ion-margin-top">Business Setup</ion-card-title>
+            <ion-card-subtitle>Configure company profile & defaults</ion-card-subtitle>
+          </ion-card-header>
+          <ion-card-content>
+            <p>Setup currency, tax rules, default warehouse, and invoice printing settings.</p>
+          </ion-card-content>
+        </ion-card>
+      </ion-col>
+
+      <ion-col size="12" sizeMd="6">
+        <ion-card>
+          <ion-card-header>
+            <ion-icon name="cube-outline" color="secondary" size="large"></ion-icon>
+            <ion-card-title class="ion-margin-top">Inventory & Products</ion-card-title>
+            <ion-card-subtitle>Stock tracking with Moving Average Cost</ion-card-subtitle>
+          </ion-card-header>
+          <ion-card-content>
+            <p>Manage product catalog, batches, multi-units, and stock movement ledger.</p>
+          </ion-card-content>
+        </ion-card>
+      </ion-col>
+    </ion-row>
+  </ion-grid>
+</ion-content>
