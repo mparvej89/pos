@@ -78,9 +78,6 @@ import {
     IonIcon,
     IonText,
     IonNote,
-    IonSegment,
-    IonSegmentButton,
-    IonLabel,
     IonSpinner
   ]
 })

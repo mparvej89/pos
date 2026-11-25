@@ -28,43 +28,58 @@
   }
 }
 
-.step-segment {
-  --background: #f1f5f9;
-  border-radius: 12px;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+.step-nav-bar {
+  display: flex;
+  background: #f1f5f9;
   border: 1px solid #e2e8f0;
-  padding: 4px;
+  border-radius: 12px;
+  padding: 5px;
+  gap: 6px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
 
-  ion-segment-button {
-    --indicator-color: #2563eb;
-    --color: #475569;
-    --color-checked: #ffffff;
-    --indicator-box-shadow: 0 2px 6px rgba(37, 99, 235, 0.35);
-    min-height: 44px;
-    font-weight: 600;
+  .step-tab-btn {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    height: 44px;
+    border: none;
     border-radius: 8px;
-    transition: all 0.2s ease;
-
-    ion-label {
-      font-weight: 600;
-      font-size: 13px;
-    }
+    background: transparent;
+    color: #475569;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
 
     ion-icon {
       font-size: 18px;
+      color: #64748b;
+      transition: color 0.2s ease;
     }
 
-    &.segment-button-checked,
-    &.segment-active {
-      --color: #ffffff;
+    &:hover:not(.active) {
+      background: #e2e8f0;
+      color: #0f172a;
+
+      ion-icon {
+        color: #0f172a;
+      }
+    }
+
+    &.active {
+      background: #2563eb;
       color: #ffffff !important;
       font-weight: 700;
+      box-shadow: 0 2px 8px rgba(37, 99, 235, 0.35);
 
-      ion-label {
+      ion-icon {
         color: #ffffff !important;
       }
 
-      ion-icon {
+      span {
         color: #ffffff !important;
       }
     }

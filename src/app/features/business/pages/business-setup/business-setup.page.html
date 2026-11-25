@@ -15,21 +15,35 @@
       </ion-text>
     </div>
 
-    <!-- Step Progress Segment -->
-    <ion-segment [(ngModel)]="currentStep" class="step-segment ion-margin-bottom" select-on-focus>
-      <ion-segment-button value="general" [class.segment-active]="currentStep === 'general'">
+    <!-- Step Progress Tabs -->
+    <div class="step-nav-bar ion-margin-bottom">
+      <button
+        type="button"
+        class="step-tab-btn"
+        [class.active]="currentStep === 'general'"
+        (click)="currentStep = 'general'">
         <ion-icon name="business-outline"></ion-icon>
-        <ion-label>1. Identity</ion-label>
-      </ion-segment-button>
-      <ion-segment-button value="financial" [class.segment-active]="currentStep === 'financial'">
+        <span>1. Identity</span>
+      </button>
+
+      <button
+        type="button"
+        class="step-tab-btn"
+        [class.active]="currentStep === 'financial'"
+        (click)="currentStep = 'financial'">
         <ion-icon name="cash-outline"></ion-icon>
-        <ion-label>2. Currency &amp; Tax</ion-label>
-      </ion-segment-button>
-      <ion-segment-button value="defaults" [class.segment-active]="currentStep === 'defaults'">
+        <span>2. Currency &amp; Tax</span>
+      </button>
+
+      <button
+        type="button"
+        class="step-tab-btn"
+        [class.active]="currentStep === 'defaults'"
+        (click)="currentStep = 'defaults'">
         <ion-icon name="storefront-outline"></ion-icon>
-        <ion-label>3. Defaults</ion-label>
-      </ion-segment-button>
-    </ion-segment>
+        <span>3. Defaults</span>
+      </button>
+    </div>
 
     <!-- Step 1: General Business Identity -->
     <ion-card *ngIf="currentStep === 'general'" class="form-card">
