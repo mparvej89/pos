@@ -5,29 +5,27 @@ import { FormsModule } from '@angular/forms';
 import {
   IonHeader,
   IonToolbar,
-  IonTitle,
   IonContent,
   IonButton,
   IonButtons,
   IonBackButton,
   IonIcon,
-  IonList,
-  IonItem,
-  IonInput,
-  IonTextarea,
-  IonSelect,
-  IonSelectOption,
-  IonToggle,
-  IonCard,
-  IonCardHeader,
-  IonCardTitle,
-  IonCardContent,
-  IonNote,
   ToastController,
   AlertController
 } from '@ionic/angular/standalone';
 import { addIcons } from 'ionicons';
-import { checkmarkOutline, trashOutline } from 'ionicons/icons';
+import {
+  checkmarkOutline,
+  trashOutline,
+  businessOutline,
+  callOutline,
+  mailOutline,
+  locationOutline,
+  cardOutline,
+  documentTextOutline,
+  informationCircleOutline,
+  arrowBackOutline
+} from 'ionicons/icons';
 import { SupplierService } from '../../../../core/services/supplier.service';
 import { BusinessService } from '../../../../core/services/business.service';
 import { SUPPORTED_DIAL_CODES, CountryDialCode } from '../../../../core/models/business.model';
@@ -45,24 +43,11 @@ type Field = 'name' | 'phone' | 'email' | 'openingBalance';
     FormsModule,
     IonHeader,
     IonToolbar,
-    IonTitle,
     IonContent,
     IonButton,
     IonButtons,
     IonBackButton,
-    IonIcon,
-    IonList,
-    IonItem,
-    IonInput,
-    IonTextarea,
-    IonSelect,
-    IonSelectOption,
-    IonToggle,
-    IonCard,
-    IonCardHeader,
-    IonCardTitle,
-    IonCardContent,
-    IonNote
+    IonIcon
   ]
 })
 export class SupplierFormPage implements OnInit {
@@ -103,7 +88,18 @@ export class SupplierFormPage implements OnInit {
   }
 
   constructor() {
-    addIcons({ checkmarkOutline, trashOutline });
+    addIcons({
+      checkmarkOutline,
+      trashOutline,
+      businessOutline,
+      callOutline,
+      mailOutline,
+      locationOutline,
+      cardOutline,
+      documentTextOutline,
+      informationCircleOutline,
+      arrowBackOutline
+    });
   }
 
   async ngOnInit(): Promise<void> {
@@ -204,13 +200,13 @@ export class SupplierFormPage implements OnInit {
     try {
       if (this.supplierId) {
         await this.supplierService.updateSupplier(business.id, this.supplierId, base);
-        await this.toast('Supplier updated.', 'success');
+        await this.toast('Supplier updated successfully.', 'success');
       } else {
         await this.supplierService.createSupplier(business.id, {
           ...base,
           openingBalanceMinor: MathEngine.decimalToMinor(this.openingBalanceStr || '0')
         });
-        await this.toast('Supplier created.', 'success');
+        await this.toast('Supplier created successfully.', 'success');
       }
       this.router.navigate(['/suppliers']);
     } catch (err) {
@@ -225,11 +221,11 @@ export class SupplierFormPage implements OnInit {
     if (!business || !this.supplierId) return;
     const alert = await this.alertCtrl.create({
       header: 'Delete Supplier',
-      message: `Delete "${this.name}"? Purchase history is kept.`,
+      message: `Delete "${this.name}"? Previous purchase history is preserved in the ledger.`,
       buttons: [
         { text: 'Cancel', role: 'cancel' },
         {
-          text: 'Delete',
+          text: 'Delete Supplier',
           role: 'destructive',
           handler: async () => {
             try {

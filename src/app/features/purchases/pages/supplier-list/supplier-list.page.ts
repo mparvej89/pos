@@ -4,30 +4,40 @@ import { Router } from '@angular/router';
 import {
   IonHeader,
   IonToolbar,
-  IonTitle,
   IonContent,
   IonButton,
   IonButtons,
   IonBackButton,
   IonIcon,
   IonSearchbar,
+  IonSegment,
+  IonSegmentButton,
+  IonLabel,
   IonRefresher,
   IonRefresherContent,
-  IonFab,
-  IonFabButton,
-  IonList,
-  IonItem,
-  IonLabel,
   IonBadge,
-  IonCard,
-  IonCardContent
+  IonSpinner
 } from '@ionic/angular/standalone';
 import { addIcons } from 'ionicons';
-import { addOutline, peopleOutline, callOutline, businessOutline } from 'ionicons/icons';
+import {
+  addOutline,
+  peopleOutline,
+  callOutline,
+  businessOutline,
+  cardOutline,
+  chevronForwardOutline,
+  checkmarkCircleOutline,
+  warningOutline,
+  mailOutline,
+  locationOutline,
+  receiptOutline
+} from 'ionicons/icons';
 import { SupplierService } from '../../../../core/services/supplier.service';
 import { BusinessService } from '../../../../core/services/business.service';
 import { Supplier } from '../../../../core/models/purchase.model';
 import { MathEngine } from '../../../../core/utils/math-engine';
+
+type SupplierFilter = 'all' | 'payable' | 'clear';
 
 @Component({
   selector: 'app-supplier-list',
@@ -38,23 +48,19 @@ import { MathEngine } from '../../../../core/utils/math-engine';
     CommonModule,
     IonHeader,
     IonToolbar,
-    IonTitle,
     IonContent,
     IonButton,
     IonButtons,
     IonBackButton,
     IonIcon,
     IonSearchbar,
+    IonSegment,
+    IonSegmentButton,
+    IonLabel,
     IonRefresher,
     IonRefresherContent,
-    IonFab,
-    IonFabButton,
-    IonList,
-    IonItem,
-    IonLabel,
     IonBadge,
-    IonCard,
-    IonCardContent
+    IonSpinner
   ]
 })
 export class SupplierListPage implements OnInit {
@@ -62,24 +68,60 @@ export class SupplierListPage implements OnInit {
   private businessService = inject(BusinessService);
   private router = inject(Router);
 
+  filter = signal<SupplierFilter>('all');
   searchTerm = signal('');
   readonly isLoading = computed(() => this.supplierService.isLoading());
-  readonly totalPayable = computed(() => this.supplierService.totalPayableMinor());
   readonly currency = computed(() => this.businessService.currentBusiness()?.currencySymbol ?? '৳');
 
+  readonly suppliers = computed(() => this.supplierService.suppliers());
+
+  readonly totalSuppliersCount = computed(() => this.suppliers().length);
+
+  readonly withBalanceCount = computed(
+    () => this.suppliers().filter((s) => s.payableBalanceMinor > 0).length
+  );
+
+  readonly zeroBalanceCount = computed(
+    () => this.suppliers().filter((s) => s.payableBalanceMinor === 0).length
+  );
+
+  readonly totalPayable = computed(() => this.supplierService.totalPayableMinor());
+
   readonly filtered = computed(() => {
+    const f = this.filter();
     const term = this.searchTerm().toLowerCase();
-    return this.supplierService.suppliers().filter(
-      (s) =>
+
+    return this.suppliers().filter((s) => {
+      const matchFilter =
+        f === 'all' ||
+        (f === 'payable' && s.payableBalanceMinor > 0) ||
+        (f === 'clear' && s.payableBalanceMinor === 0);
+
+      const matchSearch =
         !term ||
         s.name.toLowerCase().includes(term) ||
         (s.companyName ?? '').toLowerCase().includes(term) ||
-        (s.phone ?? '').includes(term)
-    );
+        (s.phone ?? '').includes(term) ||
+        (s.email ?? '').toLowerCase().includes(term);
+
+      return matchFilter && matchSearch;
+    });
   });
 
   constructor() {
-    addIcons({ addOutline, peopleOutline, callOutline, businessOutline });
+    addIcons({
+      addOutline,
+      peopleOutline,
+      callOutline,
+      businessOutline,
+      cardOutline,
+      chevronForwardOutline,
+      checkmarkCircleOutline,
+      warningOutline,
+      mailOutline,
+      locationOutline,
+      receiptOutline
+    });
   }
 
   async ngOnInit(): Promise<void> {
@@ -96,6 +138,10 @@ export class SupplierListPage implements OnInit {
     (event.target as HTMLIonRefresherElement).complete();
   }
 
+  onFilter(event: CustomEvent): void {
+    this.filter.set(event.detail.value as SupplierFilter);
+  }
+
   onSearch(event: CustomEvent): void {
     this.searchTerm.set((event.detail.value ?? '').trim());
   }
@@ -110,5 +156,9 @@ export class SupplierListPage implements OnInit {
 
   create(): void {
     this.router.navigate(['/suppliers/new']);
+  }
+
+  goPurchases(): void {
+    this.router.navigate(['/purchases']);
   }
 }
