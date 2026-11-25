@@ -1,204 +1,333 @@
-<ion-header [translucent]="true">
-  <ion-toolbar>
+<ion-header class="ion-no-border modern-header">
+  <ion-toolbar class="header-toolbar">
     <ion-buttons slot="start">
-      <ion-back-button defaultHref="/purchases"></ion-back-button>
+      <ion-back-button defaultHref="/purchases" class="back-nav-btn"></ion-back-button>
     </ion-buttons>
-    <ion-title>{{ purchaseId ? 'Edit ' + purchaseNumber : 'New Purchase' }}</ion-title>
-  </ion-toolbar>
-</ion-header>
-
-<ion-content [fullscreen]="true" class="form-content">
-  <div class="form-container">
-    <!-- Header -->
-    <ion-card>
-      <ion-card-header><ion-card-title>Purchase Details</ion-card-title></ion-card-header>
-      <ion-card-content>
-        <ion-list lines="none">
-          <ion-item [class.ion-invalid]="submitted && supplierError" [class.ion-touched]="submitted">
-            <ion-select
-              label="Supplier *"
-              labelPlacement="stacked"
-              [(ngModel)]="supplierId"
-              placeholder="Select supplier"
-              interface="action-sheet">
-              @for (s of suppliers(); track s.id) {
-                <ion-select-option [value]="s.id">{{ s.name }}{{ s.companyName ? ' — ' + s.companyName : '' }}</ion-select-option>
-              }
-            </ion-select>
-          </ion-item>
-          @if (submitted && supplierError) {
-            <ion-note color="danger" class="field-error">{{ supplierError }}</ion-note>
-          }
-          @if (suppliers().length === 0) {
-            <div class="field-error">
-              <ion-note>No suppliers yet.</ion-note>
-              <ion-button size="small" fill="clear" (click)="goNewSupplier()">Add a supplier</ion-button>
-            </div>
-          }
-
-          <ion-grid class="ion-no-padding">
-            <ion-row>
-              <ion-col size="12" sizeMd="6">
-                <ion-item [class.ion-invalid]="submitted && dateError" [class.ion-touched]="submitted">
-                  <ion-input
-                    label="Purchase Date *"
-                    labelPlacement="stacked"
-                    type="date"
-                    [(ngModel)]="purchaseDate"
-                    [errorText]="dateError">
-                  </ion-input>
-                </ion-item>
-              </ion-col>
-              <ion-col size="12" sizeMd="6">
-                <ion-item>
-                  <ion-input
-                    label="Supplier Bill / Invoice No."
-                    labelPlacement="stacked"
-                    [(ngModel)]="supplierReference"
-                    placeholder="Optional"
-                    [maxlength]="60">
-                  </ion-input>
-                </ion-item>
-              </ion-col>
-            </ion-row>
-          </ion-grid>
-        </ion-list>
-      </ion-card-content>
-    </ion-card>
-
-    <!-- Lines -->
-    <ion-card>
-      <ion-card-header class="lines-header">
-        <ion-card-title>Products ({{ lines.length }})</ion-card-title>
-        <ion-button size="small" (click)="openPicker()">
-          <ion-icon name="add-outline" slot="start"></ion-icon>
-          Add Product
-        </ion-button>
-      </ion-card-header>
-      <ion-card-content>
-        @if (lines.length === 0) {
-          <div class="empty-lines">
-            <ion-icon name="cube-outline"></ion-icon>
-            <p>No products added yet.</p>
-          </div>
-        }
-
-        @for (line of lines; track line.lineId; let i = $index) {
-          <div class="line-card" [class.has-error]="submitted && lineError(line)">
-            <div class="line-top">
-              <div>
-                <div class="line-name">{{ line.product.name }}</div>
-                <div class="line-sku">{{ line.product.sku }}
-                  @if (line.product.hasBatchExpiry) { <ion-badge color="tertiary">Batch</ion-badge> }
-                </div>
-              </div>
-              <ion-button fill="clear" color="danger" (click)="removeLine(i)">
-                <ion-icon name="trash-outline" slot="icon-only"></ion-icon>
-              </ion-button>
-            </div>
-
-            <ion-grid class="ion-no-padding">
-              <ion-row>
-                <ion-col size="6" sizeMd="3">
-                  <ion-item lines="none" class="compact">
-                    <ion-input label="Qty" labelPlacement="stacked" type="number" inputmode="decimal" min="0" [(ngModel)]="line.qtyStr"></ion-input>
-                  </ion-item>
-                </ion-col>
-                <ion-col size="6" sizeMd="3">
-                  <ion-item lines="none" class="compact">
-                    <ion-select label="Unit" labelPlacement="stacked" [(ngModel)]="line.unitId" (ionChange)="onUnitChange(line)" interface="popover">
-                      @for (u of line.unitOptions; track u.unitId) {
-                        <ion-select-option [value]="u.unitId">{{ u.shortCode }}</ion-select-option>
-                      }
-                    </ion-select>
-                  </ion-item>
-                </ion-col>
-                <ion-col size="6" sizeMd="3">
-                  <ion-item lines="none" class="compact">
-                    <ion-input [label]="'Rate (' + currency() + ')'" labelPlacement="stacked" type="number" inputmode="decimal" min="0" [(ngModel)]="line.priceStr"></ion-input>
-                  </ion-item>
-                </ion-col>
-                <ion-col size="6" sizeMd="3">
-                  <ion-item lines="none" class="compact">
-                    <ion-input label="Discount" labelPlacement="stacked" type="number" inputmode="decimal" min="0" [(ngModel)]="line.discountStr" placeholder="0.00"></ion-input>
-                  </ion-item>
-                </ion-col>
-              </ion-row>
-            </ion-grid>
-
-            <div class="line-bottom">
-              <span class="hint">{{ baseQtyHint(line) }}</span>
-              <span class="line-total">{{ currency() }} {{ lineTotal(line) }}</span>
-            </div>
-            @if (submitted && lineError(line)) {
-              <ion-note color="danger" class="field-error">{{ lineError(line) }}</ion-note>
-            }
-          </div>
-        }
-
-        <div class="grand-total">
-          <span>Total Payable</span>
-          <strong>{{ currency() }} {{ grandTotal }}</strong>
-        </div>
-      </ion-card-content>
-    </ion-card>
-
-    <ion-card>
-      <ion-card-content>
-        <ion-item lines="none">
-          <ion-textarea label="Notes" labelPlacement="stacked" [(ngModel)]="notes" [autoGrow]="true" [maxlength]="500" placeholder="Optional"></ion-textarea>
-        </ion-item>
-      </ion-card-content>
-    </ion-card>
-
-    <ion-note class="info-note">
-      Saving or confirming does <strong>not</strong> change stock. Stock increases only when you receive the goods.
-    </ion-note>
-
-    <div class="actions">
-      <ion-button fill="outline" expand="block" (click)="save(false)" [disabled]="isSaving()">
+    <div class="header-title-wrap">
+      <h1 class="header-main-title">{{ purchaseId ? 'Edit ' + purchaseNumber : 'New Purchase Order' }}</h1>
+      <span class="header-sub-title">{{ purchaseId ? 'Update purchase order lines and supplier invoice reference' : 'Order inventory stock from suppliers and record incoming bill' }}</span>
+    </div>
+    <ion-buttons slot="end">
+      <ion-button fill="outline" color="primary" (click)="save(false)" [disabled]="isSaving()" class="header-btn-draft">
         <ion-icon name="save-outline" slot="start"></ion-icon>
         Save Draft
       </ion-button>
-      <ion-button expand="block" (click)="save(true)" [disabled]="isSaving()">
+      <ion-button fill="solid" color="primary" (click)="save(true)" [disabled]="isSaving()" class="header-btn-confirm">
         <ion-icon name="checkmark-done-outline" slot="start"></ion-icon>
         {{ isSaving() ? 'Saving…' : 'Save & Confirm' }}
       </ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content [fullscreen]="true" class="modern-page-content">
+  <div class="form-container">
+
+    <!-- ── Section 1: Order Details ──────────────────────────── -->
+    <div class="modern-card">
+      <div class="card-header">
+        <div class="header-icon-wrap">
+          <ion-icon name="receipt-outline"></ion-icon>
+        </div>
+        <div class="header-text">
+          <h3>Purchase Order Details</h3>
+          <p>Supplier identity, purchase date, and invoice references</p>
+        </div>
+      </div>
+
+      <div class="card-body">
+        <div class="field-grid three-col">
+          <!-- Supplier Select -->
+          <div class="field-group full-width-sm" [class.has-error]="submitted && supplierError">
+            <div class="label-row">
+              <label class="field-label">Supplier <span class="req">*</span></label>
+              <button type="button" class="link-btn" (click)="goNewSupplier()">+ New Supplier</button>
+            </div>
+            <div class="input-wrap select-wrap">
+              <select
+                [(ngModel)]="supplierId"
+                class="custom-select">
+                <option value="" disabled>Select supplier</option>
+                @for (s of suppliers(); track s.id) {
+                  <option [value]="s.id">{{ s.name }}{{ s.companyName ? ' — ' + s.companyName : '' }}</option>
+                }
+              </select>
+            </div>
+            @if (submitted && supplierError) {
+              <span class="error-msg">{{ supplierError }}</span>
+            }
+          </div>
+
+          <!-- Purchase Date -->
+          <div class="field-group" [class.has-error]="submitted && dateError">
+            <label class="field-label">Purchase Date <span class="req">*</span></label>
+            <div class="input-wrap">
+              <input
+                type="date"
+                [(ngModel)]="purchaseDate"
+                class="custom-input" />
+            </div>
+            @if (submitted && dateError) {
+              <span class="error-msg">{{ dateError }}</span>
+            }
+          </div>
+
+          <!-- Supplier Bill / Ref -->
+          <div class="field-group">
+            <label class="field-label">Supplier Bill / Invoice #</label>
+            <div class="input-wrap">
+              <input
+                type="text"
+                [(ngModel)]="supplierReference"
+                placeholder="e.g. BILL-98214"
+                maxlength="60"
+                class="custom-input font-mono uppercase" />
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
+
+    <!-- ── Section 2: Product Lines ───────────────────────────── -->
+    <div class="modern-card">
+      <div class="card-header space-between">
+        <div class="header-left">
+          <div class="header-icon-wrap accent">
+            <ion-icon name="cube-outline"></ion-icon>
+          </div>
+          <div class="header-text">
+            <h3>Ordered Products ({{ lines.length }})</h3>
+            <p>Add product lines with purchasing unit, rate, and discount</p>
+          </div>
+        </div>
+        <button type="button" class="btn-add-product" (click)="openPicker()">
+          <ion-icon name="add-outline"></ion-icon>
+          Add Product
+        </button>
+      </div>
+
+      <div class="card-body">
+        @if (lines.length === 0) {
+          <div class="empty-state-box">
+            <ion-icon name="cube-outline" class="empty-icon"></ion-icon>
+            <h4>No items in this purchase order</h4>
+            <p>Click "Add Product" to select inventory items and set purchase quantities.</p>
+            <button type="button" class="btn-picker-cta" (click)="openPicker()">
+              <ion-icon name="add-outline"></ion-icon> Select First Product
+            </button>
+          </div>
+        } @else {
+          <div class="lines-list">
+            @for (line of lines; track line.lineId; let i = $index) {
+              <div class="purchase-line-card" [class.has-error]="submitted && lineError(line)">
+                <div class="line-header">
+                  <div class="product-identity">
+                    <span class="item-index">{{ i + 1 }}</span>
+                    <div class="identity-text">
+                      <span class="name">{{ line.product.name }}</span>
+                      <div class="meta-row">
+                        <span class="sku-tag">{{ line.product.sku }}</span>
+                        @if (line.product.hasBatchExpiry) {
+                          <span class="batch-badge">Batch Tracked</span>
+                        }
+                      </div>
+                    </div>
+                  </div>
+                  <div class="line-actions">
+                    <span class="line-total-amount">{{ currency() }} {{ lineTotal(line) }}</span>
+                    <button type="button" class="btn-remove-line" (click)="removeLine(i)" title="Remove item">
+                      <ion-icon name="trash-outline"></ion-icon>
+                    </button>
+                  </div>
+                </div>
+
+                <div class="line-controls-grid">
+                  <!-- Quantity -->
+                  <div class="control-col">
+                    <label class="control-label">Quantity</label>
+                    <div class="input-wrap">
+                      <input
+                        type="number"
+                        step="any"
+                        min="0"
+                        [(ngModel)]="line.qtyStr"
+                        placeholder="1"
+                        class="custom-input" />
+                    </div>
+                  </div>
+
+                  <!-- Unit -->
+                  <div class="control-col">
+                    <label class="control-label">Purchase Unit</label>
+                    <div class="input-wrap select-wrap">
+                      <select
+                        [(ngModel)]="line.unitId"
+                        (ngModelChange)="onUnitChange(line)"
+                        class="custom-select">
+                        @for (u of line.unitOptions; track u.unitId) {
+                          <option [value]="u.unitId">{{ u.shortCode }}</option>
+                        }
+                      </select>
+                    </div>
+                  </div>
+
+                  <!-- Rate / Price -->
+                  <div class="control-col">
+                    <label class="control-label">Unit Rate ({{ currency() }})</label>
+                    <div class="input-wrap with-prefix">
+                      <span class="input-prefix">{{ currency() }}</span>
+                      <input
+                        type="number"
+                        step="0.01"
+                        min="0"
+                        [(ngModel)]="line.priceStr"
+                        placeholder="0.00"
+                        class="custom-input" />
+                    </div>
+                  </div>
+
+                  <!-- Discount -->
+                  <div class="control-col">
+                    <label class="control-label">Line Discount ({{ currency() }})</label>
+                    <div class="input-wrap with-prefix">
+                      <span class="input-prefix">{{ currency() }}</span>
+                      <input
+                        type="number"
+                        step="0.01"
+                        min="0"
+                        [(ngModel)]="line.discountStr"
+                        placeholder="0.00"
+                        class="custom-input" />
+                    </div>
+                  </div>
+                </div>
+
+                <div class="line-footer">
+                  <span class="base-qty-hint">{{ baseQtyHint(line) }}</span>
+                  @if (submitted && lineError(line)) {
+                    <span class="line-error-msg">{{ lineError(line) }}</span>
+                  }
+                </div>
+              </div>
+            }
+          </div>
+
+          <!-- Summary Calculations Banner -->
+          <div class="order-summary-box">
+            <div class="summary-meta">
+              <span class="items-count">{{ lines.length }} item{{ lines.length > 1 ? 's' : '' }} ordered</span>
+            </div>
+            <div class="summary-total">
+              <span class="total-label">Total Payable</span>
+              <span class="total-value">{{ currency() }} {{ grandTotal }}</span>
+            </div>
+          </div>
+        }
+      </div>
+    </div>
+
+    <!-- ── Section 3: Notes & Instructions ────────────────────── -->
+    <div class="modern-card">
+      <div class="card-header">
+        <div class="header-icon-wrap">
+          <ion-icon name="create-outline"></ion-icon>
+        </div>
+        <div class="header-text">
+          <h3>Order Notes & Instructions</h3>
+          <p>Internal memo, delivery terms, or supplier remarks</p>
+        </div>
+      </div>
+
+      <div class="card-body">
+        <div class="field-group full-width">
+          <textarea
+            [(ngModel)]="notes"
+            rows="3"
+            maxlength="500"
+            placeholder="Add internal notes or instructions for this purchase order…"
+            class="custom-textarea"></textarea>
+        </div>
+      </div>
+    </div>
+
+    <div class="info-callout">
+      <ion-icon name="information-circle-outline"></ion-icon>
+      <span>Creating or confirming a purchase creates a supplier payable record. Stock levels and Moving Average Cost (MAC) increase <strong>only when physical goods are received</strong>.</span>
+    </div>
+
+    <!-- ── Bottom Action Footer ──────────────────────────────── -->
+    <div class="form-bottom-actions">
+      <button
+        type="button"
+        class="btn-cancel"
+        (click)="save(false)"
+        [disabled]="isSaving()">
+        <ion-icon name="save-outline"></ion-icon>
+        Save Draft
+      </button>
+      <button
+        type="button"
+        class="btn-submit"
+        (click)="save(true)"
+        [disabled]="isSaving()">
+        <ion-icon name="checkmark-done-outline"></ion-icon>
+        {{ isSaving() ? 'Saving…' : 'Save & Confirm Purchase' }}
+      </button>
+    </div>
+
+    <div class="bottom-spacer"></div>
   </div>
 
-  <!-- Product picker -->
-  <ion-modal [isOpen]="pickerOpen" (didDismiss)="pickerOpen = false">
+  <!-- ── Product Picker Modal ────────────────────────────────── -->
+  <ion-modal [isOpen]="pickerOpen" (didDismiss)="pickerOpen = false" class="modern-picker-modal">
     <ng-template>
-      <ion-header>
-        <ion-toolbar>
-          <ion-title>Select Product</ion-title>
-          <ion-buttons slot="end">
-            <ion-button (click)="pickerOpen = false">
-              <ion-icon name="close-outline" slot="icon-only"></ion-icon>
-            </ion-button>
-          </ion-buttons>
-        </ion-toolbar>
-        <ion-toolbar>
-          <ion-searchbar placeholder="Search name or SKU" [debounce]="200" (ionInput)="pickerSearch.set(($event.detail.value ?? '').trim())"></ion-searchbar>
-        </ion-toolbar>
-      </ion-header>
-      <ion-content>
-        @if (pickerProducts().length === 0) {
-          <p class="picker-empty">No matching active products.</p>
-        }
-        <ion-list>
-          @for (p of pickerProducts(); track p.id) {
-            <ion-item button (click)="pickProduct(p)">
-              <ion-label>
-                <h3>{{ p.name }}</h3>
-                <p>{{ p.sku }} · Stock {{ stockLabel(p) }} {{ p.baseUnitName }}</p>
-              </ion-label>
-              <ion-note slot="end">{{ currency() }} {{ format(p.purchasePriceMinor) }}</ion-note>
-            </ion-item>
+      <div class="picker-modal-content">
+        <div class="picker-modal-header">
+          <div class="header-title-text">
+            <h3>Select Product</h3>
+            <p>Pick a product to add to this purchase</p>
+          </div>
+          <button type="button" class="btn-close-modal" (click)="pickerOpen = false">
+            <ion-icon name="close-outline"></ion-icon>
+          </button>
+        </div>
+
+        <div class="picker-search-bar">
+          <ion-searchbar
+            placeholder="Search products by name or SKU…"
+            [debounce]="200"
+            (ionInput)="pickerSearch.set(($event.detail.value ?? '').trim())"
+            animated="false">
+          </ion-searchbar>
+        </div>
+
+        <div class="picker-product-list">
+          @if (pickerProducts().length === 0) {
+            <div class="picker-empty-state">
+              <ion-icon name="cube-outline"></ion-icon>
+              <p>No matching active products found.</p>
+            </div>
+          } @else {
+            @for (p of pickerProducts(); track p.id) {
+              <div class="picker-item" (click)="pickProduct(p)">
+                <div class="item-left">
+                  <div class="item-icon-box">
+                    <ion-icon name="cube-outline"></ion-icon>
+                  </div>
+                  <div class="item-info">
+                    <span class="product-name">{{ p.name }}</span>
+                    <span class="product-meta">{{ p.sku }} · On Hand: {{ stockLabel(p) }} {{ p.baseUnitName }}</span>
+                  </div>
+                </div>
+                <div class="item-right">
+                  <span class="rate-price">{{ currency() }} {{ format(p.purchasePriceMinor) }}</span>
+                  <span class="rate-label">Base Cost</span>
+                </div>
+              </div>
+            }
           }
-        </ion-list>
-      </ion-content>
+        </div>
+      </div>
     </ng-template>
   </ion-modal>
 </ion-content>

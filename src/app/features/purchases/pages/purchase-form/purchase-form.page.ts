@@ -73,30 +73,13 @@ const MONEY_PATTERN = /^\d+(\.\d{1,2})?$/;
     FormsModule,
     IonHeader,
     IonToolbar,
-    IonTitle,
     IonContent,
     IonButton,
     IonButtons,
     IonBackButton,
     IonIcon,
-    IonList,
-    IonItem,
-    IonLabel,
-    IonInput,
-    IonTextarea,
-    IonSelect,
-    IonSelectOption,
-    IonCard,
-    IonCardHeader,
-    IonCardTitle,
-    IonCardContent,
-    IonNote,
     IonModal,
-    IonSearchbar,
-    IonBadge,
-    IonGrid,
-    IonRow,
-    IonCol
+    IonSearchbar
   ]
 })
 export class PurchaseFormPage implements OnInit {
