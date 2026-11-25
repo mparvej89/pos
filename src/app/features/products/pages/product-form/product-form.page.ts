@@ -40,7 +40,9 @@ import {
   calendarOutline,
   swapHorizontalOutline,
   informationCircleOutline,
-  closeCircleOutline
+  closeCircleOutline,
+  chevronForwardOutline,
+  chevronDownOutline
 } from 'ionicons/icons';
 import { ProductService } from '../../../../core/services/product.service';
 import { BusinessService } from '../../../../core/services/business.service';
@@ -227,7 +229,9 @@ export class ProductFormPage implements OnInit {
       calendarOutline,
       swapHorizontalOutline,
       informationCircleOutline,
-      closeCircleOutline
+      closeCircleOutline,
+      chevronForwardOutline,
+      chevronDownOutline
     });
   }
 
