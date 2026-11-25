@@ -1,445 +1,538 @@
-<ion-header [translucent]="true">
-  <ion-toolbar>
+<ion-header class="ion-no-border modern-header">
+  <ion-toolbar class="header-toolbar">
     <ion-buttons slot="start">
-      <ion-button fill="clear" (click)="goBack()">
+      <ion-button fill="clear" (click)="goBack()" class="back-nav-btn">
         <ion-icon name="chevron-back-outline" slot="icon-only"></ion-icon>
       </ion-button>
     </ion-buttons>
-    <ion-title>{{ isEdit ? 'Edit Product' : 'Add Product' }}</ion-title>
+    <div class="header-title-wrap">
+      <h1 class="header-main-title">{{ isEdit ? 'Edit Product' : 'New Product' }}</h1>
+      <span class="header-sub-title">{{ isEdit ? 'Update product details, pricing and settings' : 'Add inventory item to your catalog' }}</span>
+    </div>
     <ion-buttons slot="end">
-      <ion-button fill="solid" color="primary" (click)="submit()" [disabled]="isSaving()">
-        {{ isSaving() ? 'Saving…' : (isEdit ? 'Save Changes' : 'Save') }}
+      <ion-button fill="solid" color="primary" (click)="submit()" [disabled]="isSaving()" class="header-action-btn">
+        <ion-icon name="checkmark-outline" slot="start"></ion-icon>
+        {{ isSaving() ? 'Saving…' : (isEdit ? 'Save Changes' : 'Save Product') }}
       </ion-button>
     </ion-buttons>
   </ion-toolbar>
 </ion-header>
 
-<ion-content [fullscreen]="true" class="form-content">
+<ion-content [fullscreen]="true" class="modern-page-content">
+  <div class="form-container">
 
-  @if (isLoading()) {
-    <div class="loading-state">
-      <ion-spinner name="crescent" color="primary"></ion-spinner>
-      <p>Loading categories and units…</p>
-    </div>
-  } @else {
-    <!-- ── Section 1: Basic Info ───────────────────────────────── -->
-    <ion-card class="form-section">
-    <ion-card-header>
-      <ion-card-title>
-        <ion-icon name="cube-outline" class="section-icon"></ion-icon>
-        Basic Information
-      </ion-card-title>
-    </ion-card-header>
-    <ion-card-content>
-      <ion-list lines="none">
+    @if (isLoading()) {
+      <div class="loading-state">
+        <ion-spinner name="crescent" color="primary"></ion-spinner>
+        <p>Loading catalog options…</p>
+      </div>
+    } @else {
 
-        <!-- Name -->
-        <ion-item [class.error-item]="showError('name')">
-          <ion-label position="stacked">Product Name <span class="required">*</span></ion-label>
-          <ion-input
-            [(ngModel)]="name"
-            (ionInput)="onFieldInput('name', $event)"
-            (ionChange)="onFieldInput('name', $event)"
-            placeholder="e.g. Lux Soap 100g"
-            (ionBlur)="touchField('name')"
-            clearInput="true"
-            [maxlength]="150">
-          </ion-input>
-          @if (showError('name')) {
-            <ion-note slot="error" color="danger">{{ getError('name') }}</ion-note>
-          }
-        </ion-item>
-
-        <!-- Name Bengali -->
-        <ion-item>
-          <ion-label position="stacked">Bengali Name (optional)</ion-label>
-          <ion-input
-            [(ngModel)]="nameBn"
-            (ionInput)="onFieldInput('nameBn', $event)"
-            (ionChange)="onFieldInput('nameBn', $event)"
-            placeholder="বাংলা নাম"
-            [maxlength]="150">
-          </ion-input>
-        </ion-item>
-
-        <!-- SKU -->
-        <ion-item [class.error-item]="showError('sku')">
-          <ion-label position="stacked">SKU <span class="required">*</span></ion-label>
-          <ion-input
-            [(ngModel)]="sku"
-            (ionInput)="onFieldInput('sku', $event)"
-            (ionChange)="onFieldInput('sku', $event)"
-            placeholder="e.g. LUX-001"
-            (ionBlur)="touchField('sku')"
-            [maxlength]="40">
-          </ion-input>
-          <ion-button slot="end" fill="clear" size="small" (click)="generateSku()" class="gen-btn">Auto</ion-button>
-          @if (showError('sku')) {
-            <ion-note slot="error" color="danger">{{ getError('sku') }}</ion-note>
-          }
-        </ion-item>
-
-        <!-- Barcode -->
-        <ion-item>
-          <ion-label position="stacked">Barcode (optional)</ion-label>
-          <ion-input
-            [(ngModel)]="barcode"
-            (ionInput)="onFieldInput('barcode', $event)"
-            (ionChange)="onFieldInput('barcode', $event)"
-            placeholder="Scan or enter barcode"
-            [maxlength]="60">
-          </ion-input>
-        </ion-item>
-
-        <!-- Category -->
-        <ion-item [class.error-item]="showError('categoryId')">
-          <ion-label position="stacked">Category <span class="required">*</span></ion-label>
-          <ion-select
-            [(ngModel)]="categoryId"
-            (ionChange)="touchField('categoryId')"
-            placeholder="Select category"
-            interface="action-sheet">
-            @for (cat of categories(); track cat.id) {
-              <ion-select-option [value]="cat.id">{{ cat.name }}</ion-select-option>
-            }
-          </ion-select>
-          @if (showError('categoryId')) {
-            <ion-note slot="error" color="danger">{{ getError('categoryId') }}</ion-note>
-          }
-        </ion-item>
-
-        <!-- Brand -->
-        <ion-item>
-          <ion-label position="stacked">Brand (optional)</ion-label>
-          <ion-select [(ngModel)]="brandId" placeholder="Select brand" interface="action-sheet">
-            <ion-select-option value="">— None —</ion-select-option>
-            @for (brand of brands(); track brand.id) {
-              <ion-select-option [value]="brand.id">{{ brand.name }}</ion-select-option>
-            }
-          </ion-select>
-        </ion-item>
-
-      </ion-list>
-    </ion-card-content>
-  </ion-card>
-
-  <!-- ── Section 2: Pricing ──────────────────────────────────── -->
-  <ion-card class="form-section">
-    <ion-card-header>
-      <ion-card-title>
-        <ion-icon name="pricetag-outline" class="section-icon"></ion-icon>
-        Pricing
-      </ion-card-title>
-    </ion-card-header>
-    <ion-card-content>
-      <ion-list lines="none">
-
-        <ion-item [class.error-item]="showError('purchasePrice')">
-          <ion-label position="stacked">Purchase Price <span class="required">*</span></ion-label>
-          <ion-input
-            type="number"
-            [(ngModel)]="purchasePriceStr"
-            (ionInput)="onFieldInput('purchasePriceStr', $event)"
-            (ionChange)="onFieldInput('purchasePriceStr', $event)"
-            placeholder="0.00"
-            min="0"
-            (ionBlur)="touchField('purchasePrice'); onPurchasePriceChange()"
-            inputmode="decimal">
-          </ion-input>
-          @if (showError('purchasePrice')) {
-            <ion-note slot="error" color="danger">{{ getError('purchasePrice') }}</ion-note>
-          }
-        </ion-item>
-
-        <ion-item [class.error-item]="showError('retailPrice')">
-          <ion-label position="stacked">Retail / Selling Price <span class="required">*</span></ion-label>
-          <ion-input
-            type="number"
-            [(ngModel)]="retailPriceStr"
-            (ionInput)="onFieldInput('retailPriceStr', $event)"
-            (ionChange)="onFieldInput('retailPriceStr', $event)"
-            placeholder="0.00"
-            min="0"
-            (ionBlur)="touchField('retailPrice')"
-            inputmode="decimal">
-          </ion-input>
-          @if (showError('retailPrice')) {
-            <ion-note slot="error" color="danger">{{ getError('retailPrice') }}</ion-note>
-          }
-        </ion-item>
-
-        <ion-item [class.error-item]="showError('wholesalePrice')">
-          <ion-label position="stacked">Wholesale Price (optional)</ion-label>
-          <ion-input
-            type="number"
-            [(ngModel)]="wholesalePriceStr"
-            (ionInput)="onFieldInput('wholesalePriceStr', $event)"
-            (ionChange)="onFieldInput('wholesalePriceStr', $event)"
-            placeholder="0.00"
-            min="0"
-            (ionBlur)="touchField('wholesalePrice')"
-            inputmode="decimal">
-          </ion-input>
-          @if (showError('wholesalePrice')) {
-            <ion-note slot="error" color="danger">{{ getError('wholesalePrice') }}</ion-note>
-          }
-        </ion-item>
-
-      </ion-list>
-    </ion-card-content>
-  </ion-card>
-
-  <!-- ── Section 3: Stock & Unit ────────────────────────────── -->
-  <ion-card class="form-section">
-    <ion-card-header>
-      <ion-card-title>
-        <ion-icon name="layers-outline" class="section-icon"></ion-icon>
-        Stock &amp; Unit
-      </ion-card-title>
-    </ion-card-header>
-    <ion-card-content>
-      <ion-list lines="none">
-
-        <ion-item [class.error-item]="showError('baseUnitId')">
-          <ion-label position="stacked">Base Unit <span class="required">*</span></ion-label>
-          <ion-select
-            [(ngModel)]="baseUnitId"
-            (ionChange)="touchField('baseUnitId')"
-            placeholder="Select unit"
-            interface="action-sheet"
-            [disabled]="isEdit">
-            @for (unit of baseUnits(); track unit.id) {
-              <ion-select-option [value]="unit.id">{{ unit.name }} ({{ unit.shortCode }})</ion-select-option>
-            }
-          </ion-select>
-          @if (isEdit) {
-            <ion-note slot="helper" color="medium">Base unit cannot be changed once created (preserves stock ledger integrity).</ion-note>
-          }
-          @if (showError('baseUnitId')) {
-            <ion-note slot="error" color="danger">{{ getError('baseUnitId') }}</ion-note>
-          }
-        </ion-item>
-
-        <ion-item [class.error-item]="showError('minStock')">
-          <ion-label position="stacked">Minimum Stock Alert</ion-label>
-          <ion-input
-            type="number"
-            [(ngModel)]="minStockStr"
-            (ionInput)="onFieldInput('minStockStr', $event)"
-            (ionChange)="onFieldInput('minStockStr', $event)"
-            placeholder="0"
-            min="0"
-            (ionBlur)="touchField('minStock')"
-            inputmode="decimal">
-          </ion-input>
-          @if (showError('minStock')) {
-            <ion-note slot="error" color="danger">{{ getError('minStock') }}</ion-note>
-          }
-        </ion-item>
-
-        <ion-item>
-          <ion-label position="stacked">Location / Rack (optional)</ion-label>
-          <ion-input
-            [(ngModel)]="locationRack"
-            (ionInput)="onFieldInput('locationRack', $event)"
-            (ionChange)="onFieldInput('locationRack', $event)"
-            placeholder="e.g. Shelf A-3"
-            [maxlength]="80">
-          </ion-input>
-        </ion-item>
-
-      </ion-list>
-
-      <!-- Secondary Units toggle -->
-      <ion-item lines="none" class="toggle-item" (click)="showSecondaryUnits = !showSecondaryUnits">
-        <ion-label>Add Secondary Units (Box, Carton, etc.)</ion-label>
-        <ion-icon [name]="showSecondaryUnits ? 'remove-outline' : 'add-outline'" slot="end" color="primary"></ion-icon>
-      </ion-item>
-
-      @if (showSecondaryUnits) {
-        <div class="secondary-units">
-          @for (row of secondaryUnits; track $index) {
-            <ion-card class="unit-row-card">
-              <ion-card-content>
-                <ion-item lines="none">
-                  <ion-label position="stacked">Unit</ion-label>
-                  <ion-select [(ngModel)]="row.unitId" placeholder="Select" interface="action-sheet">
-                    @for (u of secondaryUnitOptions(); track u.id) {
-                      <ion-select-option [value]="u.id">{{ u.name }} ({{ u.shortCode }})</ion-select-option>
-                    }
-                  </ion-select>
-                </ion-item>
-                <ion-item lines="none">
-                  <ion-label position="stacked">Conversion Ratio</ion-label>
-                  <ion-grid class="conversion-grid">
-                    <ion-row>
-                      <ion-col size="5">
-                        <ion-input type="number" [(ngModel)]="row.numerator" min="1" placeholder="e.g. 12"></ion-input>
-                      </ion-col>
-                      <ion-col size="2" class="divider-col"><span>/</span></ion-col>
-                      <ion-col size="5">
-                        <ion-input type="number" [(ngModel)]="row.denominator" min="1" placeholder="e.g. 1"></ion-input>
-                      </ion-col>
-                    </ion-row>
-                  </ion-grid>
-                </ion-item>
-                @if (getUnitConversionPreview(row)) {
-                  <ion-note color="primary" class="conv-preview">{{ getUnitConversionPreview(row) }}</ion-note>
-                }
-                <ion-button fill="outline" color="danger" size="small" (click)="removeSecondaryUnit($index)" class="remove-unit-btn">
-                  <ion-icon name="remove-outline" slot="start"></ion-icon> Remove
-                </ion-button>
-              </ion-card-content>
-            </ion-card>
-          }
-          <ion-button fill="outline" color="primary" size="small" (click)="addSecondaryUnit()" class="add-unit-btn">
-            <ion-icon name="add-outline" slot="start"></ion-icon> Add Secondary Unit
-          </ion-button>
+      @if (isEdit) {
+        <!-- ── Modern Live Stock Header Metric ─────────────────── -->
+        <div class="metric-card">
+          <div class="metric-col">
+            <span class="metric-label">On Hand Stock</span>
+            <div class="metric-val-wrap">
+              <span class="metric-val primary">{{ currentStockDisplay }}</span>
+              <span class="metric-unit">{{ baseUnitName }}</span>
+            </div>
+          </div>
+          <div class="metric-divider"></div>
+          <div class="metric-col">
+            <span class="metric-label">Avg Unit Cost (MAC)</span>
+            <div class="metric-val-wrap">
+              <span class="metric-currency">৳</span>
+              <span class="metric-val">{{ currentMacDisplay }}</span>
+            </div>
+          </div>
         </div>
       }
 
-    </ion-card-content>
-  </ion-card>
-
-  <!-- ── Section 4: Batch & Expiry ─────────────────────────── -->
-  <ion-card class="form-section">
-    <ion-card-header>
-      <ion-card-title>
-        <ion-icon name="calendar-outline" class="section-icon"></ion-icon>
-        Batch &amp; Expiry Tracking
-      </ion-card-title>
-    </ion-card-header>
-    <ion-card-content>
-      <ion-list lines="none">
-        <ion-item>
-          <ion-label>Enable Batch &amp; Expiry Tracking</ion-label>
-          <ion-toggle [(ngModel)]="hasBatchExpiry" slot="end"></ion-toggle>
-        </ion-item>
-
-        @if (hasBatchExpiry) {
-          <ion-item>
-            <ion-label>Track Expiry Dates</ion-label>
-            <ion-toggle [(ngModel)]="isExpiryTracked" slot="end"></ion-toggle>
-          </ion-item>
-
-          @if (isExpiryTracked) {
-            <ion-item>
-              <ion-label position="stacked">Expiry Alert (days before)</ion-label>
-              <ion-input type="number" [(ngModel)]="expiryAlertDaysStr" placeholder="30" min="1"></ion-input>
-            </ion-item>
-          }
-        }
-      </ion-list>
-    </ion-card-content>
-  </ion-card>
-
-  @if (isEdit) {
-    <!-- ── Stock Status Banner for Edit Mode ─────────────────── -->
-    <ion-card class="stock-status-card">
-      <ion-card-content>
-        <div class="status-grid">
-          <div class="status-item">
-            <span class="status-label">Current Stock</span>
-            <span class="status-val">{{ currentStockDisplay }} {{ baseUnitName }}</span>
+      <!-- ── Section 1: Basic Info ───────────────────────────────── -->
+      <div class="modern-card">
+        <div class="card-header">
+          <div class="header-icon-wrap">
+            <ion-icon name="cube-outline"></ion-icon>
           </div>
-          <div class="status-item">
-            <span class="status-label">Avg Cost (MAC)</span>
-            <span class="status-val">৳{{ currentMacDisplay }}</span>
+          <div class="header-text">
+            <h3>Basic Details</h3>
+            <p>Core identity and classification</p>
           </div>
         </div>
-      </ion-card-content>
-    </ion-card>
-  }
 
-  <!-- ── Section 5: Opening Stock ──────────────────────────── -->
-  @if (!isEdit) {
-  <ion-card class="form-section">
-    <ion-card-header>
-      <ion-card-title>
-        <ion-icon name="swap-horizontal-outline" class="section-icon"></ion-icon>
-        Opening Stock
-      </ion-card-title>
-    </ion-card-header>
-    <ion-card-content>
-      <ion-list lines="none">
+        <div class="card-body">
+          <div class="field-grid">
+            <!-- Name -->
+            <div class="field-group full-width" [class.has-error]="showError('name')">
+              <label class="field-label">Product Name <span class="req">*</span></label>
+              <div class="input-wrap">
+                <input
+                  type="text"
+                  [ngModel]="name"
+                  (input)="onFieldInput('name', $event)"
+                  (blur)="touchField('name')"
+                  placeholder="e.g. Lux Beauty Soap 100g"
+                  maxlength="150"
+                  class="custom-input" />
+              </div>
+              @if (showError('name')) {
+                <span class="error-msg">{{ getError('name') }}</span>
+              }
+            </div>
 
-        <ion-item [class.error-item]="showError('openingQty')">
-          <ion-label position="stacked">Opening Quantity</ion-label>
-          <ion-input
-            type="number"
-            [(ngModel)]="openingQtyStr"
-            (ionInput)="onFieldInput('openingQtyStr', $event)"
-            (ionChange)="onFieldInput('openingQtyStr', $event)"
-            placeholder="0"
-            min="0"
-            (ionBlur)="touchField('openingQty')"
-            inputmode="decimal">
-          </ion-input>
-          @if (showError('openingQty')) {
-            <ion-note slot="error" color="danger">{{ getError('openingQty') }}</ion-note>
-          }
-        </ion-item>
+            <!-- Name Bengali -->
+            <div class="field-group">
+              <label class="field-label">Name in Bengali</label>
+              <div class="input-wrap">
+                <input
+                  type="text"
+                  [ngModel]="nameBn"
+                  (input)="onFieldInput('nameBn', $event)"
+                  placeholder="বাংলা নাম (ঐচ্ছিক)"
+                  maxlength="150"
+                  class="custom-input" />
+              </div>
+            </div>
 
-        <ion-item [class.error-item]="showError('openingCost')">
-          <ion-label position="stacked">Opening Unit Cost</ion-label>
-          <ion-input
-            type="number"
-            [(ngModel)]="openingCostStr"
-            (ionInput)="onFieldInput('openingCostStr', $event)"
-            (ionChange)="onFieldInput('openingCostStr', $event)"
-            [placeholder]="openingCostPlaceholder"
-            min="0"
-            (ionBlur)="touchField('openingCost')"
-            inputmode="decimal">
-          </ion-input>
-          @if (showError('openingCost')) {
-            <ion-note slot="error" color="danger">{{ getError('openingCost') }}</ion-note>
-          }
-        </ion-item>
+            <!-- SKU -->
+            <div class="field-group" [class.has-error]="showError('sku')">
+              <label class="field-label">SKU / Item Code <span class="req">*</span></label>
+              <div class="input-wrap has-action">
+                <input
+                  type="text"
+                  [ngModel]="sku"
+                  (input)="onFieldInput('sku', $event)"
+                  (blur)="touchField('sku')"
+                  placeholder="e.g. LUX-001"
+                  maxlength="40"
+                  class="custom-input uppercase font-mono" />
+                <button type="button" class="inline-btn" (click)="generateSku()">Auto</button>
+              </div>
+              @if (showError('sku')) {
+                <span class="error-msg">{{ getError('sku') }}</span>
+              }
+            </div>
 
-        @if (hasBatchExpiry) {
-          <ion-item [class.error-item]="showError('batchNumber')">
-            <ion-label position="stacked">Opening Batch Number</ion-label>
-            <ion-input
-              [(ngModel)]="openingBatchNumber"
-              (ionInput)="onFieldInput('openingBatchNumber', $event)"
-              (ionChange)="onFieldInput('openingBatchNumber', $event)"
-              placeholder="e.g. BATCH-2025-001"
-              (ionBlur)="touchField('batchNumber')"
-              [maxlength]="60">
-            </ion-input>
-            @if (showError('batchNumber')) {
-              <ion-note slot="error" color="danger">{{ getError('batchNumber') }}</ion-note>
+            <!-- Barcode -->
+            <div class="field-group">
+              <label class="field-label">Barcode / UPC</label>
+              <div class="input-wrap">
+                <input
+                  type="text"
+                  [ngModel]="barcode"
+                  (input)="onFieldInput('barcode', $event)"
+                  placeholder="Scan or enter barcode"
+                  maxlength="60"
+                  class="custom-input font-mono" />
+              </div>
+            </div>
+
+            <!-- Category -->
+            <div class="field-group" [class.has-error]="showError('categoryId')">
+              <label class="field-label">Category <span class="req">*</span></label>
+              <div class="input-wrap select-wrap">
+                <select
+                  [ngModel]="categoryId"
+                  (ngModelChange)="onFieldInput('categoryId', $event); touchField('categoryId')"
+                  class="custom-select">
+                  <option value="" disabled>Select category</option>
+                  @for (cat of categories(); track cat.id) {
+                    <option [value]="cat.id">{{ cat.name }}</option>
+                  }
+                </select>
+              </div>
+              @if (showError('categoryId')) {
+                <span class="error-msg">{{ getError('categoryId') }}</span>
+              }
+            </div>
+
+            <!-- Brand -->
+            <div class="field-group">
+              <label class="field-label">Brand</label>
+              <div class="input-wrap select-wrap">
+                <select
+                  [ngModel]="brandId"
+                  (ngModelChange)="onFieldInput('brandId', $event)"
+                  class="custom-select">
+                  <option value="">— No Brand —</option>
+                  @for (brand of brands(); track brand.id) {
+                    <option [value]="brand.id">{{ brand.name }}</option>
+                  }
+                </select>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── Section 2: Pricing ──────────────────────────────────── -->
+      <div class="modern-card">
+        <div class="card-header">
+          <div class="header-icon-wrap">
+            <ion-icon name="pricetag-outline"></ion-icon>
+          </div>
+          <div class="header-text">
+            <h3>Pricing & Margins</h3>
+            <p>Set purchase costs and selling prices</p>
+          </div>
+        </div>
+
+        <div class="card-body">
+          <div class="field-grid three-col">
+            <!-- Purchase Price -->
+            <div class="field-group" [class.has-error]="showError('purchasePrice')">
+              <label class="field-label">Purchase Price <span class="req">*</span></label>
+              <div class="input-wrap with-prefix">
+                <span class="input-prefix">৳</span>
+                <input
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  [ngModel]="purchasePriceStr"
+                  (input)="onFieldInput('purchasePriceStr', $event)"
+                  (blur)="touchField('purchasePrice'); onPurchasePriceChange()"
+                  placeholder="0.00"
+                  class="custom-input" />
+              </div>
+              @if (showError('purchasePrice')) {
+                <span class="error-msg">{{ getError('purchasePrice') }}</span>
+              }
+            </div>
+
+            <!-- Retail Selling Price -->
+            <div class="field-group" [class.has-error]="showError('retailPrice')">
+              <label class="field-label">Retail / Selling Price <span class="req">*</span></label>
+              <div class="input-wrap with-prefix highlight-border">
+                <span class="input-prefix">৳</span>
+                <input
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  [ngModel]="retailPriceStr"
+                  (input)="onFieldInput('retailPriceStr', $event)"
+                  (blur)="touchField('retailPrice')"
+                  placeholder="0.00"
+                  class="custom-input bold-text" />
+              </div>
+              @if (showError('retailPrice')) {
+                <span class="error-msg">{{ getError('retailPrice') }}</span>
+              }
+            </div>
+
+            <!-- Wholesale Price -->
+            <div class="field-group" [class.has-error]="showError('wholesalePrice')">
+              <label class="field-label">Wholesale Price (Optional)</label>
+              <div class="input-wrap with-prefix">
+                <span class="input-prefix">৳</span>
+                <input
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  [ngModel]="wholesalePriceStr"
+                  (input)="onFieldInput('wholesalePriceStr', $event)"
+                  (blur)="touchField('wholesalePrice')"
+                  placeholder="0.00"
+                  class="custom-input" />
+              </div>
+              @if (showError('wholesalePrice')) {
+                <span class="error-msg">{{ getError('wholesalePrice') }}</span>
+              }
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── Section 3: Stock & Unit ────────────────────────────── -->
+      <div class="modern-card">
+        <div class="card-header">
+          <div class="header-icon-wrap">
+            <ion-icon name="layers-outline"></ion-icon>
+          </div>
+          <div class="header-text">
+            <h3>Inventory & Units</h3>
+            <p>Stock tracking base unit and warehouse rack</p>
+          </div>
+        </div>
+
+        <div class="card-body">
+          <div class="field-grid three-col">
+            <!-- Base Unit -->
+            <div class="field-group" [class.has-error]="showError('baseUnitId')">
+              <label class="field-label">Base Unit <span class="req">*</span></label>
+              <div class="input-wrap select-wrap" [class.disabled-select]="isEdit">
+                <select
+                  [ngModel]="baseUnitId"
+                  (ngModelChange)="onFieldInput('baseUnitId', $event); touchField('baseUnitId')"
+                  [disabled]="isEdit"
+                  class="custom-select">
+                  <option value="" disabled>Select unit</option>
+                  @for (unit of baseUnits(); track unit.id) {
+                    <option [value]="unit.id">{{ unit.name }} ({{ unit.shortCode }})</option>
+                  }
+                </select>
+              </div>
+              @if (isEdit) {
+                <span class="helper-text">Locked on existing products to preserve ledger integrity</span>
+              }
+              @if (showError('baseUnitId')) {
+                <span class="error-msg">{{ getError('baseUnitId') }}</span>
+              }
+            </div>
+
+            <!-- Min Stock Alert -->
+            <div class="field-group" [class.has-error]="showError('minStock')">
+              <label class="field-label">Low Stock Alert Level</label>
+              <div class="input-wrap">
+                <input
+                  type="number"
+                  min="0"
+                  [ngModel]="minStockStr"
+                  (input)="onFieldInput('minStockStr', $event)"
+                  (blur)="touchField('minStock')"
+                  placeholder="0"
+                  class="custom-input" />
+              </div>
+              @if (showError('minStock')) {
+                <span class="error-msg">{{ getError('minStock') }}</span>
+              }
+            </div>
+
+            <!-- Location Rack -->
+            <div class="field-group">
+              <label class="field-label">Shelf / Rack Location</label>
+              <div class="input-wrap">
+                <input
+                  type="text"
+                  [ngModel]="locationRack"
+                  (input)="onFieldInput('locationRack', $event)"
+                  placeholder="e.g. Aisle 3, Rack B-2"
+                  maxlength="80"
+                  class="custom-input" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Secondary Units Toggle & Rows -->
+          <div class="secondary-unit-section">
+            <button
+              type="button"
+              class="toggle-bar"
+              (click)="showSecondaryUnits = !showSecondaryUnits">
+              <div class="toggle-left">
+                <ion-icon [name]="showSecondaryUnits ? 'chevron-down-outline' : 'chevron-forward-outline'"></ion-icon>
+                <span>Secondary Multi-Pack Units (Carton, Box, Dozen)</span>
+              </div>
+              <span class="badge-pill">{{ secondaryUnits.length }} configured</span>
+            </button>
+
+            @if (showSecondaryUnits) {
+              <div class="secondary-unit-list">
+                @for (row of secondaryUnits; track $index) {
+                  <div class="unit-conversion-card">
+                    <div class="conv-fields">
+                      <div class="conv-col unit-col">
+                        <label class="sub-label">Pack Unit</label>
+                        <select [(ngModel)]="row.unitId" class="custom-select sm">
+                          <option value="" disabled>Select</option>
+                          @for (u of secondaryUnitOptions(); track u.id) {
+                            <option [value]="u.id">{{ u.name }} ({{ u.shortCode }})</option>
+                          }
+                        </select>
+                      </div>
+                      <div class="conv-col num-col">
+                        <label class="sub-label">Qty in Pack</label>
+                        <input type="number" [(ngModel)]="row.numerator" min="1" placeholder="e.g. 12" class="custom-input sm" />
+                      </div>
+                      <div class="conv-col divider-col">
+                        <span>=</span>
+                      </div>
+                      <div class="conv-col preview-col">
+                        <label class="sub-label">Ratio</label>
+                        <div class="preview-badge">
+                          {{ getUnitConversionPreview(row) || 'Select unit' }}
+                        </div>
+                      </div>
+                      <button type="button" class="trash-btn" (click)="removeSecondaryUnit($index)" title="Remove unit">
+                        <ion-icon name="close-circle-outline"></ion-icon>
+                      </button>
+                    </div>
+                  </div>
+                }
+                <button type="button" class="btn-secondary-add" (click)="addSecondaryUnit()">
+                  <ion-icon name="add-outline"></ion-icon>
+                  Add Another Secondary Unit
+                </button>
+              </div>
             }
-          </ion-item>
+          </div>
+        </div>
+      </div>
 
-          @if (isExpiryTracked) {
-            <ion-item>
-              <ion-label position="stacked">Opening Expiry Date</ion-label>
-              <ion-input type="date" [(ngModel)]="openingExpiryDate"></ion-input>
-            </ion-item>
+      <!-- ── Section 4: Batch & Expiry ─────────────────────────── -->
+      <div class="modern-card">
+        <div class="card-header">
+          <div class="header-icon-wrap">
+            <ion-icon name="calendar-outline"></ion-icon>
+          </div>
+          <div class="header-text">
+            <h3>Batch & Expiry Controls</h3>
+            <p>Pharmaceutical and perishable product tracking</p>
+          </div>
+        </div>
+
+        <div class="card-body">
+          <div class="toggle-card-row">
+            <div class="toggle-meta">
+              <span class="toggle-title">Enable Batch Tracking</span>
+              <span class="toggle-desc">Track individual lots and batch numbers for this product</span>
+            </div>
+            <ion-toggle [(ngModel)]="hasBatchExpiry" color="primary"></ion-toggle>
+          </div>
+
+          @if (hasBatchExpiry) {
+            <div class="nested-batch-controls">
+              <div class="toggle-card-row nested">
+                <div class="toggle-meta">
+                  <span class="toggle-title">Track Expiry Dates</span>
+                  <span class="toggle-desc">Trigger early warnings before lots reach expiration</span>
+                </div>
+                <ion-toggle [(ngModel)]="isExpiryTracked" color="primary"></ion-toggle>
+              </div>
+
+              @if (isExpiryTracked) {
+                <div class="field-group alert-days-group">
+                  <label class="field-label">Early Expiry Alert Notice (Days)</label>
+                  <div class="input-wrap">
+                    <input
+                      type="number"
+                      [(ngModel)]="expiryAlertDaysStr"
+                      placeholder="30"
+                      min="1"
+                      class="custom-input" />
+                  </div>
+                </div>
+              }
+            </div>
           }
-        }
+        </div>
+      </div>
 
-      </ion-list>
+      <!-- ── Section 5: Opening Stock (Only on Create) ──────────── -->
+      @if (!isEdit) {
+        <div class="modern-card highlight-card">
+          <div class="card-header">
+            <div class="header-icon-wrap accent">
+              <ion-icon name="swap-horizontal-outline"></ion-icon>
+            </div>
+            <div class="header-text">
+              <h3>Opening Stock Entry</h3>
+              <p>Initial on-hand quantity and inventory ledger valuation</p>
+            </div>
+          </div>
 
-      <ion-note color="medium" class="ledger-note">
-        <ion-icon name="information-circle-outline"></ion-icon>
-        Opening stock creates a ledger entry and sets the initial Moving Average Cost (MAC).
-      </ion-note>
-    </ion-card-content>
-  </ion-card>
-  }
+          <div class="card-body">
+            <div class="field-grid" [class.three-col]="hasBatchExpiry">
+              <!-- Opening Qty -->
+              <div class="field-group" [class.has-error]="showError('openingQty')">
+                <label class="field-label">Opening Quantity</label>
+                <div class="input-wrap">
+                  <input
+                    type="number"
+                    min="0"
+                    step="any"
+                    [ngModel]="openingQtyStr"
+                    (input)="onFieldInput('openingQtyStr', $event)"
+                    (blur)="touchField('openingQty')"
+                    placeholder="0"
+                    class="custom-input" />
+                </div>
+                @if (showError('openingQty')) {
+                  <span class="error-msg">{{ getError('openingQty') }}</span>
+                }
+              </div>
 
-  <!-- ── Submit button ─────────────────────────────────────── -->
-  <div class="submit-area">
-    <ion-button expand="block" (click)="submit()" [disabled]="isSaving()" size="large">
-      <ion-icon name="checkmark-outline" slot="start"></ion-icon>
-      {{ isSaving() ? (isEdit ? 'Updating Product…' : 'Creating Product…') : (isEdit ? 'Update Product' : 'Create Product') }}
-    </ion-button>
+              <!-- Opening Unit Cost -->
+              <div class="field-group" [class.has-error]="showError('openingCost')">
+                <label class="field-label">Opening Unit Cost</label>
+                <div class="input-wrap with-prefix">
+                  <span class="input-prefix">৳</span>
+                  <input
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    [ngModel]="openingCostStr"
+                    (input)="onFieldInput('openingCostStr', $event)"
+                    (blur)="touchField('openingCost')"
+                    [placeholder]="openingCostPlaceholder"
+                    class="custom-input" />
+                </div>
+                @if (showError('openingCost')) {
+                  <span class="error-msg">{{ getError('openingCost') }}</span>
+                }
+              </div>
+
+              <!-- Batch Number (if tracked) -->
+              @if (hasBatchExpiry) {
+                <div class="field-group" [class.has-error]="showError('batchNumber')">
+                  <label class="field-label">Opening Batch # <span class="req">*</span></label>
+                  <div class="input-wrap">
+                    <input
+                      type="text"
+                      [ngModel]="openingBatchNumber"
+                      (input)="onFieldInput('openingBatchNumber', $event)"
+                      (blur)="touchField('batchNumber')"
+                      placeholder="e.g. BATCH-001"
+                      maxlength="60"
+                      class="custom-input uppercase font-mono" />
+                  </div>
+                  @if (showError('batchNumber')) {
+                    <span class="error-msg">{{ getError('batchNumber') }}</span>
+                  }
+                </div>
+
+                @if (isExpiryTracked) {
+                  <div class="field-group">
+                    <label class="field-label">Batch Expiration Date</label>
+                    <div class="input-wrap">
+                      <input
+                        type="date"
+                        [ngModel]="openingExpiryDate"
+                        (input)="onFieldInput('openingExpiryDate', $event)"
+                        class="custom-input" />
+                    </div>
+                  </div>
+                }
+              }
+            </div>
+
+            <div class="info-callout">
+              <ion-icon name="information-circle-outline"></ion-icon>
+              <span>Opening stock initializes your ledger journal and automatically locks the Moving Average Cost (MAC).</span>
+            </div>
+          </div>
+        </div>
+      }
+
+      <!-- ── Bottom Action Footer ──────────────────────────────── -->
+      <div class="form-bottom-actions">
+        <button
+          type="button"
+          class="btn-cancel"
+          (click)="goBack()">
+          Cancel
+        </button>
+        <button
+          type="button"
+          class="btn-submit"
+          (click)="submit()"
+          [disabled]="isSaving()">
+          <ion-icon name="checkmark-outline"></ion-icon>
+          {{ isSaving() ? (isEdit ? 'Updating Product…' : 'Creating Product…') : (isEdit ? 'Update Product' : 'Create Product') }}
+        </button>
+      </div>
+
+      <div class="bottom-spacer"></div>
+    }
   </div>
-
-  <div class="bottom-spacer"></div>
-  }
-
 </ion-content>
