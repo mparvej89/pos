@@ -209,14 +209,31 @@ export class PurchaseFormPage implements OnInit {
     return options;
   }
 
+  private findLastPurchaseRate(productId: string): number | null {
+    const allPurchases = this.purchaseService.purchases();
+    for (const p of allPurchases) {
+      if (p.status !== 'CANCELLED') {
+        const found = p.lines.find(l => l.productId === productId);
+        if (found) {
+          // Effective base unit cost minor
+          return Math.round((found.unitPriceMinor * found.conversionDenominator) / found.conversionNumerator);
+        }
+      }
+    }
+    return null;
+  }
+
   private makeDraft(product: Product): LineDraft {
+    const lastRate = this.findLastPurchaseRate(product.id);
+    const initialPriceMinor = lastRate ?? product.purchasePriceMinor;
+
     return {
       lineId: `ln_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
       product,
       unitOptions: this.unitOptionsFor(product),
       unitId: product.baseUnitId,
       qtyStr: '1',
-      priceStr: MathEngine.minorToDecimalString(product.purchasePriceMinor),
+      priceStr: MathEngine.minorToDecimalString(initialPriceMinor),
       discountStr: ''
     };
   }
@@ -227,7 +244,19 @@ export class PurchaseFormPage implements OnInit {
   }
 
   pickProduct(product: Product): void {
-    this.lines = [...this.lines, this.makeDraft(product)];
+    // Check duplicate line merge: If the same product and base unit already exists in draft, merge quantities
+    const existingIndex = this.lines.findIndex(
+      (l) => l.product.id === product.id && l.unitId === product.baseUnitId
+    );
+
+    if (existingIndex !== -1) {
+      const existing = this.lines[existingIndex];
+      const currentQty = parseFloat(existing.qtyStr || '0');
+      existing.qtyStr = String(currentQty + 1);
+      this.lines = [...this.lines];
+    } else {
+      this.lines = [...this.lines, this.makeDraft(product)];
+    }
     this.pickerOpen = false;
   }
 

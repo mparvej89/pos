@@ -1,97 +1,196 @@
-.form-content { --background: var(--ion-color-light); }
+.form-content {
+  --background: #f8fafc;
+}
 
 .form-container {
   max-width: 900px;
   margin: 0 auto;
-  padding: 4px 0 32px;
+  padding: 12px 16px 40px;
 }
 
-ion-card-title { font-size: 16px; font-weight: 700; }
+ion-card {
+  border-radius: 14px;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+  background: #ffffff;
+  margin: 12px 0;
+
+  ion-card-header {
+    padding: 16px 16px 8px;
+    border-bottom: 1px solid #f1f5f9;
+
+    ion-card-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: #0f172a;
+      letter-spacing: -0.01em;
+    }
+  }
+
+  ion-card-content {
+    padding: 14px 16px;
+  }
+}
 
 .lines-header {
   display: flex;
   flex-direction: row;
   justify-content: space-between;
   align-items: center;
+
+  ion-button {
+    --border-radius: 8px;
+    font-weight: 600;
+  }
 }
 
 .field-error {
   display: block;
   font-size: 12px;
-  padding: 2px 16px 6px;
+  font-weight: 500;
+  padding: 4px 16px 6px;
+  color: var(--ion-color-danger, #ef4444);
 }
 
 .empty-lines {
   text-align: center;
   color: var(--ion-color-medium);
-  padding: 16px 0;
+  padding: 32px 16px;
 
-  ion-icon { font-size: 40px; }
-  p { margin: 4px 0 0; }
+  ion-icon {
+    font-size: 48px;
+    color: #94a3b8;
+    margin-bottom: 8px;
+  }
+  p {
+    margin: 4px 0 0;
+    font-size: 14px;
+    font-weight: 500;
+  }
 }
 
 .line-card {
-  border: 1px solid var(--ion-color-light-shade);
+  border: 1px solid #e2e8f0;
   border-radius: 12px;
-  padding: 8px 8px 6px;
-  margin-bottom: 10px;
-  background: var(--ion-background-color, #fff);
+  padding: 12px 14px;
+  margin-bottom: 12px;
+  background: #f8fafc;
+  transition: all 0.15s ease;
 
-  &.has-error { border-color: var(--ion-color-danger); }
+  &:hover {
+    border-color: #cbd5e1;
+    background: #ffffff;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
+  }
+
+  &.has-error {
+    border-color: #ef4444;
+    background: #fff5f5;
+  }
 }
 
 .line-top {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
-  padding-left: 8px;
+  margin-bottom: 6px;
 
-  .line-name { font-weight: 700; font-size: 15px; color: var(--ion-color-dark); }
-  .line-sku { font-size: 12px; color: var(--ion-color-medium); font-family: monospace; }
-  ion-badge { font-size: 10px; margin-left: 4px; vertical-align: middle; }
+  .line-name {
+    font-weight: 700;
+    font-size: 15px;
+    color: #0f172a;
+    letter-spacing: -0.01em;
+  }
+
+  .line-sku {
+    font-size: 12px;
+    color: #64748b;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    margin-top: 2px;
+  }
+
+  ion-badge {
+    font-size: 10px;
+    margin-left: 6px;
+    vertical-align: middle;
+    border-radius: 6px;
+  }
 }
 
 ion-item.compact {
-  --padding-start: 8px;
+  --background: transparent;
+  --padding-start: 4px;
   --inner-padding-end: 4px;
+  margin-bottom: 2px;
 }
 
 .line-bottom {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 4px 8px 0;
+  padding: 8px 4px 0;
+  border-top: 1px solid #e2e8f0;
+  margin-top: 6px;
 
-  .hint { font-size: 12px; color: var(--ion-color-medium); }
-  .line-total { font-weight: 700; color: var(--ion-color-primary); }
+  .hint {
+    font-size: 12px;
+    font-weight: 500;
+    color: #64748b;
+  }
+
+  .line-total {
+    font-weight: 700;
+    font-size: 15px;
+    color: var(--ion-color-primary);
+  }
 }
 
 .grand-total {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 12px 8px 0;
-  border-top: 1px dashed var(--ion-color-medium-tint);
+  padding: 14px 8px 4px;
+  border-top: 2px solid #e2e8f0;
   font-size: 16px;
+  color: #0f172a;
 
-  strong { font-size: 20px; }
+  strong {
+    font-size: 22px;
+    font-weight: 800;
+    color: #2563eb;
+    letter-spacing: -0.02em;
+  }
 }
 
 .info-note {
-  display: block;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
   font-size: 12px;
-  margin: 4px 16px 0;
+  margin: 8px 12px 14px;
+  padding: 10px 14px;
+  background: #eff6ff;
+  border-left: 4px solid var(--ion-color-primary);
+  border-radius: 8px;
+  color: #1e40af;
+  line-height: 1.45;
 }
 
 .actions {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 10px;
-  margin: 16px 12px;
+  gap: 12px;
+  margin: 16px 0;
+
+  ion-button {
+    --border-radius: 10px;
+    font-weight: 700;
+    height: 44px;
+  }
 }
 
 .picker-empty {
   text-align: center;
   color: var(--ion-color-medium);
-  padding: 24px;
+  padding: 32px 16px;
 }

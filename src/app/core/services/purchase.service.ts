@@ -47,6 +47,19 @@ export class PurchaseService {
     return `businesses/${businessId}/purchases`;
   }
 
+  async loadGoodsReceiptsForPurchase(businessId: string, purchaseId: string): Promise<GoodsReceipt[]> {
+    try {
+      const snap = await getDocs(collection(this.db, `businesses/${businessId}/goods_receipts`));
+      return snap.docs
+        .map((d) => ({ id: d.id, ...d.data() } as GoodsReceipt))
+        .filter((r) => r.purchaseId === purchaseId)
+        .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    } catch (err) {
+      console.error('Failed to load receipts for purchase:', err);
+      return [];
+    }
+  }
+
   async loadPurchases(businessId: string): Promise<Purchase[]> {
     this.loadingSignal.set(true);
     try {
