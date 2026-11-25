@@ -1,100 +1,316 @@
-<ion-header [translucent]="true">
-  <ion-toolbar>
+<ion-header class="ion-no-border modern-header">
+  <ion-toolbar class="header-toolbar">
     <ion-buttons slot="start">
-      <ion-back-button defaultHref="/purchases"></ion-back-button>
+      <ion-back-button defaultHref="/purchases" class="back-nav-btn"></ion-back-button>
     </ion-buttons>
-    <ion-title>{{ purchase()?.purchaseNumber || 'Purchase' }}</ion-title>
+    <div class="header-title-wrap">
+      <h1 class="header-main-title">{{ purchase()?.purchaseNumber || 'Purchase Order' }}</h1>
+      <span class="header-sub-title">
+        @if (purchase()) {
+          Supplier: {{ purchase()!.supplierName }} · {{ purchase()!.purchaseDate }}
+        } @else {
+          Loading order details…
+        }
+      </span>
+    </div>
     <ion-buttons slot="end">
       @if (canEdit()) {
-        <ion-button (click)="edit()">
-          <ion-icon name="create-outline" slot="icon-only"></ion-icon>
+        <ion-button fill="outline" color="primary" (click)="edit()" class="header-btn-edit">
+          <ion-icon name="create-outline" slot="start"></ion-icon>
+          Edit Order
         </ion-button>
       }
     </ion-buttons>
   </ion-toolbar>
   @if (isWorking()) {
-    <ion-progress-bar type="indeterminate"></ion-progress-bar>
+    <ion-progress-bar type="indeterminate" color="primary"></ion-progress-bar>
   }
 </ion-header>
 
-<ion-content [fullscreen]="true" class="detail-content">
+<ion-content [fullscreen]="true" class="modern-page-content">
   <div class="detail-container">
+
     @if (isLoading()) {
-      <p class="state-msg">Loading…</p>
+      <div class="loading-state">
+        <ion-spinner name="crescent" color="primary"></ion-spinner>
+        <p>Loading purchase details…</p>
+      </div>
     } @else if (!purchase()) {
-      <p class="state-msg">Purchase not found.</p>
+      <div class="not-found-state">
+        <ion-icon name="receipt-outline"></ion-icon>
+        <h3>Purchase Not Found</h3>
+        <p>The requested purchase order could not be loaded or may have been removed.</p>
+        <ion-button routerLink="/purchases" color="primary">
+          Return to Purchases
+        </ion-button>
+      </div>
     } @else {
       @let p = purchase()!;
 
-      <ion-card>
-        <ion-card-content>
-          <div class="head-row">
-            <div>
-              <div class="supplier">{{ p.supplierName }}</div>
-              <div class="meta">{{ p.purchaseDate }}
-                @if (p.supplierReference) { · Bill {{ p.supplierReference }} }
-              </div>
+      <!-- ── Order Lifecycle Stepper ──────────────────────────── -->
+      <div class="stepper-card">
+        <div class="stepper-track">
+          <!-- Step 1: Draft -->
+          <div class="step-node" [class.completed]="p.status !== 'DRAFT' && p.status !== 'CANCELLED'" [class.active]="p.status === 'DRAFT'">
+            <div class="node-circle">
+              <ion-icon [name]="p.status !== 'DRAFT' && p.status !== 'CANCELLED' ? 'checkmark-circle-outline' : 'document-text-outline'"></ion-icon>
             </div>
-            <ion-badge [color]="statusColor[p.status]">{{ statusLabel[p.status] }}</ion-badge>
+            <span class="node-label">1. Draft</span>
           </div>
-          <div class="total-row">
-            <span>Total</span>
-            <strong>{{ currency() }} {{ format(p.totalMinor) }}</strong>
-          </div>
-          @if (p.notes) {
-            <ion-note class="notes">{{ p.notes }}</ion-note>
-          }
-        </ion-card-content>
-      </ion-card>
 
-      <ion-card>
-        <ion-card-header><ion-card-title>Items</ion-card-title></ion-card-header>
-        <ion-card-content>
-          @for (l of p.lines; track l.lineId) {
-            <div class="line">
-              <div class="line-head">
-                <div>
-                  <div class="name">{{ l.productName }}</div>
-                  <div class="sku">{{ l.sku }}</div>
-                </div>
-                <div class="amount">{{ currency() }} {{ format(l.lineTotalMinor) }}</div>
-              </div>
-              <div class="line-meta">
-                {{ qty(l.quantityScaled) }} {{ l.unitShortCode }} × {{ currency() }} {{ format(l.unitPriceMinor) }}
-                @if (l.discountMinor > 0) { − {{ currency() }} {{ format(l.discountMinor) }} disc. }
-                @if (!l.isBaseUnit) { · {{ qty(l.baseQuantityScaled) }} {{ l.baseUnitShortCode }} }
-              </div>
-              @if (p.status !== 'DRAFT' && p.status !== 'CANCELLED') {
-                <div class="received">
-                  <span>Received {{ qty(l.receivedBaseQuantityScaled) }} / {{ qty(l.baseQuantityScaled) }} {{ l.baseUnitShortCode }}</span>
-                </div>
-                <ion-progress-bar [value]="receivedPct(l)" [color]="receivedPct(l) >= 1 ? 'success' : 'warning'"></ion-progress-bar>
-              }
+          <div class="step-line" [class.completed]="p.status !== 'DRAFT' && p.status !== 'CANCELLED'"></div>
+
+          <!-- Step 2: Confirmed -->
+          <div class="step-node" [class.completed]="p.status === 'PARTIALLY_RECEIVED' || p.status === 'RECEIVED'" [class.active]="p.status === 'CONFIRMED'">
+            <div class="node-circle">
+              <ion-icon [name]="p.status === 'PARTIALLY_RECEIVED' || p.status === 'RECEIVED' ? 'checkmark-circle-outline' : 'time-outline'"></ion-icon>
             </div>
-          }
-        </ion-card-content>
-      </ion-card>
+            <span class="node-label">2. Confirmed</span>
+          </div>
 
-      <div class="actions">
-        @if (canConfirm()) {
-          <ion-button expand="block" (click)="confirm()" [disabled]="isWorking()">
-            <ion-icon name="checkmark-done-outline" slot="start"></ion-icon>
-            Confirm Purchase
-          </ion-button>
-        }
-        @if (canReceive()) {
-          <ion-button expand="block" color="success" (click)="receive()" [disabled]="isWorking()">
-            <ion-icon name="download-outline" slot="start"></ion-icon>
-            Receive Goods
-          </ion-button>
-        }
-        @if (canCancel()) {
-          <ion-button expand="block" fill="outline" color="danger" (click)="cancel()" [disabled]="isWorking()">
-            <ion-icon name="close-circle-outline" slot="start"></ion-icon>
-            Cancel Purchase
-          </ion-button>
+          <div class="step-line" [class.completed]="p.status === 'PARTIALLY_RECEIVED' || p.status === 'RECEIVED'"></div>
+
+          <!-- Step 3: Receiving -->
+          <div class="step-node" [class.completed]="p.status === 'RECEIVED'" [class.active]="p.status === 'PARTIALLY_RECEIVED'">
+            <div class="node-circle">
+              <ion-icon [name]="p.status === 'RECEIVED' ? 'checkmark-circle-outline' : 'hourglass-outline'"></ion-icon>
+            </div>
+            <span class="node-label">3. Receiving</span>
+          </div>
+
+          <div class="step-line" [class.completed]="p.status === 'RECEIVED'"></div>
+
+          <!-- Step 4: Fully Received -->
+          <div class="step-node" [class.completed]="p.status === 'RECEIVED'" [class.active]="p.status === 'RECEIVED'">
+            <div class="node-circle">
+              <ion-icon name="checkmark-done-outline"></ion-icon>
+            </div>
+            <span class="node-label">4. In Stock</span>
+          </div>
+        </div>
+
+        @if (p.status === 'CANCELLED') {
+          <div class="cancelled-banner">
+            <ion-icon name="close-circle-outline"></ion-icon>
+            <span>This purchase order has been cancelled and associated payable liabilities were reversed.</span>
+          </div>
         }
       </div>
+
+      <!-- ── 2-Column Overview Cards ──────────────────────────── -->
+      <div class="overview-grid">
+        <!-- Supplier & Reference Card -->
+        <div class="detail-card">
+          <div class="card-head">
+            <div class="head-icon-box">
+              <ion-icon name="business-outline"></ion-icon>
+            </div>
+            <div class="head-text">
+              <h3>Supplier &amp; Commercial Info</h3>
+              <p>Vendor contacts and invoice reference</p>
+            </div>
+          </div>
+
+          <div class="card-content-body">
+            <div class="info-row">
+              <span class="info-label">Supplier Name</span>
+              <strong class="info-value primary">{{ p.supplierName }}</strong>
+            </div>
+
+            @if (supplier()?.companyName) {
+              <div class="info-row">
+                <span class="info-label">Company</span>
+                <span class="info-value">{{ supplier()!.companyName }}</span>
+              </div>
+            }
+
+            @if (supplier()?.phone) {
+              <div class="info-row">
+                <span class="info-label">Phone</span>
+                <span class="info-value font-mono">{{ supplier()!.phone }}</span>
+              </div>
+            }
+
+            <div class="info-row">
+              <span class="info-label">Purchase Date</span>
+              <span class="info-value">{{ p.purchaseDate }}</span>
+            </div>
+
+            @if (p.supplierReference) {
+              <div class="info-row">
+                <span class="info-label">Supplier Bill #</span>
+                <span class="bill-pill">{{ p.supplierReference }}</span>
+              </div>
+            }
+          </div>
+        </div>
+
+        <!-- Financial & Payable Card -->
+        <div class="detail-card">
+          <div class="card-head">
+            <div class="head-icon-box accent">
+              <ion-icon name="receipt-outline"></ion-icon>
+            </div>
+            <div class="head-text">
+              <h3>Financial &amp; Payable Status</h3>
+              <p>Order valuation and receiving progress</p>
+            </div>
+          </div>
+
+          <div class="card-content-body">
+            <div class="total-highlight-box">
+              <div class="total-metric">
+                <span class="total-metric-label">Total Order Value</span>
+                <span class="total-metric-val">{{ currency() }} {{ format(p.totalMinor) }}</span>
+              </div>
+              <ion-badge [color]="statusColor[p.status]" class="status-badge-lg">
+                <ion-icon [name]="statusIcon[p.status]"></ion-icon>
+                {{ statusLabel[p.status] }}
+              </ion-badge>
+            </div>
+
+            @if (p.status !== 'DRAFT' && p.status !== 'CANCELLED') {
+              <div class="receiving-progress-section">
+                <div class="progress-label-row">
+                  <span class="progress-title">Goods Receiving Progress</span>
+                  <span class="progress-percent-pill" [class.full]="overallReceivedDisplay() === 100">
+                    {{ overallReceivedDisplay() }}% Received
+                  </span>
+                </div>
+                <ion-progress-bar [value]="overallReceivedPct()" [color]="overallReceivedPct() >= 1 ? 'success' : 'warning'" class="detail-progress-bar"></ion-progress-bar>
+              </div>
+            }
+
+            @if (supplier()?.payableBalanceMinor !== undefined) {
+              <div class="payable-callout">
+                <ion-icon name="information-circle-outline"></ion-icon>
+                <span>Supplier Current Payable Balance: <strong>{{ currency() }} {{ format(supplier()!.payableBalanceMinor) }}</strong></span>
+              </div>
+            }
+          </div>
+        </div>
+      </div>
+
+      <!-- ── Ordered Product Lines Card ────────────────────────── -->
+      <div class="detail-card full-width">
+        <div class="card-head space-between">
+          <div class="card-head-left">
+            <div class="head-icon-box items">
+              <ion-icon name="cube-outline"></ion-icon>
+            </div>
+            <div class="head-text">
+              <h3>Ordered Products ({{ p.lines.length }})</h3>
+              <p>Item unit pricing, line discounts, and warehouse receipts</p>
+            </div>
+          </div>
+          @if (canReceive()) {
+            <button type="button" class="btn-head-receive" (click)="receive()">
+              <ion-icon name="download-outline"></ion-icon>
+              Receive Goods
+            </button>
+          }
+        </div>
+
+        <div class="card-content-body no-padding">
+          <div class="items-table-wrap">
+            @for (l of p.lines; track l.lineId; let i = $index) {
+              <div class="item-line-row">
+                <div class="item-line-identity">
+                  <span class="line-index-badge">{{ i + 1 }}</span>
+                  <div class="item-identity-info">
+                    <span class="item-name">{{ l.productName }}</span>
+                    <div class="item-meta-tags">
+                      <span class="sku-code">{{ l.sku }}</span>
+                      @if (l.hasBatchExpiry) {
+                        <span class="batch-badge">Batch Tracked</span>
+                      }
+                      @if (!l.isBaseUnit) {
+                        <span class="conv-badge">Unit: {{ l.unitShortCode }} ({{ qty(l.baseQuantityScaled) }} {{ l.baseUnitShortCode }} base)</span>
+                      }
+                    </div>
+                  </div>
+                </div>
+
+                <div class="item-line-calc">
+                  <span class="calc-detail">
+                    {{ qty(l.quantityScaled) }} {{ l.unitShortCode }} × {{ currency() }} {{ format(l.unitPriceMinor) }}
+                    @if (l.discountMinor > 0) {
+                      <span class="discount-deduction">− {{ currency() }} {{ format(l.discountMinor) }} disc.</span>
+                    }
+                  </span>
+                  <span class="calc-total">{{ currency() }} {{ format(l.lineTotalMinor) }}</span>
+                </div>
+
+                @if (p.status !== 'DRAFT' && p.status !== 'CANCELLED') {
+                  <div class="item-line-receiving">
+                    <div class="recv-status-row">
+                      <span class="recv-fraction">
+                        Received <strong>{{ qty(l.receivedBaseQuantityScaled) }}</strong> of {{ qty(l.baseQuantityScaled) }} {{ l.baseUnitShortCode }}
+                      </span>
+                      <span class="recv-tag" [class.complete]="receivedPct(l) >= 1">
+                        {{ receivedPctDisplay(l) }}%
+                      </span>
+                    </div>
+                    <ion-progress-bar [value]="receivedPct(l)" [color]="receivedPct(l) >= 1 ? 'success' : 'warning'" class="line-progress-bar"></ion-progress-bar>
+                  </div>
+                }
+              </div>
+            }
+          </div>
+        </div>
+      </div>
+
+      <!-- ── Order Notes (if present) ──────────────────────────── -->
+      @if (p.notes) {
+        <div class="detail-card full-width">
+          <div class="card-head">
+            <div class="head-icon-box">
+              <ion-icon name="document-text-outline"></ion-icon>
+            </div>
+            <div class="head-text">
+              <h3>Order Notes &amp; Terms</h3>
+            </div>
+          </div>
+          <div class="card-content-body">
+            <p class="notes-content">{{ p.notes }}</p>
+          </div>
+        </div>
+      }
+
+      <!-- ── Sticky Bottom Action Bar ──────────────────────────── -->
+      <div class="bottom-action-bar">
+        <div class="action-buttons-wrap">
+          @if (canConfirm()) {
+            <ion-button expand="block" color="primary" (click)="confirm()" [disabled]="isWorking()" class="btn-action-primary">
+              <ion-icon name="checkmark-done-outline" slot="start"></ion-icon>
+              Confirm Purchase Order
+            </ion-button>
+          }
+
+          @if (canReceive()) {
+            <ion-button expand="block" color="success" (click)="receive()" [disabled]="isWorking()" class="btn-action-primary">
+              <ion-icon name="download-outline" slot="start"></ion-icon>
+              Receive Goods into Stock
+            </ion-button>
+          }
+
+          @if (canCancel()) {
+            <ion-button expand="block" fill="outline" color="danger" (click)="cancel()" [disabled]="isWorking()" class="btn-action-secondary">
+              <ion-icon name="close-circle-outline" slot="start"></ion-icon>
+              Cancel Purchase Order
+            </ion-button>
+          }
+
+          @if (p.status === 'RECEIVED') {
+            <div class="completed-msg-box">
+              <ion-icon name="checkmark-circle-outline"></ion-icon>
+              <span>This purchase has been fully received into inventory. Stock balances and Moving Average Cost have been updated in the ledger.</span>
+            </div>
+          }
+        </div>
+      </div>
+
     }
+
   </div>
 </ion-content>

@@ -11,21 +11,23 @@ import {
   IonButtons,
   IonBackButton,
   IonIcon,
-  IonCard,
-  IonCardContent,
-  IonItem,
-  IonInput,
-  IonTextarea,
-  IonNote,
-  IonBadge,
-  IonGrid,
-  IonRow,
-  IonCol,
+  IonSpinner,
   ToastController,
   AlertController
 } from '@ionic/angular/standalone';
 import { addIcons } from 'ionicons';
-import { downloadOutline, checkmarkDoneOutline } from 'ionicons/icons';
+import {
+  downloadOutline,
+  checkmarkDoneOutline,
+  cubeOutline,
+  businessOutline,
+  timeOutline,
+  calendarOutline,
+  informationCircleOutline,
+  refreshOutline,
+  checkmarkCircleOutline,
+  alertCircleOutline
+} from 'ionicons/icons';
 import { PurchaseService } from '../../../../core/services/purchase.service';
 import { ProductService } from '../../../../core/services/product.service';
 import { BusinessService } from '../../../../core/services/business.service';
@@ -33,7 +35,7 @@ import { Purchase, PurchaseLine, ReceiveLineInput } from '../../../../core/model
 import { MathEngine } from '../../../../core/utils/math-engine';
 import { remainingBaseQuantity } from '../../../../core/utils/purchase-calc';
 
-interface ReceiveRow {
+export interface ReceiveRow {
   line: PurchaseLine;
   remainingScaled: number;
   qtyStr: string;
@@ -53,22 +55,11 @@ const QTY_PATTERN = /^\d+(\.\d{1,4})?$/;
     FormsModule,
     IonHeader,
     IonToolbar,
-    IonTitle,
     IonContent,
-    IonButton,
     IonButtons,
     IonBackButton,
     IonIcon,
-    IonCard,
-    IonCardContent,
-    IonItem,
-    IonInput,
-    IonTextarea,
-    IonNote,
-    IonBadge,
-    IonGrid,
-    IonRow,
-    IonCol
+    IonSpinner
   ]
 })
 export class PurchaseReceivePage implements OnInit {
@@ -90,7 +81,18 @@ export class PurchaseReceivePage implements OnInit {
   readonly currency = computed(() => this.businessService.currentBusiness()?.currencySymbol ?? '৳');
 
   constructor() {
-    addIcons({ downloadOutline, checkmarkDoneOutline });
+    addIcons({
+      downloadOutline,
+      checkmarkDoneOutline,
+      cubeOutline,
+      businessOutline,
+      timeOutline,
+      calendarOutline,
+      informationCircleOutline,
+      refreshOutline,
+      checkmarkCircleOutline,
+      alertCircleOutline
+    });
   }
 
   async ngOnInit(): Promise<void> {
@@ -127,7 +129,6 @@ export class PurchaseReceivePage implements OnInit {
   }
 
   costPerBase(row: ReceiveRow): string {
-    // micros → minor for display (rounded)
     return MathEngine.minorToDecimalString(Math.round(row.line.baseUnitCostMicros / 10000));
   }
 
@@ -137,6 +138,10 @@ export class PurchaseReceivePage implements OnInit {
 
   clearAll(): void {
     this.rows.forEach((r) => (r.qtyStr = '0'));
+  }
+
+  fillRowMax(row: ReceiveRow): void {
+    row.qtyStr = MathEngine.scaledToQuantityString(row.remainingScaled);
   }
 
   rowError(row: ReceiveRow): string {
@@ -154,7 +159,7 @@ export class PurchaseReceivePage implements OnInit {
   }
 
   rowValue(row: ReceiveRow): string {
-    if (this.rowError(row)) return '—';
+    if (this.rowError(row)) return '0.00';
     const scaled = MathEngine.decimalToQuantityScaled(row.qtyStr);
     return this.format(MathEngine.computeLineTotalMinor(scaled, row.line.baseUnitCostMicros));
   }
@@ -165,6 +170,13 @@ export class PurchaseReceivePage implements OnInit {
       return sum + MathEngine.computeLineTotalMinor(MathEngine.decimalToQuantityScaled(r.qtyStr), r.line.baseUnitCostMicros);
     }, 0);
     return this.format(total);
+  }
+
+  get totalReceivingUnits(): number {
+    return this.rows.reduce((sum, r) => {
+      if (this.rowError(r)) return sum;
+      return sum + (Number(r.qtyStr) || 0);
+    }, 0);
   }
 
   async submit(): Promise<void> {
@@ -189,11 +201,11 @@ export class PurchaseReceivePage implements OnInit {
     }
 
     const alert = await this.alertCtrl.create({
-      header: 'Receive Goods',
-      message: `Add ${inputs.length} item(s) worth ${this.currency()} ${this.totalValue} to stock? This updates stock and average cost and cannot be edited afterwards.`,
+      header: 'Confirm Goods Receiving',
+      message: `Receive ${inputs.length} product(s) worth ${this.currency()} ${this.totalValue} into stock inventory? This immediately records Stock Ledger movements and updates Moving Average Cost.`,
       buttons: [
         { text: 'Cancel', role: 'cancel' },
-        { text: 'Receive', role: 'confirm', handler: () => this.doReceive(inputs) }
+        { text: 'Receive into Stock', role: 'confirm', handler: () => this.doReceive(inputs) }
       ]
     });
     await alert.present();
@@ -205,10 +217,9 @@ export class PurchaseReceivePage implements OnInit {
     this.isSaving.set(true);
     try {
       const { purchase } = await this.purchaseService.receiveGoods(business.id, this.purchase.id, inputs, this.notes);
-      // Refresh product cache so stock & MAC are current everywhere
       await this.productService.loadProducts(business.id);
       await this.toast(
-        purchase.status === 'RECEIVED' ? 'All goods received. Stock updated.' : 'Partial receipt saved. Stock updated.',
+        purchase.status === 'RECEIVED' ? 'All items received successfully into inventory!' : 'Partial goods receipt saved. Inventory updated.',
         'success'
       );
       this.router.navigate(['/purchases', purchase.id], { replaceUrl: true });

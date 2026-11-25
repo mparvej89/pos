@@ -16,17 +16,30 @@ import {
   IonLabel,
   IonRefresher,
   IonRefresherContent,
-  IonFab,
-  IonFabButton,
-  IonList,
-  IonItem,
-  IonBadge
+  IonBadge,
+  IonSpinner
 } from '@ionic/angular/standalone';
 import { addIcons } from 'ionicons';
-import { addOutline, receiptOutline, peopleOutline } from 'ionicons/icons';
+import {
+  addOutline,
+  receiptOutline,
+  peopleOutline,
+  timeOutline,
+  checkmarkCircleOutline,
+  hourglassOutline,
+  closeCircleOutline,
+  documentTextOutline,
+  cashOutline,
+  cubeOutline,
+  calendarOutline,
+  chevronForwardOutline,
+  businessOutline,
+  cardOutline,
+  bagCheckOutline
+} from 'ionicons/icons';
 import { PurchaseService } from '../../../../core/services/purchase.service';
 import { BusinessService } from '../../../../core/services/business.service';
-import { Purchase } from '../../../../core/models/purchase.model';
+import { Purchase, PurchaseStatus } from '../../../../core/models/purchase.model';
 import { MathEngine } from '../../../../core/utils/math-engine';
 import { PURCHASE_STATUS_COLOR, PURCHASE_STATUS_LABEL } from '../../purchase-status';
 
@@ -41,7 +54,6 @@ type Filter = 'all' | 'draft' | 'open' | 'received';
     CommonModule,
     IonHeader,
     IonToolbar,
-    IonTitle,
     IonContent,
     IonButton,
     IonButtons,
@@ -53,11 +65,8 @@ type Filter = 'all' | 'draft' | 'open' | 'received';
     IonLabel,
     IonRefresher,
     IonRefresherContent,
-    IonFab,
-    IonFabButton,
-    IonList,
-    IonItem,
-    IonBadge
+    IonBadge,
+    IonSpinner
   ]
 })
 export class PurchaseListPage implements OnInit {
@@ -68,15 +77,45 @@ export class PurchaseListPage implements OnInit {
   readonly statusLabel = PURCHASE_STATUS_LABEL;
   readonly statusColor = PURCHASE_STATUS_COLOR;
 
+  readonly statusIcon: Record<PurchaseStatus, string> = {
+    DRAFT: 'document-text-outline',
+    CONFIRMED: 'time-outline',
+    PARTIALLY_RECEIVED: 'hourglass-outline',
+    RECEIVED: 'checkmark-circle-outline',
+    CANCELLED: 'close-circle-outline'
+  };
+
   filter = signal<Filter>('all');
   search = signal('');
   readonly isLoading = computed(() => this.purchaseService.isLoading());
   readonly currency = computed(() => this.businessService.currentBusiness()?.currencySymbol ?? '৳');
 
+  readonly purchases = computed(() => this.purchaseService.purchases());
+
+  readonly totalSpendMinor = computed(() =>
+    this.purchases()
+      .filter((p) => p.status !== 'CANCELLED')
+      .reduce((sum, p) => sum + p.totalMinor, 0)
+  );
+
+  readonly totalCount = computed(() => this.purchases().length);
+
+  readonly openCount = computed(
+    () => this.purchases().filter((p) => p.status === 'CONFIRMED' || p.status === 'PARTIALLY_RECEIVED').length
+  );
+
+  readonly receivedCount = computed(
+    () => this.purchases().filter((p) => p.status === 'RECEIVED').length
+  );
+
+  readonly draftCount = computed(
+    () => this.purchases().filter((p) => p.status === 'DRAFT').length
+  );
+
   readonly filtered = computed(() => {
     const f = this.filter();
     const term = this.search().toLowerCase();
-    return this.purchaseService.purchases().filter((p) => {
+    return this.purchases().filter((p) => {
       const matchFilter =
         f === 'all' ||
         (f === 'draft' && p.status === 'DRAFT') ||
@@ -91,12 +130,24 @@ export class PurchaseListPage implements OnInit {
     });
   });
 
-  readonly openCount = computed(
-    () => this.purchaseService.purchases().filter((p) => p.status === 'CONFIRMED' || p.status === 'PARTIALLY_RECEIVED').length
-  );
-
   constructor() {
-    addIcons({ addOutline, receiptOutline, peopleOutline });
+    addIcons({
+      addOutline,
+      receiptOutline,
+      peopleOutline,
+      timeOutline,
+      checkmarkCircleOutline,
+      hourglassOutline,
+      closeCircleOutline,
+      documentTextOutline,
+      cashOutline,
+      cubeOutline,
+      calendarOutline,
+      chevronForwardOutline,
+      businessOutline,
+      cardOutline,
+      bagCheckOutline
+    });
   }
 
   async ngOnInit(): Promise<void> {

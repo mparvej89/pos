@@ -10,13 +10,9 @@ import {
   IonButtons,
   IonBackButton,
   IonIcon,
-  IonCard,
-  IonCardHeader,
-  IonCardTitle,
-  IonCardContent,
   IonBadge,
-  IonNote,
   IonProgressBar,
+  IonSpinner,
   ToastController,
   AlertController
 } from '@ionic/angular/standalone';
@@ -25,11 +21,26 @@ import {
   createOutline,
   checkmarkDoneOutline,
   downloadOutline,
-  closeCircleOutline
+  closeCircleOutline,
+  receiptOutline,
+  businessOutline,
+  callOutline,
+  mailOutline,
+  calendarOutline,
+  cubeOutline,
+  timeOutline,
+  checkmarkCircleOutline,
+  hourglassOutline,
+  chevronBackOutline,
+  documentTextOutline,
+  informationCircleOutline,
+  arrowForwardOutline,
+  pricetagOutline
 } from 'ionicons/icons';
 import { PurchaseService } from '../../../../core/services/purchase.service';
 import { BusinessService } from '../../../../core/services/business.service';
-import { Purchase, PurchaseLine } from '../../../../core/models/purchase.model';
+import { SupplierService } from '../../../../core/services/supplier.service';
+import { Purchase, PurchaseLine, PurchaseStatus } from '../../../../core/models/purchase.model';
 import { MathEngine } from '../../../../core/utils/math-engine';
 import { PURCHASE_STATUS_COLOR, PURCHASE_STATUS_LABEL } from '../../purchase-status';
 
@@ -42,24 +53,20 @@ import { PURCHASE_STATUS_COLOR, PURCHASE_STATUS_LABEL } from '../../purchase-sta
     CommonModule,
     IonHeader,
     IonToolbar,
-    IonTitle,
     IonContent,
     IonButton,
     IonButtons,
     IonBackButton,
     IonIcon,
-    IonCard,
-    IonCardHeader,
-    IonCardTitle,
-    IonCardContent,
     IonBadge,
-    IonNote,
-    IonProgressBar
+    IonProgressBar,
+    IonSpinner
   ]
 })
 export class PurchaseDetailPage implements OnInit {
   private purchaseService = inject(PurchaseService);
   private businessService = inject(BusinessService);
+  private supplierService = inject(SupplierService);
   private route = inject(ActivatedRoute);
   private router = inject(Router);
   private toastCtrl = inject(ToastController);
@@ -67,6 +74,14 @@ export class PurchaseDetailPage implements OnInit {
 
   readonly statusLabel = PURCHASE_STATUS_LABEL;
   readonly statusColor = PURCHASE_STATUS_COLOR;
+
+  readonly statusIcon: Record<PurchaseStatus, string> = {
+    DRAFT: 'document-text-outline',
+    CONFIRMED: 'time-outline',
+    PARTIALLY_RECEIVED: 'hourglass-outline',
+    RECEIVED: 'checkmark-circle-outline',
+    CANCELLED: 'close-circle-outline'
+  };
 
   private purchaseId = '';
   isLoading = signal(true);
@@ -77,6 +92,12 @@ export class PurchaseDetailPage implements OnInit {
   );
   private purchaseIdSignal = signal('');
   readonly currency = computed(() => this.businessService.currentBusiness()?.currencySymbol ?? '৳');
+
+  readonly supplier = computed(() => {
+    const p = this.purchase();
+    if (!p) return undefined;
+    return this.supplierService.suppliers().find((s) => s.id === p.supplierId);
+  });
 
   readonly canEdit = computed(() => this.purchase()?.status === 'DRAFT');
   readonly canConfirm = computed(() => this.purchase()?.status === 'DRAFT');
@@ -91,12 +112,43 @@ export class PurchaseDetailPage implements OnInit {
     return p.status === 'CONFIRMED' && p.lines.every((l) => l.receivedBaseQuantityScaled === 0);
   });
 
+  // Overall receiving percentage across all lines
+  readonly overallReceivedPct = computed(() => {
+    const p = this.purchase();
+    if (!p || p.lines.length === 0) return 0;
+    const totalOrdered = p.lines.reduce((sum, l) => sum + l.baseQuantityScaled, 0);
+    const totalReceived = p.lines.reduce((sum, l) => sum + l.receivedBaseQuantityScaled, 0);
+    return totalOrdered > 0 ? Math.min(1, totalReceived / totalOrdered) : 0;
+  });
+
+  readonly overallReceivedDisplay = computed(() => {
+    return Math.round(this.overallReceivedPct() * 100);
+  });
+
   constructor() {
-    addIcons({ createOutline, checkmarkDoneOutline, downloadOutline, closeCircleOutline });
+    addIcons({
+      createOutline,
+      checkmarkDoneOutline,
+      downloadOutline,
+      closeCircleOutline,
+      receiptOutline,
+      businessOutline,
+      callOutline,
+      mailOutline,
+      calendarOutline,
+      cubeOutline,
+      timeOutline,
+      checkmarkCircleOutline,
+      hourglassOutline,
+      chevronBackOutline,
+      documentTextOutline,
+      informationCircleOutline,
+      arrowForwardOutline,
+      pricetagOutline
+    });
   }
 
   async ionViewWillEnter(): Promise<void> {
-    // Refresh when returning from the receive screen
     if (this.purchaseId) await this.reload();
   }
 
@@ -110,6 +162,7 @@ export class PurchaseDetailPage implements OnInit {
     const business = this.businessService.currentBusiness();
     if (!business) return;
     try {
+      await this.supplierService.loadSuppliers(business.id);
       const p = await this.purchaseService.getPurchase(business.id, this.purchaseId);
       if (!p) await this.toast('Purchase not found.', 'danger');
     } catch {
@@ -128,7 +181,11 @@ export class PurchaseDetailPage implements OnInit {
   }
 
   receivedPct(line: PurchaseLine): number {
-    return line.baseQuantityScaled > 0 ? line.receivedBaseQuantityScaled / line.baseQuantityScaled : 0;
+    return line.baseQuantityScaled > 0 ? Math.min(1, line.receivedBaseQuantityScaled / line.baseQuantityScaled) : 0;
+  }
+
+  receivedPctDisplay(line: PurchaseLine): number {
+    return Math.round(this.receivedPct(line) * 100);
   }
 
   edit(): void {
@@ -143,11 +200,11 @@ export class PurchaseDetailPage implements OnInit {
     const p = this.purchase();
     if (!p) return;
     const alert = await this.alertCtrl.create({
-      header: 'Confirm Purchase',
-      message: `Confirm ${p.purchaseNumber}? ${this.currency()} ${this.format(p.totalMinor)} will be added to ${p.supplierName}'s payable. Stock changes only when goods are received.`,
+      header: 'Confirm Purchase Order',
+      message: `Confirm ${p.purchaseNumber}? This will create a binding payable of ${this.currency()} ${this.format(p.totalMinor)} against ${p.supplierName}. Stock levels will increase once physical goods are received.`,
       buttons: [
         { text: 'Cancel', role: 'cancel' },
-        { text: 'Confirm', role: 'confirm', handler: () => this.run(() => this.doConfirm()) }
+        { text: 'Confirm Order', role: 'confirm', handler: () => this.run(() => this.doConfirm()) }
       ]
     });
     await alert.present();
@@ -160,11 +217,11 @@ export class PurchaseDetailPage implements OnInit {
       header: 'Cancel Purchase',
       message:
         p.status === 'CONFIRMED'
-          ? `Cancel ${p.purchaseNumber}? The supplier payable of ${this.currency()} ${this.format(p.totalMinor)} will be reversed.`
-          : `Cancel draft ${p.purchaseNumber}?`,
+          ? `Cancel ${p.purchaseNumber}? The accrued supplier payable of ${this.currency()} ${this.format(p.totalMinor)} will be fully reversed.`
+          : `Cancel draft ${p.purchaseNumber}? This will mark the draft as cancelled.`,
       buttons: [
-        { text: 'Keep', role: 'cancel' },
-        { text: 'Cancel Purchase', role: 'destructive', handler: () => this.run(() => this.doCancel()) }
+        { text: 'Keep Order', role: 'cancel' },
+        { text: 'Yes, Cancel Purchase', role: 'destructive', handler: () => this.run(() => this.doCancel()) }
       ]
     });
     await alert.present();
@@ -174,14 +231,14 @@ export class PurchaseDetailPage implements OnInit {
     const business = this.businessService.currentBusiness();
     if (!business) return;
     await this.purchaseService.confirmPurchase(business.id, this.purchaseId);
-    await this.toast('Purchase confirmed.', 'success');
+    await this.toast('Purchase confirmed successfully.', 'success');
   }
 
   private async doCancel(): Promise<void> {
     const business = this.businessService.currentBusiness();
     if (!business) return;
     await this.purchaseService.cancelPurchase(business.id, this.purchaseId);
-    await this.toast('Purchase cancelled.', 'medium');
+    await this.toast('Purchase cancelled and liability reversed.', 'medium');
   }
 
   private async run(fn: () => Promise<void>): Promise<void> {

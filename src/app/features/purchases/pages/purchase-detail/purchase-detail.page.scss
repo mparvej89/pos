@@ -1,59 +1,642 @@
-.detail-content { --background: var(--ion-color-light); }
+// ── Modern SaaS Purchase Detail Styling ────────────────────────────
 
-.detail-container {
-  max-width: 820px;
-  margin: 0 auto;
-  padding: 4px 0 32px;
-}
+.modern-header {
+  background: #ffffff;
+  border-bottom: 1px solid #e2e8f0;
 
-ion-card-title { font-size: 16px; font-weight: 700; }
-
-.state-msg { text-align: center; color: var(--ion-color-medium); padding: 40px 0; }
-
-.head-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-
-  .supplier { font-size: 18px; font-weight: 700; color: var(--ion-color-dark); }
-  .meta { font-size: 13px; color: var(--ion-color-medium); }
-}
-
-.total-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-top: 12px;
-  padding-top: 10px;
-  border-top: 1px dashed var(--ion-color-medium-tint);
-
-  strong { font-size: 22px; color: var(--ion-color-dark); }
-}
-
-.notes { display: block; margin-top: 8px; font-size: 13px; }
-
-.line {
-  padding: 10px 0;
-  border-bottom: 1px solid var(--ion-color-light-shade);
-
-  &:last-child { border-bottom: none; }
-
-  .line-head {
-    display: flex;
-    justify-content: space-between;
-    .name { font-weight: 700; color: var(--ion-color-dark); }
-    .sku { font-size: 12px; color: var(--ion-color-medium); font-family: monospace; }
-    .amount { font-weight: 700; }
+  .header-toolbar {
+    --background: #ffffff;
+    --min-height: 64px;
+    padding: 6px 12px;
   }
 
-  .line-meta { font-size: 13px; color: var(--ion-color-medium-shade); margin: 4px 0; }
-  .received { font-size: 12px; color: var(--ion-color-medium); margin-bottom: 4px; }
-  ion-progress-bar { border-radius: 4px; height: 6px; }
+  .back-nav-btn {
+    --color: #0f172a;
+    font-size: 20px;
+  }
+
+  .header-title-wrap {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding-left: 4px;
+
+    .header-main-title {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: #0f172a;
+      margin: 0;
+      line-height: 1.25;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    .header-sub-title {
+      font-size: 0.75rem;
+      color: #64748b;
+      font-weight: 500;
+      margin-top: 2px;
+    }
+  }
+
+  .header-btn-edit {
+    --border-radius: 8px;
+    font-weight: 600;
+    font-size: 0.85rem;
+  }
 }
 
-.actions {
+.modern-page-content {
+  --background: #f8fafc;
+}
+
+.detail-container {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 16px 16px 80px;
+}
+
+// ── Order Lifecycle Stepper ────────────────────────────────────
+.stepper-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  padding: 16px 20px;
+  margin-bottom: 16px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
+
+  .stepper-track {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: relative;
+  }
+
+  .step-node {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    z-index: 2;
+
+    .node-circle {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: #f1f5f9;
+      color: #94a3b8;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      border: 2px solid #e2e8f0;
+      transition: all 0.2s ease;
+    }
+
+    .node-label {
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: #64748b;
+      white-space: nowrap;
+    }
+
+    &.completed {
+      .node-circle {
+        background: #f0fdf4;
+        color: #16a34a;
+        border-color: #86efac;
+      }
+      .node-label {
+        color: #16a34a;
+        font-weight: 700;
+      }
+    }
+
+    &.active {
+      .node-circle {
+        background: #eff6ff;
+        color: #2563eb;
+        border-color: #3b82f6;
+        box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+      }
+      .node-label {
+        color: #2563eb;
+        font-weight: 700;
+      }
+    }
+  }
+
+  .step-line {
+    flex: 1;
+    height: 3px;
+    background: #e2e8f0;
+    margin: 0 8px;
+    margin-bottom: 22px; // Align with center of node circles
+    transition: background 0.2s ease;
+
+    &.completed {
+      background: #16a34a;
+    }
+  }
+
+  .cancelled-banner {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 14px;
+    padding: 10px 14px;
+    background: #fef2f2;
+    border: 1px solid #fecaca;
+    border-radius: 8px;
+    color: #b91c1c;
+    font-size: 0.82rem;
+    font-weight: 600;
+
+    ion-icon {
+      font-size: 18px;
+      flex-shrink: 0;
+    }
+  }
+}
+
+// ── 2-Column Overview Cards ────────────────────────────────────
+.overview-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 16px;
+  margin-bottom: 16px;
+
+  @media (max-width: 768px) {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+}
+
+.detail-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
+  overflow: hidden;
+
+  &.full-width {
+    margin-bottom: 16px;
+  }
+
+  .card-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 18px;
+    border-bottom: 1px solid #f1f5f9;
+
+    &.space-between {
+      justify-content: space-between;
+    }
+
+    .card-head-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .head-icon-box {
+      width: 36px;
+      height: 36px;
+      border-radius: 8px;
+      background: #eff6ff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+
+      ion-icon {
+        font-size: 18px;
+        color: #2563eb;
+      }
+
+      &.accent {
+        background: #f0fdf4;
+        ion-icon { color: #16a34a; }
+      }
+
+      &.items {
+        background: #faf5ff;
+        ion-icon { color: #9333ea; }
+      }
+    }
+
+    .head-text {
+      h3 {
+        font-size: 0.95rem;
+        font-weight: 700;
+        color: #0f172a;
+        margin: 0;
+      }
+      p {
+        font-size: 0.75rem;
+        color: #64748b;
+        margin: 2px 0 0;
+      }
+    }
+
+    .btn-head-receive {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 12px;
+      background: #16a34a;
+      color: #ffffff;
+      border: none;
+      border-radius: 8px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: inherit;
+      box-shadow: 0 1px 3px rgba(22, 163, 74, 0.25);
+      transition: background 0.15s ease;
+
+      &:hover {
+        background: #15803d;
+      }
+    }
+  }
+
+  .card-content-body {
+    padding: 16px 18px;
+
+    &.no-padding {
+      padding: 0;
+    }
+
+    .info-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 0;
+      border-bottom: 1px solid #f8fafc;
+      font-size: 0.85rem;
+
+      &:last-child {
+        border-bottom: none;
+      }
+
+      .info-label {
+        color: #64748b;
+        font-weight: 500;
+      }
+
+      .info-value {
+        color: #0f172a;
+        font-weight: 600;
+
+        &.primary {
+          color: #2563eb;
+          font-weight: 700;
+        }
+
+        &.font-mono {
+          font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        }
+      }
+
+      .bill-pill {
+        background: #f1f5f9;
+        color: #334155;
+        font-weight: 700;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-size: 0.78rem;
+        padding: 3px 8px;
+        border-radius: 6px;
+        border: 1px solid #e2e8f0;
+      }
+    }
+  }
+}
+
+// ── Financial Box & Receiving Progress ─────────────────────────
+.total-highlight-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 14px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  margin-bottom: 14px;
+
+  .total-metric {
+    display: flex;
+    flex-direction: column;
+
+    .total-metric-label {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      font-weight: 600;
+      color: #64748b;
+    }
+
+    .total-metric-val {
+      font-size: 1.25rem;
+      font-weight: 800;
+      color: #0f172a;
+    }
+  }
+
+  .status-badge-lg {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 6px 10px;
+    border-radius: 8px;
+    font-size: 0.8rem;
+    font-weight: 700;
+
+    ion-icon {
+      font-size: 15px;
+    }
+  }
+}
+
+.receiving-progress-section {
+  margin-bottom: 12px;
+
+  .progress-label-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 6px;
+
+    .progress-title {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: #475569;
+    }
+
+    .progress-percent-pill {
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: #d97706;
+      background: #fffbeb;
+      padding: 2px 7px;
+      border-radius: 6px;
+
+      &.full {
+        color: #16a34a;
+        background: #f0fdf4;
+      }
+    }
+  }
+
+  .detail-progress-bar {
+    border-radius: 6px;
+    height: 8px;
+  }
+}
+
+.payable-callout {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.78rem;
+  color: #64748b;
+  background: #f1f5f9;
+  padding: 8px 10px;
+  border-radius: 8px;
+
+  ion-icon {
+    font-size: 16px;
+    color: #2563eb;
+    flex-shrink: 0;
+  }
+
+  strong {
+    color: #0f172a;
+  }
+}
+
+// ── Ordered Product Lines Table ───────────────────────────────
+.items-table-wrap {
+  display: flex;
+  flex-direction: column;
+}
+
+.item-line-row {
+  padding: 14px 18px;
+  border-bottom: 1px solid #f1f5f9;
   display: flex;
   flex-direction: column;
   gap: 8px;
-  margin: 16px 12px;
+
+  &:last-child {
+    border-bottom: none;
+  }
+
+  .item-line-identity {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+
+    .line-index-badge {
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      background: #f1f5f9;
+      color: #64748b;
+      font-size: 0.75rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    .item-identity-info {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+
+      .item-name {
+        font-size: 0.92rem;
+        font-weight: 700;
+        color: #0f172a;
+      }
+
+      .item-meta-tags {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        flex-wrap: wrap;
+        margin-top: 3px;
+
+        .sku-code {
+          font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+          font-size: 0.72rem;
+          font-weight: 600;
+          color: #475569;
+          background: #f1f5f9;
+          padding: 1px 6px;
+          border-radius: 4px;
+        }
+
+        .batch-badge {
+          font-size: 0.7rem;
+          font-weight: 600;
+          color: #7c3aed;
+          background: #f5f3ff;
+          padding: 1px 6px;
+          border-radius: 4px;
+        }
+
+        .conv-badge {
+          font-size: 0.7rem;
+          color: #64748b;
+        }
+      }
+    }
+  }
+
+  .item-line-calc {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-left: 36px;
+    font-size: 0.85rem;
+
+    .calc-detail {
+      color: #64748b;
+
+      .discount-deduction {
+        color: #dc2626;
+        margin-left: 4px;
+      }
+    }
+
+    .calc-total {
+      font-weight: 700;
+      color: #0f172a;
+    }
+  }
+
+  .item-line-receiving {
+    padding-left: 36px;
+    margin-top: 2px;
+
+    .recv-status-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 4px;
+
+      .recv-fraction {
+        font-size: 0.75rem;
+        color: #64748b;
+
+        strong {
+          color: #0f172a;
+        }
+      }
+
+      .recv-tag {
+        font-size: 0.72rem;
+        font-weight: 700;
+        color: #d97706;
+
+        &.complete {
+          color: #16a34a;
+        }
+      }
+    }
+
+    .line-progress-bar {
+      border-radius: 4px;
+      height: 6px;
+    }
+  }
+}
+
+.notes-content {
+  font-size: 0.85rem;
+  color: #334155;
+  line-height: 1.5;
+  margin: 0;
+}
+
+// ── Bottom Sticky Action Bar ──────────────────────────────────
+.bottom-action-bar {
+  margin-top: 24px;
+
+  .action-buttons-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+
+    .btn-action-primary {
+      --border-radius: 10px;
+      font-weight: 700;
+      font-size: 0.95rem;
+      --min-height: 48px;
+    }
+
+    .btn-action-secondary {
+      --border-radius: 10px;
+      font-weight: 600;
+      font-size: 0.9rem;
+    }
+
+    .completed-msg-box {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 16px;
+      background: #f0fdf4;
+      border: 1px solid #bbf7d0;
+      border-radius: 10px;
+      color: #15803d;
+      font-size: 0.85rem;
+      font-weight: 500;
+      line-height: 1.45;
+
+      ion-icon {
+        font-size: 24px;
+        flex-shrink: 0;
+      }
+    }
+  }
+}
+
+// ── Loading & Not Found States ─────────────────────────────────
+.loading-state, .not-found-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 80px 20px;
+  text-align: center;
+  gap: 12px;
+
+  p {
+    font-size: 0.88rem;
+    color: #64748b;
+    margin: 0;
+  }
+}
+
+.not-found-state {
+  ion-icon {
+    font-size: 48px;
+    color: #94a3b8;
+  }
+
+  h3 {
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: #0f172a;
+    margin: 0;
+  }
+
+  ion-button {
+    --border-radius: 8px;
+    margin-top: 8px;
+  }
 }

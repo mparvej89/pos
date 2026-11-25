@@ -1,103 +1,210 @@
-<ion-header [translucent]="true">
-  <ion-toolbar>
+<ion-header class="ion-no-border modern-header">
+  <ion-toolbar class="header-toolbar">
     <ion-buttons slot="start">
-      <ion-back-button defaultHref="/purchases"></ion-back-button>
+      <ion-back-button defaultHref="/purchases" class="back-nav-btn"></ion-back-button>
     </ion-buttons>
-    <ion-title>Receive {{ purchase?.purchaseNumber }}</ion-title>
+    <div class="header-title-wrap">
+      <h1 class="header-main-title">Receive Delivery — {{ purchase?.purchaseNumber }}</h1>
+      <span class="header-sub-title">Verify physical quantities received and record ledger movements</span>
+    </div>
   </ion-toolbar>
 </ion-header>
 
-<ion-content [fullscreen]="true" class="receive-content">
+<ion-content [fullscreen]="true" class="modern-page-content">
   <div class="receive-container">
-    @if (isLoading()) {
-      <p class="state-msg">Loading…</p>
-    } @else if (purchase) {
-      <ion-card>
-        <ion-card-content class="summary">
-          <div>
-            <div class="supplier">{{ purchase.supplierName }}</div>
-            <div class="meta">{{ purchase.purchaseDate }}</div>
-          </div>
-          <div class="quick">
-            <ion-button size="small" fill="outline" (click)="receiveAll()">Fill All</ion-button>
-            <ion-button size="small" fill="clear" color="medium" (click)="clearAll()">Clear</ion-button>
-          </div>
-        </ion-card-content>
-      </ion-card>
 
-      @for (row of rows; track row.line.lineId) {
-        <ion-card class="row-card" [class.has-error]="submitted && rowError(row)">
-          <ion-card-content>
-            <div class="row-head">
-              <div>
-                <div class="name">{{ row.line.productName }}
-                  @if (row.line.hasBatchExpiry) { <ion-badge color="tertiary">Batch</ion-badge> }
+    @if (isLoading()) {
+      <div class="loading-state">
+        <ion-spinner name="crescent" color="primary"></ion-spinner>
+        <p>Loading goods receipt checklist…</p>
+      </div>
+    } @else if (purchase) {
+
+      <!-- ── Delivery Summary Banner ──────────────────────────── -->
+      <div class="summary-card">
+        <div class="summary-left">
+          <div class="supplier-badge-box">
+            <ion-icon name="business-outline"></ion-icon>
+          </div>
+          <div class="summary-text">
+            <span class="supplier-label">Purchase Order</span>
+            <h3 class="supplier-name">{{ purchase.supplierName }}</h3>
+            <span class="order-meta">
+              {{ purchase.purchaseDate }}
+              @if (purchase.supplierReference) { · Bill #{{ purchase.supplierReference }} }
+            </span>
+          </div>
+        </div>
+
+        <div class="summary-actions">
+          <button type="button" class="btn-quick fill" (click)="receiveAll()">
+            <ion-icon name="checkmark-done-outline"></ion-icon>
+            Fill All Remaining
+          </button>
+          <button type="button" class="btn-quick clear" (click)="clearAll()">
+            <ion-icon name="refresh-outline"></ion-icon>
+            Reset
+          </button>
+        </div>
+      </div>
+
+      <!-- ── Warehouse Item Checklist ──────────────────────────── -->
+      <div class="checklist-header">
+        <h3>Items to Receive ({{ rows.length }})</h3>
+        <span class="sub-text">Enter actual quantities received for each line</span>
+      </div>
+
+      <div class="receiving-rows-list">
+        @for (row of rows; track row.line.lineId; let i = $index) {
+          <div class="receive-item-card" [class.has-error]="submitted && rowError(row)">
+            <div class="item-card-header">
+              <div class="product-identity">
+                <span class="line-idx">{{ i + 1 }}</span>
+                <div class="prod-text">
+                  <span class="prod-name">{{ row.line.productName }}</span>
+                  <div class="prod-tags">
+                    <span class="sku-pill">{{ row.line.sku }}</span>
+                    @if (row.line.hasBatchExpiry) {
+                      <span class="batch-badge">Batch Tracked</span>
+                    }
+                  </div>
                 </div>
-                <div class="meta">
-                  Ordered {{ qty(row.line.baseQuantityScaled) }} · Received {{ qty(row.line.receivedBaseQuantityScaled) }} ·
-                  <strong>Remaining {{ qty(row.remainingScaled) }} {{ row.line.baseUnitShortCode }}</strong>
-                </div>
-                <div class="meta">Cost {{ currency() }} {{ costPerBase(row) }} / {{ row.line.baseUnitShortCode }}</div>
               </div>
-              <div class="value">{{ currency() }} {{ rowValue(row) }}</div>
+
+              <div class="remaining-highlight">
+                <span class="rem-label">Remaining</span>
+                <span class="rem-val">{{ qty(row.remainingScaled) }} {{ row.line.baseUnitShortCode }}</span>
+              </div>
             </div>
 
-            <ion-grid class="ion-no-padding">
-              <ion-row>
-                <ion-col size="12" [sizeMd]="row.line.hasBatchExpiry ? '4' : '12'">
-                  <ion-item lines="none" class="compact">
-                    <ion-input
-                      [label]="'Receive now (' + row.line.baseUnitShortCode + ')'"
-                      labelPlacement="stacked"
-                      type="number"
-                      inputmode="decimal"
-                      min="0"
-                      [(ngModel)]="row.qtyStr">
-                    </ion-input>
-                  </ion-item>
-                </ion-col>
-                @if (row.line.hasBatchExpiry) {
-                  <ion-col size="12" [sizeMd]="row.line.isExpiryTracked ? '4' : '8'">
-                    <ion-item lines="none" class="compact">
-                      <ion-input label="Batch No. *" labelPlacement="stacked" [(ngModel)]="row.batchNumber" [maxlength]="60" placeholder="e.g. B-2026-01"></ion-input>
-                    </ion-item>
-                  </ion-col>
-                  @if (row.line.isExpiryTracked) {
-                    <ion-col size="12" sizeMd="4">
-                      <ion-item lines="none" class="compact">
-                        <ion-input label="Expiry Date" labelPlacement="stacked" type="date" [(ngModel)]="row.expiryDate"></ion-input>
-                      </ion-item>
-                    </ion-col>
-                  }
+            <!-- Quantitative Status Bar -->
+            <div class="quantity-metric-bar">
+              <div class="metric-pill">
+                <span class="pill-title">Ordered</span>
+                <span class="pill-data">{{ qty(row.line.baseQuantityScaled) }} {{ row.line.baseUnitShortCode }}</span>
+              </div>
+              <div class="metric-pill">
+                <span class="pill-title">Already Received</span>
+                <span class="pill-data">{{ qty(row.line.receivedBaseQuantityScaled) }} {{ row.line.baseUnitShortCode }}</span>
+              </div>
+              <div class="metric-pill">
+                <span class="pill-title">Base Unit Cost</span>
+                <span class="pill-data">{{ currency() }} {{ costPerBase(row) }}</span>
+              </div>
+            </div>
+
+            <!-- Input Controls Grid -->
+            <div class="inputs-grid">
+              <!-- Receive Now Input with Quick Fill Button -->
+              <div class="input-col main-qty">
+                <label class="control-label">
+                  Quantity Receiving Now ({{ row.line.baseUnitShortCode }}) <span class="req">*</span>
+                </label>
+                <div class="qty-input-group">
+                  <input
+                    type="number"
+                    step="any"
+                    min="0"
+                    [(ngModel)]="row.qtyStr"
+                    placeholder="0"
+                    class="custom-input qty-input" />
+                  <button
+                    type="button"
+                    class="btn-fill-max"
+                    (click)="fillRowMax(row)"
+                    title="Fill remaining quantity">
+                    + Max ({{ qty(row.remainingScaled) }})
+                  </button>
+                </div>
+              </div>
+
+              <!-- Batch Number (if tracked) -->
+              @if (row.line.hasBatchExpiry) {
+                <div class="input-col">
+                  <label class="control-label">Batch Number <span class="req">*</span></label>
+                  <input
+                    type="text"
+                    [(ngModel)]="row.batchNumber"
+                    maxlength="60"
+                    placeholder="e.g. B-2026-001"
+                    class="custom-input font-mono" />
+                </div>
+
+                <!-- Expiry Date (if expiry tracked) -->
+                @if (row.line.isExpiryTracked) {
+                  <div class="input-col">
+                    <label class="control-label">Expiry Date</label>
+                    <input
+                      type="date"
+                      [(ngModel)]="row.expiryDate"
+                      class="custom-input" />
+                  </div>
                 }
-              </ion-row>
-            </ion-grid>
+              }
+            </div>
 
-            @if (submitted && rowError(row)) {
-              <ion-note color="danger" class="field-error">{{ rowError(row) }}</ion-note>
-            }
-          </ion-card-content>
-        </ion-card>
-      }
-
-      <ion-card>
-        <ion-card-content>
-          <ion-item lines="none">
-            <ion-textarea label="Receiving Notes" labelPlacement="stacked" [(ngModel)]="notes" [autoGrow]="true" [maxlength]="500" placeholder="Optional (e.g. delivery challan no.)"></ion-textarea>
-          </ion-item>
-          <div class="total-row">
-            <span>Stock value received</span>
-            <strong>{{ currency() }} {{ totalValue }}</strong>
+            <div class="row-footer">
+              <div class="line-valuation">
+                <span class="val-label">Added Stock Value:</span>
+                <strong class="val-amount">{{ currency() }} {{ rowValue(row) }}</strong>
+              </div>
+              @if (submitted && rowError(row)) {
+                <span class="error-text">{{ rowError(row) }}</span>
+              }
+            </div>
           </div>
-        </ion-card-content>
-      </ion-card>
-
-      <div class="actions">
-        <ion-button expand="block" color="success" size="large" (click)="submit()" [disabled]="isSaving()">
-          <ion-icon name="download-outline" slot="start"></ion-icon>
-          {{ isSaving() ? 'Updating stock…' : 'Receive into Stock' }}
-        </ion-button>
+        }
       </div>
+
+      <!-- ── Receiving Notes Card ─────────────────────────────── -->
+      <div class="notes-card">
+        <label class="control-label">Receiving Delivery Challan / Notes (Optional)</label>
+        <textarea
+          [(ngModel)]="notes"
+          rows="2"
+          maxlength="500"
+          placeholder="e.g. Received via Delivery Challan DC-8472, inspected and verified in warehouse."
+          class="custom-textarea"></textarea>
+      </div>
+
+      <!-- ── Stock Ledger Invariant Notice ────────────────────── -->
+      <div class="ledger-notice-box">
+        <ion-icon name="information-circle-outline"></ion-icon>
+        <div class="notice-text">
+          <strong>Physical Stock Ledger Confirmation:</strong>
+          <span>Receiving goods is the exclusive operation that increases inventory on-hand balance and recalculates Moving Average Cost (MAC). This entry cannot be modified after confirmation.</span>
+        </div>
+      </div>
+
+      <!-- ── Valuation Summary & Sticky Submit Bar ────────────── -->
+      <div class="bottom-receive-bar">
+        <div class="valuation-summary">
+          <div class="metric">
+            <span class="m-label">Total Receiving Units</span>
+            <span class="m-val">{{ totalReceivingUnits }} Units</span>
+          </div>
+          <div class="metric right">
+            <span class="m-label">Total Stock Added</span>
+            <span class="m-val primary">{{ currency() }} {{ totalValue }}</span>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          class="btn-submit-receive"
+          (click)="submit()"
+          [disabled]="isSaving()">
+          @if (isSaving()) {
+            <ion-spinner name="crescent"></ion-spinner>
+            <span>Recording stock movement…</span>
+          } @else {
+            <ion-icon name="download-outline"></ion-icon>
+            <span>Receive into Stock ({{ currency() }} {{ totalValue }})</span>
+          }
+        </button>
+      </div>
+
     }
+
   </div>
 </ion-content>

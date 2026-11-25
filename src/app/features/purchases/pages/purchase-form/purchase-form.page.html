@@ -53,6 +53,24 @@
                 }
               </select>
             </div>
+            @if (selectedSupplier()) {
+              <div class="supplier-preview-card">
+                <div class="preview-item">
+                  <ion-icon name="business-outline"></ion-icon>
+                  <span>{{ selectedSupplier()!.companyName || selectedSupplier()!.name }}</span>
+                </div>
+                @if (selectedSupplier()!.phone) {
+                  <div class="preview-item">
+                    <ion-icon name="call-outline"></ion-icon>
+                    <span class="font-mono">{{ selectedSupplier()!.phone }}</span>
+                  </div>
+                }
+                <div class="preview-item payable">
+                  <span class="pay-label">Current Payable:</span>
+                  <strong>{{ currency() }} {{ format(selectedSupplier()!.payableBalanceMinor) }}</strong>
+                </div>
+              </div>
+            }
             @if (submitted && supplierError) {
               <span class="error-msg">{{ supplierError }}</span>
             }
@@ -203,7 +221,12 @@
                 </div>
 
                 <div class="line-footer">
-                  <span class="base-qty-hint">{{ baseQtyHint(line) }}</span>
+                  <div class="hints-wrap">
+                    <span class="base-qty-hint">{{ baseQtyHint(line) }}</span>
+                    @if (conversionPill(line)) {
+                      <span class="conversion-pill">{{ conversionPill(line) }}</span>
+                    }
+                  </div>
                   @if (submitted && lineError(line)) {
                     <span class="line-error-msg">{{ lineError(line) }}</span>
                   }

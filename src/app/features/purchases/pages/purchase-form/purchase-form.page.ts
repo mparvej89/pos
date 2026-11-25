@@ -32,7 +32,19 @@ import {
   ToastController
 } from '@ionic/angular/standalone';
 import { addIcons } from 'ionicons';
-import { addOutline, trashOutline, saveOutline, checkmarkDoneOutline, closeOutline, cubeOutline } from 'ionicons/icons';
+import {
+  addOutline,
+  trashOutline,
+  saveOutline,
+  checkmarkDoneOutline,
+  closeOutline,
+  cubeOutline,
+  businessOutline,
+  callOutline,
+  cardOutline,
+  informationCircleOutline,
+  pricetagOutline
+} from 'ionicons/icons';
 import { ProductService } from '../../../../core/services/product.service';
 import { SupplierService } from '../../../../core/services/supplier.service';
 import { PurchaseService } from '../../../../core/services/purchase.service';
@@ -93,7 +105,13 @@ export class PurchaseFormPage implements OnInit {
 
   purchaseId: string | null = null;
   purchaseNumber = '';
-  supplierId = '';
+  supplierIdSignal = signal('');
+  get supplierId(): string {
+    return this.supplierIdSignal();
+  }
+  set supplierId(val: string) {
+    this.supplierIdSignal.set(val);
+  }
   purchaseDate = PurchaseFormPage.todayLocal();
   supplierReference = '';
   notes = '';
@@ -105,6 +123,7 @@ export class PurchaseFormPage implements OnInit {
   pickerSearch = signal('');
 
   readonly suppliers = computed(() => this.supplierService.suppliers().filter((s) => s.isActive));
+  readonly selectedSupplier = computed(() => this.suppliers().find((s) => s.id === this.supplierIdSignal()));
   readonly currency = computed(() => this.businessService.currentBusiness()?.currencySymbol ?? '৳');
   readonly pickerProducts = computed(() => {
     const term = this.pickerSearch().toLowerCase();
@@ -115,7 +134,26 @@ export class PurchaseFormPage implements OnInit {
   });
 
   constructor() {
-    addIcons({ addOutline, trashOutline, saveOutline, checkmarkDoneOutline, closeOutline, cubeOutline });
+    addIcons({
+      addOutline,
+      trashOutline,
+      saveOutline,
+      checkmarkDoneOutline,
+      closeOutline,
+      cubeOutline,
+      businessOutline,
+      callOutline,
+      cardOutline,
+      informationCircleOutline,
+      pricetagOutline
+    });
+  }
+
+  conversionPill(line: LineDraft): string | null {
+    const opt = line.unitOptions.find((u) => u.unitId === line.unitId);
+    if (!opt || opt.isBaseUnit) return null;
+    const ratio = opt.den > 0 ? (opt.num / opt.den) : 1;
+    return `1 ${opt.shortCode} = ${ratio} ${line.product.baseUnitName}`;
   }
 
   static todayLocal(): string {
