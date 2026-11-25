@@ -192,6 +192,84 @@ export class BusinessService {
     }
   }
 
+  async updateBusiness(
+    businessId: string,
+    params: {
+      name: string;
+      businessType: Business['businessType'];
+      phone: string;
+      phoneCountryCode?: string;
+      phoneNational?: string;
+      email?: string;
+      currencyCode: string;
+      taxRatePercent: number;
+      taxRegistrationNumber?: string;
+      invoicePrefix: string;
+      street?: string;
+      city?: string;
+      country?: string;
+      branchName?: string;
+      warehouseName?: string;
+    }
+  ): Promise<Business> {
+    const user = this.authService.user();
+    if (!user) {
+      throw new Error('Authentication required to update business');
+    }
+
+    this.loadingSignal.set(true);
+    try {
+      const existing = this.currentBusinessSignal();
+      const matchedCurrency =
+        SUPPORTED_CURRENCIES.find((c) => c.code === params.currencyCode) || SUPPORTED_CURRENCIES[0];
+      const taxRatePercentScaled = Math.round((params.taxRatePercent || 0) * 10000);
+      const now = new Date().toISOString();
+
+      const updatedBusiness: Business = {
+        ...(existing || ({} as Business)),
+        id: businessId,
+        ownerUid: existing?.ownerUid || user.uid,
+        name: params.name.trim(),
+        businessType: params.businessType,
+        phone: params.phone.trim(),
+        phoneCountryCode: params.phoneCountryCode?.trim(),
+        phoneNational: params.phoneNational?.trim(),
+        email: params.email?.trim() || user.email || '',
+        address: {
+          street: params.street?.trim() || '',
+          city: params.city?.trim() || '',
+          country: params.country?.trim() || ''
+        },
+        currencyCode: matchedCurrency.code,
+        currencySymbol: matchedCurrency.symbol,
+        currencyDecimals: 2,
+        taxRatePercentScaled,
+        taxRegistrationNumber: params.taxRegistrationNumber?.trim() || '',
+        invoicePrefix: (params.invoicePrefix || 'INV').trim().toUpperCase(),
+        invoiceNextNumber: existing?.invoiceNextNumber || 1,
+        defaultBranchId: existing?.defaultBranchId || 'branch_main',
+        defaultBranchName: params.branchName?.trim() || existing?.defaultBranchName || 'Main Branch',
+        defaultWarehouseId: existing?.defaultWarehouseId || 'warehouse_main',
+        defaultWarehouseName: params.warehouseName?.trim() || existing?.defaultWarehouseName || 'Main Warehouse',
+        status: existing?.status || 'ACTIVE',
+        createdAt: existing?.createdAt || now,
+        updatedAt: now
+      };
+
+      await setDoc(doc(this.db, 'businesses', businessId), updatedBusiness, { merge: true });
+
+      localStorage.setItem(`${ACTIVE_BUSINESS_KEY}_${user.uid}`, businessId);
+      this.currentBusinessSignal.set(updatedBusiness);
+      this.loadingSignal.set(false);
+
+      return updatedBusiness;
+    } catch (err) {
+      this.loadingSignal.set(false);
+      console.error('Error updating business:', err);
+      throw err;
+    }
+  }
+
   clearBusiness(): void {
     const user = this.authService.user();
     if (user) {

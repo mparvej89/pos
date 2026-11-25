@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
@@ -84,11 +84,13 @@ import {
     IonSpinner
   ]
 })
-export class BusinessSetupPage {
+export class BusinessSetupPage implements OnInit {
   private businessService = inject(BusinessService);
   private router = inject(Router);
   private toastCtrl = inject(ToastController);
 
+  existingBusinessId: string | null = null;
+  isEdit = false;
   currentStep: 'general' | 'financial' | 'defaults' = 'general';
   readonly currencies = SUPPORTED_CURRENCIES;
   readonly dialCodes = SUPPORTED_DIAL_CODES;
@@ -146,6 +148,48 @@ export class BusinessSetupPage {
       locationOutline,
       receiptOutline
     });
+  }
+
+  async ngOnInit(): Promise<void> {
+    const business = await this.businessService.getOrLoadCurrentBusiness();
+    if (business) {
+      this.existingBusinessId = business.id;
+      this.isEdit = true;
+      this.populateFromBusiness(business);
+    }
+  }
+
+  private populateFromBusiness(b: any): void {
+    this.businessName = b.name || '';
+    this.businessType = b.businessType || 'RETAIL';
+    this.email = b.email || '';
+    if (b.phoneNational) {
+      this.phoneNational = b.phoneNational;
+    } else if (b.phone) {
+      // Fallback: extract digits from full phone
+      const matched = this.dialCodes.find(d => b.phone.startsWith(d.dialCode));
+      if (matched) {
+        this.selectedCountryCode = matched.code;
+        this.phoneNational = b.phone.replace(matched.dialCode, '');
+      } else {
+        this.phoneNational = b.phone;
+      }
+    }
+    if (b.phoneCountryCode) {
+      const match = this.dialCodes.find(d => d.dialCode === b.phoneCountryCode);
+      if (match) this.selectedCountryCode = match.code;
+    }
+    if (b.address) {
+      this.street = b.address.street || '';
+      this.city = b.address.city || 'Dhaka';
+      this.country = b.address.country || 'Bangladesh';
+    }
+    this.currencyCode = b.currencyCode || 'BDT';
+    this.taxRatePercent = b.taxRatePercentScaled !== undefined ? b.taxRatePercentScaled / 10000 : 0;
+    this.taxRegistrationNumber = b.taxRegistrationNumber || '';
+    this.invoicePrefix = b.invoicePrefix || 'INV';
+    this.branchName = b.defaultBranchName || 'Main Branch';
+    this.warehouseName = b.defaultWarehouseName || 'Main Warehouse';
   }
 
   get selectedCountry(): CountryDialCode {
@@ -408,25 +452,45 @@ export class BusinessSetupPage {
     try {
       const fullPhone = `${this.selectedCountry.dialCode}${this.phoneNational.trim()}`;
 
-      const created = await this.businessService.createBusiness({
-        name: this.businessName,
-        businessType: this.businessType,
-        phone: fullPhone,
-        phoneCountryCode: this.selectedCountry.dialCode,
-        phoneNational: this.phoneNational.trim(),
-        email: this.email,
-        currencyCode: this.currencyCode,
-        taxRatePercent: Number(this.taxRatePercent) || 0,
-        taxRegistrationNumber: this.taxRegistrationNumber,
-        invoicePrefix: this.invoicePrefix.toUpperCase(),
-        street: this.street,
-        city: this.city,
-        country: this.country,
-        branchName: this.branchName,
-        warehouseName: this.warehouseName
-      });
-
-      await this.showToast(`Congratulations! "${created.name}" is ready!`, 'success');
+      if (this.isEdit && this.existingBusinessId) {
+        const updated = await this.businessService.updateBusiness(this.existingBusinessId, {
+          name: this.businessName,
+          businessType: this.businessType,
+          phone: fullPhone,
+          phoneCountryCode: this.selectedCountry.dialCode,
+          phoneNational: this.phoneNational.trim(),
+          email: this.email,
+          currencyCode: this.currencyCode,
+          taxRatePercent: Number(this.taxRatePercent) || 0,
+          taxRegistrationNumber: this.taxRegistrationNumber,
+          invoicePrefix: this.invoicePrefix.toUpperCase(),
+          street: this.street,
+          city: this.city,
+          country: this.country,
+          branchName: this.branchName,
+          warehouseName: this.warehouseName
+        });
+        await this.showToast(`Store profile "${updated.name}" updated successfully!`, 'success');
+      } else {
+        const created = await this.businessService.createBusiness({
+          name: this.businessName,
+          businessType: this.businessType,
+          phone: fullPhone,
+          phoneCountryCode: this.selectedCountry.dialCode,
+          phoneNational: this.phoneNational.trim(),
+          email: this.email,
+          currencyCode: this.currencyCode,
+          taxRatePercent: Number(this.taxRatePercent) || 0,
+          taxRegistrationNumber: this.taxRegistrationNumber,
+          invoicePrefix: this.invoicePrefix.toUpperCase(),
+          street: this.street,
+          city: this.city,
+          country: this.country,
+          branchName: this.branchName,
+          warehouseName: this.warehouseName
+        });
+        await this.showToast(`Congratulations! "${created.name}" is ready!`, 'success');
+      }
       this.router.navigate(['/dashboard']);
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Failed to save business settings';
