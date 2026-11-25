@@ -98,14 +98,14 @@ export class CategoryListPage implements OnInit {
   }
 
   async ngOnInit(): Promise<void> {
-    const business = this.businessService.currentBusiness();
+    const business = await this.businessService.getOrLoadCurrentBusiness();
     if (business) {
       await this.productService.loadCategories(business.id);
     }
   }
 
   async handleRefresh(event: CustomEvent): Promise<void> {
-    const business = this.businessService.currentBusiness();
+    const business = await this.businessService.getOrLoadCurrentBusiness();
     if (business) await this.productService.loadCategories(business.id);
     (event.target as HTMLIonRefresherElement).complete();
   }
@@ -113,7 +113,7 @@ export class CategoryListPage implements OnInit {
   async addCategory(): Promise<void> {
     const name = this.newCategoryName.trim();
     if (!name) return;
-    const business = this.businessService.currentBusiness();
+    const business = await this.businessService.getOrLoadCurrentBusiness();
     if (!business) return;
     this.isSaving.set(true);
     try {

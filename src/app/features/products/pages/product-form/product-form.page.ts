@@ -1,6 +1,6 @@
 import { Component, inject, OnInit, signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { Router } from '@angular/router';
+import { Router, ActivatedRoute } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import {
   IonHeader,
@@ -25,6 +25,7 @@ import {
   IonGrid,
   IonRow,
   IonCol,
+  IonSpinner,
   ToastController
 } from '@ionic/angular/standalone';
 import { addIcons } from 'ionicons';
@@ -43,6 +44,7 @@ import {
 } from 'ionicons/icons';
 import { ProductService } from '../../../../core/services/product.service';
 import { BusinessService } from '../../../../core/services/business.service';
+import { AuthService } from '../../../../core/services/auth.service';
 import { MathEngine } from '../../../../core/utils/math-engine';
 import { UnitConversion } from '../../../../core/models/product.model';
 
@@ -95,14 +97,25 @@ interface FormErrors {
     IonNote,
     IonGrid,
     IonRow,
-    IonCol
+    IonCol,
+    IonSpinner
   ]
 })
 export class ProductFormPage implements OnInit {
   private productService = inject(ProductService);
   private businessService = inject(BusinessService);
+  private authService = inject(AuthService);
   private router = inject(Router);
+  private route = inject(ActivatedRoute);
   private toastCtrl = inject(ToastController);
+
+  productId: string | null = null;
+  isEdit = false;
+  currentStockScaled = 0;
+  movingAverageCostMicros = 0;
+
+  isLoading = signal(true);
+  isSaving = signal(false);
 
   // ── Form fields ───────────────────────────────────────────────
   name = '';
@@ -132,7 +145,6 @@ export class ProductFormPage implements OnInit {
   showSecondaryUnits = false;
 
   touched: Record<string, boolean> = {};
-  isSaving = signal(false);
 
   // ── Derived ───────────────────────────────────────────────────
   readonly categories = computed(() =>
@@ -149,43 +161,70 @@ export class ProductFormPage implements OnInit {
     this.units().filter(u => u.id !== this.baseUnitId && !u.isBaseUnit)
   );
 
-  readonly errors = computed<FormErrors>(() => {
+  getErrors(): FormErrors {
     const e: FormErrors = {};
-    if (!this.name.trim()) e.name = 'Product name is required.';
-    if (!this.sku.trim()) e.sku = 'SKU is required.';
+    const nameStr = String(this.name ?? '').trim();
+    if (!nameStr) e.name = 'Product name is required.';
+
+    const skuStr = String(this.sku ?? '').trim();
+    if (!skuStr) e.sku = 'SKU is required.';
+
     if (!this.categoryId) e.categoryId = 'Category is required.';
     if (!this.baseUnitId) e.baseUnitId = 'Base unit is required.';
 
-    const pp = parseFloat(this.purchasePriceStr);
-    if (!this.purchasePriceStr || isNaN(pp) || pp < 0) e.purchasePrice = 'Enter a valid purchase price.';
+    const ppStr = String(this.purchasePriceStr ?? '').trim();
+    const pp = parseFloat(ppStr);
+    if (!ppStr || isNaN(pp) || pp < 0) e.purchasePrice = 'Enter a valid purchase price.';
 
-    const rp = parseFloat(this.retailPriceStr);
-    if (!this.retailPriceStr || isNaN(rp) || rp < 0) e.retailPrice = 'Enter a valid retail price.';
+    const rpStr = String(this.retailPriceStr ?? '').trim();
+    const rp = parseFloat(rpStr);
+    if (!rpStr || isNaN(rp) || rp < 0) e.retailPrice = 'Enter a valid retail price.';
 
-    if (this.wholesalePriceStr) {
-      const wp = parseFloat(this.wholesalePriceStr);
+    const wpStr = String(this.wholesalePriceStr ?? '').trim();
+    if (wpStr) {
+      const wp = parseFloat(wpStr);
       if (isNaN(wp) || wp < 0) e.wholesalePrice = 'Enter a valid wholesale price.';
     }
 
-    const ms = parseFloat(this.minStockStr);
+    const msStr = String(this.minStockStr ?? '0').trim();
+    const ms = parseFloat(msStr || '0');
     if (isNaN(ms) || ms < 0) e.minStock = 'Min stock must be 0 or more.';
 
-    const oq = parseFloat(this.openingQtyStr);
-    if (this.openingQtyStr && (isNaN(oq) || oq < 0)) e.openingQty = 'Opening quantity must be 0 or more.';
+    const oqStr = String(this.openingQtyStr ?? '').trim();
+    const oq = parseFloat(oqStr || '0');
+    if (oqStr && (isNaN(oq) || oq < 0)) e.openingQty = 'Opening quantity must be 0 or more.';
 
-    if (this.openingQtyStr && parseFloat(this.openingQtyStr) > 0) {
-      const oc = parseFloat(this.openingCostStr);
-      if (!this.openingCostStr || isNaN(oc) || oc <= 0) e.openingCost = 'Opening unit cost required when quantity > 0.';
+    if (oq > 0) {
+      const effectiveCost = String(this.openingCostStr || this.purchasePriceStr || '').trim();
+      const oc = parseFloat(effectiveCost);
+      if (!effectiveCost || isNaN(oc) || oc <= 0) {
+        e.openingCost = 'Opening unit cost required when quantity > 0.';
+      }
     }
 
-    if (this.hasBatchExpiry && this.openingQtyStr && parseFloat(this.openingQtyStr) > 0 && !this.openingBatchNumber.trim()) {
+    const batchStr = String(this.openingBatchNumber ?? '').trim();
+    if (this.hasBatchExpiry && oq > 0 && !batchStr) {
       e.batchNumber = 'Batch number required for batch-tracked products.';
     }
 
     return e;
-  });
+  }
 
-  readonly isFormValid = computed(() => Object.keys(this.errors()).length === 0);
+  get isFormValid(): boolean {
+    return Object.keys(this.getErrors()).length === 0;
+  }
+
+  get baseUnitName(): string {
+    return this.units().find(u => u.id === this.baseUnitId)?.name ?? '';
+  }
+
+  get currentStockDisplay(): string {
+    return MathEngine.scaledToQuantityString(this.currentStockScaled);
+  }
+
+  get currentMacDisplay(): string {
+    return MathEngine.minorToDecimalString(MathEngine.computeLineTotalMinor(10000, this.movingAverageCostMicros));
+  }
 
   get openingCostPlaceholder(): string {
     return this.purchasePriceStr ? `Default: ${this.purchasePriceStr}` : '0.00';
@@ -208,13 +247,97 @@ export class ProductFormPage implements OnInit {
   }
 
   async ngOnInit(): Promise<void> {
-    const business = this.businessService.currentBusiness();
-    if (!business) return;
-    await Promise.all([
-      this.productService.loadCategories(business.id),
-      this.productService.loadBrands(business.id),
-      this.productService.loadUnits(business.id)
-    ]);
+    this.isLoading.set(true);
+    try {
+      const business = await this.businessService.getOrLoadCurrentBusiness();
+      if (!business) {
+        const toast = await this.toastCtrl.create({
+          message: 'No active business found. Please set up your business first.',
+          duration: 3500,
+          color: 'warning'
+        });
+        await toast.present();
+        this.router.navigate(['/business-setup']);
+        return;
+      }
+
+      const [cats, , units] = await Promise.all([
+        this.productService.loadCategories(business.id),
+        this.productService.loadBrands(business.id),
+        this.productService.loadUnits(business.id)
+      ]);
+
+      const editId = this.route.snapshot.paramMap.get('id');
+      if (editId) {
+        this.productId = editId;
+        this.isEdit = true;
+        const product = await this.productService.getProduct(editId, business.id);
+        if (product) {
+          this.name = product.name;
+          this.nameBn = product.nameBn || '';
+          this.sku = product.sku;
+          this.barcode = product.barcode || '';
+          this.categoryId = product.categoryId;
+          this.brandId = product.brandId || '';
+          this.baseUnitId = product.baseUnitId;
+          this.purchasePriceStr = MathEngine.minorToDecimalString(product.purchasePriceMinor);
+          this.retailPriceStr = MathEngine.minorToDecimalString(product.retailPriceMinor);
+          this.wholesalePriceStr = product.wholesalePriceMinor !== undefined ? MathEngine.minorToDecimalString(product.wholesalePriceMinor) : '';
+          this.minStockStr = MathEngine.scaledToQuantityString(product.minStockAlertScaled);
+          this.locationRack = product.locationRack || '';
+          this.hasBatchExpiry = product.hasBatchExpiry;
+          this.isExpiryTracked = product.isExpiryTracked ?? false;
+          this.expiryAlertDaysStr = product.expiryAlertDays !== undefined ? String(product.expiryAlertDays) : '30';
+          this.currentStockScaled = product.currentStockScaled;
+          this.movingAverageCostMicros = product.movingAverageCostMicros;
+          if (product.secondaryUnits && product.secondaryUnits.length > 0) {
+            this.secondaryUnits = product.secondaryUnits.map((u) => ({
+              unitId: u.unitId,
+              numerator: u.rationalNumerator,
+              denominator: u.rationalDenominator
+            }));
+            this.showSecondaryUnits = true;
+          }
+        }
+      } else {
+        // Pre-select first category if none selected
+        if (!this.categoryId && cats.length > 0) {
+          const activeCat = cats.find(c => !c.isDeleted && c.isActive);
+          if (activeCat) this.categoryId = activeCat.id;
+        }
+
+        // Pre-select first base unit (e.g. PCS) if none selected
+        if (!this.baseUnitId && units.length > 0) {
+          const activeBase = units.find(u => !u.isDeleted && u.isBaseUnit);
+          if (activeBase) this.baseUnitId = activeBase.id;
+        }
+      }
+    } catch (err) {
+      console.error('Failed to load initial product form data:', err);
+      const toast = await this.toastCtrl.create({
+        message: 'Failed to load categories and units. Please pull to refresh.',
+        duration: 3000,
+        color: 'danger'
+      });
+      await toast.present();
+    } finally {
+      this.isLoading.set(false);
+    }
+  }
+
+  // ── Unified Field Input Handler ──────────────────────────────
+  onFieldInput(field: string, event: any): void {
+    const val = event?.detail?.value ?? event?.target?.value ?? '';
+    const strVal = typeof val === 'string' ? val : String(val ?? '');
+    (this as any)[field] = strVal;
+
+    if (field === 'name') {
+      if (!this.sku.trim() && this.name.trim()) {
+        this.generateSku();
+      }
+    } else if (field === 'purchasePriceStr') {
+      this.onPurchasePriceChange();
+    }
   }
 
   // ── SKU generation ─────────────────────────────────────────────
@@ -236,11 +359,11 @@ export class ProductFormPage implements OnInit {
   }
 
   showError(field: keyof FormErrors): boolean {
-    return !!this.touched[field] && !!this.errors()[field];
+    return !!this.touched[field] && !!this.getErrors()[field];
   }
 
   getError(field: keyof FormErrors): string {
-    return this.errors()[field] ?? '';
+    return this.getErrors()[field] ?? '';
   }
 
   // ── Secondary units ───────────────────────────────────────────
@@ -267,36 +390,61 @@ export class ProductFormPage implements OnInit {
   // ── Fill opening cost from purchase price ──────────────────────
   onPurchasePriceChange(): void {
     if (!this.openingCostStr && this.purchasePriceStr) {
-      this.openingCostStr = this.purchasePriceStr;
+      this.openingCostStr = String(this.purchasePriceStr);
     }
   }
 
   // ── Submit ────────────────────────────────────────────────────
   async submit(): Promise<void> {
-    this.touchAll();
-    if (!this.isFormValid()) return;
+    // If SKU is not set, auto-generate it so the user is never blocked
+    if (!this.sku || !String(this.sku).trim()) {
+      this.generateSku();
+    }
 
-    const business = this.businessService.currentBusiness();
-    if (!business) return;
+    this.touchAll();
+    const currentErrors = this.getErrors();
+    if (Object.keys(currentErrors).length > 0) {
+      const firstError = Object.values(currentErrors)[0] || 'Please complete all required fields.';
+      const toast = await this.toastCtrl.create({
+        message: firstError,
+        duration: 3000,
+        color: 'warning'
+      });
+      await toast.present();
+      return;
+    }
+
+    const business = await this.businessService.getOrLoadCurrentBusiness();
+    if (!business) {
+      const toast = await this.toastCtrl.create({
+        message: 'No active business found. Please set up a business first.',
+        duration: 3500,
+        color: 'danger'
+      });
+      await toast.present();
+      this.router.navigate(['/business-setup']);
+      return;
+    }
 
     this.isSaving.set(true);
     try {
-      const purchasePriceMinor = MathEngine.decimalToMinor(parseFloat(this.purchasePriceStr));
-      const retailPriceMinor = MathEngine.decimalToMinor(parseFloat(this.retailPriceStr));
+      const purchasePriceMinor = MathEngine.decimalToMinor(parseFloat(String(this.purchasePriceStr)));
+      const retailPriceMinor = MathEngine.decimalToMinor(parseFloat(String(this.retailPriceStr)));
       const wholesalePriceMinor = this.wholesalePriceStr
-        ? MathEngine.decimalToMinor(parseFloat(this.wholesalePriceStr))
+        ? MathEngine.decimalToMinor(parseFloat(String(this.wholesalePriceStr)))
         : undefined;
-      const minStockAlertScaled = MathEngine.decimalToQuantityScaled(parseFloat(this.minStockStr || '0'));
+      const minStockAlertScaled = MathEngine.decimalToQuantityScaled(parseFloat(String(this.minStockStr || '0')));
 
-      const openingQty = parseFloat(this.openingQtyStr || '0');
-      const openingCost = parseFloat(this.openingCostStr || this.purchasePriceStr || '0');
+      const openingQty = parseFloat(String(this.openingQtyStr || '0'));
+      const openingCost = parseFloat(String(this.openingCostStr || this.purchasePriceStr || '0'));
       const openingQtyScaled = MathEngine.decimalToQuantityScaled(openingQty);
       const openingCostMicros = MathEngine.minorToCostMicros(MathEngine.decimalToMinor(openingCost));
 
       const secondaryUnitsConverted: UnitConversion[] = this.secondaryUnits
         .filter(r => r.unitId && r.numerator > 0 && r.denominator > 0)
         .map(r => {
-          const unit = this.units().find(u => u.id === r.unitId)!;
+          const unit = this.units().find(u => u.id === r.unitId);
+          if (!unit) return null;
           return {
             unitId: r.unitId,
             unitName: unit.name,
@@ -306,11 +454,43 @@ export class ProductFormPage implements OnInit {
             rationalDenominator: r.denominator,
             conversionFactorScaled: MathEngine.decimalToQuantityScaled(r.numerator / r.denominator)
           };
-        });
+        })
+        .filter((u): u is UnitConversion => u !== null);
 
       const categoryName = this.categories().find(c => c.id === this.categoryId)?.name ?? '';
       const brandName = this.brandId ? (this.brands().find(b => b.id === this.brandId)?.name ?? '') : undefined;
       const baseUnitName = this.units().find(u => u.id === this.baseUnitId)?.name ?? '';
+
+      if (this.isEdit && this.productId) {
+        await this.productService.updateProduct(this.productId, business.id, {
+          name: this.name.trim(),
+          nameBn: this.nameBn.trim() || undefined,
+          sku: this.sku.trim(),
+          barcode: this.barcode.trim() || undefined,
+          categoryId: this.categoryId,
+          categoryName,
+          brandId: this.brandId || undefined,
+          brandName,
+          purchasePriceMinor,
+          retailPriceMinor,
+          wholesalePriceMinor,
+          minStockAlertScaled,
+          locationRack: this.locationRack.trim() || undefined,
+          hasBatchExpiry: this.hasBatchExpiry,
+          isExpiryTracked: this.hasBatchExpiry ? this.isExpiryTracked : false,
+          expiryAlertDays: (this.hasBatchExpiry && this.isExpiryTracked) ? parseInt(this.expiryAlertDaysStr || '30') : undefined,
+          secondaryUnits: secondaryUnitsConverted.length > 0 ? secondaryUnitsConverted : undefined
+        });
+
+        const toast = await this.toastCtrl.create({
+          message: `Product "${this.name}" updated successfully!`,
+          duration: 2500,
+          color: 'success'
+        });
+        await toast.present();
+        this.router.navigate(['/products']);
+        return;
+      }
 
       await this.productService.createProductWithOpeningStock(business.id, {
         name: this.name.trim(),
@@ -348,6 +528,7 @@ export class ProductFormPage implements OnInit {
       await toast.present();
       this.router.navigate(['/products']);
     } catch (err: unknown) {
+      console.error('Failed to create product:', err);
       const msg = err instanceof Error ? err.message : 'Failed to create product.';
       const toast = await this.toastCtrl.create({ message: msg, duration: 3500, color: 'danger' });
       await toast.present();

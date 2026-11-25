@@ -98,4 +98,58 @@
   margin: 16px 12px 8px;
 }
 
+.loading-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 80px 20px;
+  color: var(--ion-color-medium);
+
+  ion-spinner {
+    width: 38px;
+    height: 38px;
+    margin-bottom: 12px;
+  }
+
+  p {
+    margin: 0;
+    font-size: 14px;
+  }
+}
+
+
 .bottom-spacer { height: 40px; }
+
+.stock-status-card {
+  margin: 12px;
+  background: var(--ion-color-light-tint, #f4f5f8);
+  border-left: 4px solid var(--ion-color-primary);
+
+  .status-grid {
+    display: flex;
+    justify-content: space-around;
+    padding: 8px 0;
+  }
+
+  .status-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .status-label {
+    font-size: 11px;
+    text-transform: uppercase;
+    color: var(--ion-color-medium);
+    font-weight: 600;
+  }
+
+  .status-val {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--ion-color-dark);
+    margin-top: 2px;
+  }
+}
+

@@ -114,14 +114,14 @@ export class UnitListPage implements OnInit {
   }
 
   async ngOnInit(): Promise<void> {
-    const business = this.businessService.currentBusiness();
+    const business = await this.businessService.getOrLoadCurrentBusiness();
     if (business) {
       await this.productService.loadUnits(business.id);
     }
   }
 
   async handleRefresh(event: CustomEvent): Promise<void> {
-    const business = this.businessService.currentBusiness();
+    const business = await this.businessService.getOrLoadCurrentBusiness();
     if (business) await this.productService.loadUnits(business.id);
     (event.target as HTMLIonRefresherElement).complete();
   }
@@ -153,7 +153,7 @@ export class UnitListPage implements OnInit {
       return;
     }
 
-    const business = this.businessService.currentBusiness();
+    const business = await this.businessService.getOrLoadCurrentBusiness();
     if (!business) return;
     this.isSaving.set(true);
     try {

@@ -7,6 +7,7 @@ import {
   query,
   where,
   getDocs,
+  getDoc,
   writeBatch,
   updateDoc
 } from 'firebase/firestore';
@@ -379,6 +380,81 @@ export class ProductService {
     );
   }
 
+  async getProduct(id: string, businessId: string): Promise<Product | null> {
+    const fromSignal = this.productsSignal().find((p) => p.id === id);
+    if (fromSignal) return fromSignal;
+
+    try {
+      const snap = await getDoc(doc(this.db, `businesses/${businessId}/products`, id));
+      if (snap.exists()) {
+        return { id: snap.id, ...snap.data() } as Product;
+      }
+      return null;
+    } catch (err) {
+      console.error('Failed to get product:', err);
+      return null;
+    }
+  }
+
+  async updateProduct(
+    id: string,
+    businessId: string,
+    params: {
+      name: string;
+      nameBn?: string;
+      sku: string;
+      barcode?: string;
+      categoryId: string;
+      categoryName?: string;
+      brandId?: string;
+      brandName?: string;
+      purchasePriceMinor: number;
+      retailPriceMinor: number;
+      wholesalePriceMinor?: number;
+      minStockAlertScaled: number;
+      locationRack?: string;
+      hasBatchExpiry: boolean;
+      isExpiryTracked?: boolean;
+      expiryAlertDays?: number;
+      secondaryUnits?: UnitConversion[];
+    }
+  ): Promise<void> {
+    const now = new Date().toISOString();
+    const updates: Partial<Product> & { updatedAt: string } = {
+      name: params.name.trim(),
+      nameBn: params.nameBn?.trim() || undefined,
+      sku: params.sku.trim().toUpperCase(),
+      barcode: params.barcode?.trim() || undefined,
+      categoryId: params.categoryId,
+      categoryName: params.categoryName || '',
+      brandId: params.brandId || undefined,
+      brandName: params.brandName || undefined,
+      purchasePriceMinor: params.purchasePriceMinor,
+      retailPriceMinor: params.retailPriceMinor,
+      wholesalePriceMinor: params.wholesalePriceMinor,
+      minStockAlertScaled: params.minStockAlertScaled,
+      locationRack: params.locationRack?.trim() || undefined,
+      hasBatchExpiry: params.hasBatchExpiry,
+      isExpiryTracked: params.isExpiryTracked ?? false,
+      expiryAlertDays: params.expiryAlertDays,
+      secondaryUnits: params.secondaryUnits || [],
+      updatedAt: now
+    };
+
+    const cleanUpdates: any = {};
+    for (const [k, v] of Object.entries(updates)) {
+      if (v !== undefined) {
+        cleanUpdates[k] = v;
+      }
+    }
+
+    await updateDoc(doc(this.db, `businesses/${businessId}/products`, id), cleanUpdates);
+
+    this.productsSignal.update((prods) =>
+      prods.map((p) => (p.id === id ? { ...p, ...cleanUpdates } : p))
+    );
+  }
+
   async createProductWithOpeningStock(
     businessId: string,
     params: {
@@ -409,7 +485,7 @@ export class ProductService {
       warehouseId?: string;
     }
   ): Promise<Product> {
-    const business = this.businessService.currentBusiness();
+    const business = this.businessService.currentBusiness() || await this.businessService.getOrLoadCurrentBusiness();
     const branchId = params.branchId || business?.defaultBranchId || 'branch_main';
     const warehouseId = params.warehouseId || business?.defaultWarehouseId || 'warehouse_main';
     const now = new Date().toISOString();
@@ -459,9 +535,20 @@ export class ProductService {
       updatedAt: now
     };
 
+    // Helper to sanitize undefined values for safe Firestore batch operations
+    const cleanDoc = <T extends Record<string, any>>(obj: T): T => {
+      const res: any = {};
+      for (const [k, v] of Object.entries(obj)) {
+        if (v !== undefined) {
+          res[k] = v;
+        }
+      }
+      return res;
+    };
+
     // 1. Product document
     const productRef = doc(this.db, `businesses/${businessId}/products`, productId);
-    batch.set(productRef, newProduct);
+    batch.set(productRef, cleanDoc(newProduct));
 
     // 2. Opening stock ledger entry (only if stock > 0)
     if (hasStock) {
@@ -484,7 +571,7 @@ export class ProductService {
         warehouseId,
         createdAt: now
       };
-      batch.set(ledgerRef, ledgerEntry);
+      batch.set(ledgerRef, cleanDoc(ledgerEntry));
 
       // 3. Product batch document (if batch-tracked and batch number provided)
       if (params.hasBatchExpiry && params.openingBatchNumber) {
@@ -505,7 +592,7 @@ export class ProductService {
           createdAt: now,
           updatedAt: now
         };
-        batch.set(batchRef, batchDoc);
+        batch.set(batchRef, cleanDoc(batchDoc));
       }
     }
 

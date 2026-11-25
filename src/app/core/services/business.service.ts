@@ -37,6 +37,18 @@ export class BusinessService {
     this.db = getAppFirestore();
   }
 
+  async getOrLoadCurrentBusiness(): Promise<Business | null> {
+    const existing = this.currentBusinessSignal();
+    if (existing) return existing;
+
+    await this.authService.waitForAuthReady();
+    const user = this.authService.user();
+    if (user) {
+      return await this.loadUserBusiness(user.uid);
+    }
+    return null;
+  }
+
   async loadUserBusiness(uid: string): Promise<Business | null> {
     this.loadingSignal.set(true);
     try {
@@ -44,25 +56,29 @@ export class BusinessService {
       const cachedBusinessId = localStorage.getItem(`${ACTIVE_BUSINESS_KEY}_${uid}`);
       if (cachedBusinessId) {
         const businessDoc = await getDoc(doc(this.db, 'businesses', cachedBusinessId));
-        if (businessDoc.exists() && businessDoc.data()['status'] === 'ACTIVE') {
-          const business = businessDoc.data() as Business;
-          this.currentBusinessSignal.set(business);
-          this.loadingSignal.set(false);
-          return business;
+        if (businessDoc.exists()) {
+          const data = businessDoc.data();
+          if (data['status'] !== 'DEACTIVATED') {
+            const business = data as Business;
+            this.currentBusinessSignal.set(business);
+            this.loadingSignal.set(false);
+            return business;
+          }
         }
       }
 
       // 2. Query businesses where ownerUid == uid
       const q = query(
         collection(this.db, 'businesses'),
-        where('ownerUid', '==', uid),
-        where('status', '==', 'ACTIVE')
+        where('ownerUid', '==', uid)
       );
       const querySnapshot = await getDocs(q);
 
       if (!querySnapshot.empty) {
-        const firstDoc = querySnapshot.docs[0];
-        const business = firstDoc.data() as Business;
+        const activeDoc =
+          querySnapshot.docs.find((d) => d.data()['status'] !== 'DEACTIVATED') ||
+          querySnapshot.docs[0];
+        const business = activeDoc.data() as Business;
         localStorage.setItem(`${ACTIVE_BUSINESS_KEY}_${uid}`, business.id);
         this.currentBusinessSignal.set(business);
         this.loadingSignal.set(false);

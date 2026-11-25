@@ -136,7 +136,7 @@ export class ProductListPage implements OnInit {
   }
 
   async ngOnInit(): Promise<void> {
-    const business = this.businessService.currentBusiness();
+    const business = await this.businessService.getOrLoadCurrentBusiness();
     if (business) {
       await this.loadProducts(business.id);
     }
@@ -156,7 +156,7 @@ export class ProductListPage implements OnInit {
   }
 
   async handleRefresh(event: CustomEvent): Promise<void> {
-    const business = this.businessService.currentBusiness();
+    const business = await this.businessService.getOrLoadCurrentBusiness();
     if (business) {
       await this.loadProducts(business.id);
     }

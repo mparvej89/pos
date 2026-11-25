@@ -5,10 +5,10 @@
         <ion-icon name="chevron-back-outline" slot="icon-only"></ion-icon>
       </ion-button>
     </ion-buttons>
-    <ion-title>Add Product</ion-title>
+    <ion-title>{{ isEdit ? 'Edit Product' : 'Add Product' }}</ion-title>
     <ion-buttons slot="end">
       <ion-button fill="solid" color="primary" (click)="submit()" [disabled]="isSaving()">
-        {{ isSaving() ? 'Saving…' : 'Save' }}
+        {{ isSaving() ? 'Saving…' : (isEdit ? 'Save Changes' : 'Save') }}
       </ion-button>
     </ion-buttons>
   </ion-toolbar>
@@ -16,8 +16,14 @@
 
 <ion-content [fullscreen]="true" class="form-content">
 
-  <!-- ── Section 1: Basic Info ───────────────────────────────── -->
-  <ion-card class="form-section">
+  @if (isLoading()) {
+    <div class="loading-state">
+      <ion-spinner name="crescent" color="primary"></ion-spinner>
+      <p>Loading categories and units…</p>
+    </div>
+  } @else {
+    <!-- ── Section 1: Basic Info ───────────────────────────────── -->
+    <ion-card class="form-section">
     <ion-card-header>
       <ion-card-title>
         <ion-icon name="cube-outline" class="section-icon"></ion-icon>
@@ -32,6 +38,8 @@
           <ion-label position="stacked">Product Name <span class="required">*</span></ion-label>
           <ion-input
             [(ngModel)]="name"
+            (ionInput)="onFieldInput('name', $event)"
+            (ionChange)="onFieldInput('name', $event)"
             placeholder="e.g. Lux Soap 100g"
             (ionBlur)="touchField('name')"
             clearInput="true"
@@ -45,7 +53,13 @@
         <!-- Name Bengali -->
         <ion-item>
           <ion-label position="stacked">Bengali Name (optional)</ion-label>
-          <ion-input [(ngModel)]="nameBn" placeholder="বাংলা নাম" [maxlength]="150"></ion-input>
+          <ion-input
+            [(ngModel)]="nameBn"
+            (ionInput)="onFieldInput('nameBn', $event)"
+            (ionChange)="onFieldInput('nameBn', $event)"
+            placeholder="বাংলা নাম"
+            [maxlength]="150">
+          </ion-input>
         </ion-item>
 
         <!-- SKU -->
@@ -53,6 +67,8 @@
           <ion-label position="stacked">SKU <span class="required">*</span></ion-label>
           <ion-input
             [(ngModel)]="sku"
+            (ionInput)="onFieldInput('sku', $event)"
+            (ionChange)="onFieldInput('sku', $event)"
             placeholder="e.g. LUX-001"
             (ionBlur)="touchField('sku')"
             [maxlength]="40">
@@ -66,7 +82,13 @@
         <!-- Barcode -->
         <ion-item>
           <ion-label position="stacked">Barcode (optional)</ion-label>
-          <ion-input [(ngModel)]="barcode" placeholder="Scan or enter barcode" [maxlength]="60"></ion-input>
+          <ion-input
+            [(ngModel)]="barcode"
+            (ionInput)="onFieldInput('barcode', $event)"
+            (ionChange)="onFieldInput('barcode', $event)"
+            placeholder="Scan or enter barcode"
+            [maxlength]="60">
+          </ion-input>
         </ion-item>
 
         <!-- Category -->
@@ -117,6 +139,8 @@
           <ion-input
             type="number"
             [(ngModel)]="purchasePriceStr"
+            (ionInput)="onFieldInput('purchasePriceStr', $event)"
+            (ionChange)="onFieldInput('purchasePriceStr', $event)"
             placeholder="0.00"
             min="0"
             (ionBlur)="touchField('purchasePrice'); onPurchasePriceChange()"
@@ -132,6 +156,8 @@
           <ion-input
             type="number"
             [(ngModel)]="retailPriceStr"
+            (ionInput)="onFieldInput('retailPriceStr', $event)"
+            (ionChange)="onFieldInput('retailPriceStr', $event)"
             placeholder="0.00"
             min="0"
             (ionBlur)="touchField('retailPrice')"
@@ -147,6 +173,8 @@
           <ion-input
             type="number"
             [(ngModel)]="wholesalePriceStr"
+            (ionInput)="onFieldInput('wholesalePriceStr', $event)"
+            (ionChange)="onFieldInput('wholesalePriceStr', $event)"
             placeholder="0.00"
             min="0"
             (ionBlur)="touchField('wholesalePrice')"
@@ -178,11 +206,15 @@
             [(ngModel)]="baseUnitId"
             (ionChange)="touchField('baseUnitId')"
             placeholder="Select unit"
-            interface="action-sheet">
+            interface="action-sheet"
+            [disabled]="isEdit">
             @for (unit of baseUnits(); track unit.id) {
               <ion-select-option [value]="unit.id">{{ unit.name }} ({{ unit.shortCode }})</ion-select-option>
             }
           </ion-select>
+          @if (isEdit) {
+            <ion-note slot="helper" color="medium">Base unit cannot be changed once created (preserves stock ledger integrity).</ion-note>
+          }
           @if (showError('baseUnitId')) {
             <ion-note slot="error" color="danger">{{ getError('baseUnitId') }}</ion-note>
           }
@@ -193,6 +225,8 @@
           <ion-input
             type="number"
             [(ngModel)]="minStockStr"
+            (ionInput)="onFieldInput('minStockStr', $event)"
+            (ionChange)="onFieldInput('minStockStr', $event)"
             placeholder="0"
             min="0"
             (ionBlur)="touchField('minStock')"
@@ -205,7 +239,13 @@
 
         <ion-item>
           <ion-label position="stacked">Location / Rack (optional)</ion-label>
-          <ion-input [(ngModel)]="locationRack" placeholder="e.g. Shelf A-3" [maxlength]="80"></ion-input>
+          <ion-input
+            [(ngModel)]="locationRack"
+            (ionInput)="onFieldInput('locationRack', $event)"
+            (ionChange)="onFieldInput('locationRack', $event)"
+            placeholder="e.g. Shelf A-3"
+            [maxlength]="80">
+          </ion-input>
         </ion-item>
 
       </ion-list>
@@ -293,7 +333,26 @@
     </ion-card-content>
   </ion-card>
 
+  @if (isEdit) {
+    <!-- ── Stock Status Banner for Edit Mode ─────────────────── -->
+    <ion-card class="stock-status-card">
+      <ion-card-content>
+        <div class="status-grid">
+          <div class="status-item">
+            <span class="status-label">Current Stock</span>
+            <span class="status-val">{{ currentStockDisplay }} {{ baseUnitName }}</span>
+          </div>
+          <div class="status-item">
+            <span class="status-label">Avg Cost (MAC)</span>
+            <span class="status-val">৳{{ currentMacDisplay }}</span>
+          </div>
+        </div>
+      </ion-card-content>
+    </ion-card>
+  }
+
   <!-- ── Section 5: Opening Stock ──────────────────────────── -->
+  @if (!isEdit) {
   <ion-card class="form-section">
     <ion-card-header>
       <ion-card-title>
@@ -309,6 +368,8 @@
           <ion-input
             type="number"
             [(ngModel)]="openingQtyStr"
+            (ionInput)="onFieldInput('openingQtyStr', $event)"
+            (ionChange)="onFieldInput('openingQtyStr', $event)"
             placeholder="0"
             min="0"
             (ionBlur)="touchField('openingQty')"
@@ -324,6 +385,8 @@
           <ion-input
             type="number"
             [(ngModel)]="openingCostStr"
+            (ionInput)="onFieldInput('openingCostStr', $event)"
+            (ionChange)="onFieldInput('openingCostStr', $event)"
             [placeholder]="openingCostPlaceholder"
             min="0"
             (ionBlur)="touchField('openingCost')"
@@ -339,6 +402,8 @@
             <ion-label position="stacked">Opening Batch Number</ion-label>
             <ion-input
               [(ngModel)]="openingBatchNumber"
+              (ionInput)="onFieldInput('openingBatchNumber', $event)"
+              (ionChange)="onFieldInput('openingBatchNumber', $event)"
               placeholder="e.g. BATCH-2025-001"
               (ionBlur)="touchField('batchNumber')"
               [maxlength]="60">
@@ -364,15 +429,17 @@
       </ion-note>
     </ion-card-content>
   </ion-card>
+  }
 
   <!-- ── Submit button ─────────────────────────────────────── -->
   <div class="submit-area">
     <ion-button expand="block" (click)="submit()" [disabled]="isSaving()" size="large">
       <ion-icon name="checkmark-outline" slot="start"></ion-icon>
-      {{ isSaving() ? 'Creating Product…' : 'Create Product' }}
+      {{ isSaving() ? (isEdit ? 'Updating Product…' : 'Creating Product…') : (isEdit ? 'Update Product' : 'Create Product') }}
     </ion-button>
   </div>
 
   <div class="bottom-spacer"></div>
+  }
 
 </ion-content>

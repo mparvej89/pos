@@ -96,14 +96,14 @@ export class BrandListPage implements OnInit {
   }
 
   async ngOnInit(): Promise<void> {
-    const business = this.businessService.currentBusiness();
+    const business = await this.businessService.getOrLoadCurrentBusiness();
     if (business) {
       await this.productService.loadBrands(business.id);
     }
   }
 
   async handleRefresh(event: CustomEvent): Promise<void> {
-    const business = this.businessService.currentBusiness();
+    const business = await this.businessService.getOrLoadCurrentBusiness();
     if (business) await this.productService.loadBrands(business.id);
     (event.target as HTMLIonRefresherElement).complete();
   }
@@ -111,7 +111,7 @@ export class BrandListPage implements OnInit {
   async addBrand(): Promise<void> {
     const name = this.newBrandName.trim();
     if (!name) return;
-    const business = this.businessService.currentBusiness();
+    const business = await this.businessService.getOrLoadCurrentBusiness();
     if (!business) return;
     this.isSaving.set(true);
     try {
