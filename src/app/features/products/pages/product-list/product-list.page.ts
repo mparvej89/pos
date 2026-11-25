@@ -41,7 +41,10 @@ import {
   archiveOutline,
   filterOutline,
   listOutline,
-  gridOutline
+  gridOutline,
+  folderOpenOutline,
+  pricetagOutline,
+  scaleOutline
 } from 'ionicons/icons';
 import { ProductService } from '../../../../core/services/product.service';
 import { BusinessService } from '../../../../core/services/business.service';
@@ -131,7 +134,10 @@ export class ProductListPage implements OnInit {
       archiveOutline,
       filterOutline,
       listOutline,
-      gridOutline
+      gridOutline,
+      folderOpenOutline,
+      pricetagOutline,
+      scaleOutline
     });
   }
 

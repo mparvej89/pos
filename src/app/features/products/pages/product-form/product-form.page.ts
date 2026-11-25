@@ -154,7 +154,19 @@ export class ProductFormPage implements OnInit {
     if (!nameStr) e.name = 'Product name is required.';
 
     const skuStr = String(this.sku ?? '').trim();
-    if (!skuStr) e.sku = 'SKU is required.';
+    if (!skuStr) {
+      e.sku = 'SKU is required.';
+    } else {
+      const normalizedSku = skuStr.toUpperCase();
+      const existing = this.productService.products().find(p =>
+        !p.isDeleted &&
+        p.sku?.toUpperCase() === normalizedSku &&
+        (!this.isEdit || p.id !== this.productId)
+      );
+      if (existing) {
+        e.sku = `SKU "${normalizedSku}" is already used by "${existing.name}".`;
+      }
+    }
 
     if (!this.categoryId) e.categoryId = 'Category is required.';
     if (!this.baseUnitId) e.baseUnitId = 'Base unit is required.';
@@ -253,7 +265,8 @@ export class ProductFormPage implements OnInit {
       const [cats, , units] = await Promise.all([
         this.productService.loadCategories(business.id),
         this.productService.loadBrands(business.id),
-        this.productService.loadUnits(business.id)
+        this.productService.loadUnits(business.id),
+        this.productService.products().length === 0 ? this.productService.loadProducts(business.id) : Promise.resolve([])
       ]);
 
       const editId = this.route.snapshot.paramMap.get('id');
