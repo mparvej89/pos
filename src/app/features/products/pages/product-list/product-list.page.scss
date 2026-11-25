@@ -1,8 +1,23 @@
 .quick-actions {
   display: flex;
   gap: 8px;
-  padding: 10px 16px 4px;
-  flex-wrap: wrap;
+  padding: 12px 16px 8px;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+
+  ion-button {
+    --border-radius: 20px;
+    --border-color: #cbd5e1;
+    --color: #334155;
+    font-size: 13px;
+    font-weight: 500;
+    flex-shrink: 0;
+
+    ion-icon {
+      color: var(--ion-color-primary);
+    }
+  }
 }
 
 .loading-container {
@@ -10,13 +25,13 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 60px 20px;
-  gap: 12px;
+  padding: 80px 20px;
+  gap: 16px;
 
   .loading-spinner {
-    width: 40px;
-    height: 40px;
-    border: 3px solid var(--ion-color-primary-tint);
+    width: 44px;
+    height: 44px;
+    border: 3px solid #e2e8f0;
     border-top-color: var(--ion-color-primary);
     border-radius: 50%;
     animation: spin 0.8s linear infinite;
@@ -25,6 +40,7 @@
   .loading-text {
     color: var(--ion-color-medium);
     font-size: 14px;
+    font-weight: 500;
   }
 }
 
@@ -33,56 +49,78 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 60px 24px;
+  padding: 80px 24px;
   text-align: center;
 
   .empty-icon {
     font-size: 72px;
-    color: var(--ion-color-medium);
+    color: #94a3b8;
     margin-bottom: 16px;
+    padding: 20px;
+    background: #f1f5f9;
+    border-radius: 50%;
   }
 
   h3 {
     font-size: 20px;
-    font-weight: 600;
+    font-weight: 700;
     color: var(--ion-color-dark);
     margin: 0 0 8px;
+    letter-spacing: -0.02em;
   }
 
   p {
     font-size: 14px;
     color: var(--ion-color-medium);
     margin: 0 0 24px;
+    max-width: 280px;
+  }
+
+  ion-button {
+    --border-radius: 10px;
   }
 }
 
 .segment-badge {
-  margin-left: 4px;
-  font-size: 10px;
+  margin-left: 6px;
+  font-size: 11px;
+  border-radius: 12px;
+  padding: 2px 6px;
 }
 
 // List view
 .product-list {
-  padding: 0;
+  padding: 4px 12px;
+  background: transparent;
 }
 
 .product-item {
-  --padding-start: 12px;
-  --padding-end: 8px;
+  --background: #ffffff;
+  --border-radius: 12px;
+  --padding-start: 14px;
+  --padding-end: 12px;
   --inner-padding-end: 0;
+  margin-bottom: 8px;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+
+  &:hover {
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.06);
+  }
 
   .product-icon-wrap {
-    width: 40px;
-    height: 40px;
-    border-radius: 10px;
-    background: var(--ion-color-primary-tint);
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    background: #eff6ff;
     display: flex;
     align-items: center;
     justify-content: center;
-    margin-right: 12px;
+    margin-right: 14px;
 
     .product-icon {
-      font-size: 20px;
+      font-size: 22px;
       color: var(--ion-color-primary);
     }
   }
@@ -90,22 +128,35 @@
   .product-name {
     font-size: 15px;
     font-weight: 600;
-    color: var(--ion-color-dark);
-    margin-bottom: 2px;
+    color: #0f172a;
+    margin-bottom: 3px;
+    letter-spacing: -0.01em;
   }
 
   .product-meta {
     font-size: 12px;
-    color: var(--ion-color-medium);
-    margin-bottom: 2px;
+    color: #64748b;
+    margin-bottom: 4px;
 
-    .sku { font-family: monospace; }
-    .separator { margin: 0 4px; }
+    .sku {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      background: #f1f5f9;
+      padding: 1px 6px;
+      border-radius: 4px;
+      font-weight: 500;
+    }
+    .separator { margin: 0 4px; color: #cbd5e1; }
+    .category { font-weight: 500; color: #475569; }
   }
 
   .product-pricing {
     font-size: 12px;
-    color: var(--ion-color-medium-shade);
+    color: #475569;
+
+    strong {
+      color: #0f172a;
+      font-weight: 600;
+    }
   }
 
   .product-stock-info {
@@ -114,50 +165,68 @@
     align-items: flex-end;
     gap: 4px;
 
-    .stock-badge { font-size: 11px; }
+    .stock-badge {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 4px 8px;
+      border-radius: 8px;
+    }
     .status-chip { margin: 0; height: 20px; font-size: 10px; }
   }
 
-  .archive-btn { --padding-start: 4px; --padding-end: 4px; }
+  .archive-btn {
+    --padding-start: 6px;
+    --padding-end: 6px;
+  }
 }
 
 // Grid view
 .product-grid {
-  padding: 8px;
+  padding: 8px 12px;
 }
 
 .product-card {
-  margin: 4px;
+  margin: 6px;
   cursor: pointer;
-  transition: transform 0.15s ease;
+  border-radius: 14px;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
 
-  &:active { transform: scale(0.97); }
+  &:hover {
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.08);
+    transform: translateY(-2px);
+  }
+
+  &:active {
+    transform: scale(0.98);
+  }
 
   ion-card-content {
-    padding: 12px;
+    padding: 14px;
   }
 
   .card-icon-wrap {
-    width: 36px;
-    height: 36px;
-    border-radius: 8px;
-    background: var(--ion-color-primary-tint);
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    background: #eff6ff;
     display: flex;
     align-items: center;
     justify-content: center;
-    margin-bottom: 8px;
+    margin-bottom: 10px;
 
     ion-icon {
-      font-size: 18px;
+      font-size: 20px;
       color: var(--ion-color-primary);
     }
   }
 
   .card-product-name {
-    font-size: 13px;
+    font-size: 14px;
     font-weight: 600;
-    color: var(--ion-color-dark);
-    margin: 0 0 2px;
+    color: #0f172a;
+    margin: 0 0 3px;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -165,9 +234,9 @@
 
   .card-sku {
     font-size: 11px;
-    color: var(--ion-color-medium);
-    margin: 0 0 8px;
-    font-family: monospace;
+    color: #64748b;
+    margin: 0 0 10px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   }
 
   .card-footer {
@@ -176,8 +245,8 @@
     justify-content: space-between;
 
     .card-price {
-      font-size: 12px;
-      font-weight: 600;
+      font-size: 13px;
+      font-weight: 700;
       color: var(--ion-color-primary);
     }
   }

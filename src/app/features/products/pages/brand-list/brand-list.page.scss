@@ -1,17 +1,35 @@
-.add-card { margin: 12px; }
+.add-card {
+  margin: 14px 16px;
+  border-radius: 14px;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+}
+
 .required { color: var(--ion-color-danger); }
-.add-btn { margin-top: 12px; }
-.count-badge { margin-left: 8px; vertical-align: middle; font-size: 11px; }
+
+.add-btn {
+  margin-top: 14px;
+  --border-radius: 10px;
+  font-weight: 600;
+}
+
+.count-badge {
+  margin-left: 8px;
+  vertical-align: middle;
+  font-size: 11px;
+  border-radius: 8px;
+}
+
 .no-padding { padding: 0; }
 
 .state-msg {
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 32px 16px;
+  padding: 40px 16px;
   color: var(--ion-color-medium);
   text-align: center;
-  .empty-icon { font-size: 48px; margin-bottom: 8px; }
+  .empty-icon { font-size: 52px; margin-bottom: 12px; color: #94a3b8; }
 }
 
 .edit-input { --padding-start: 0; font-size: 14px; margin-bottom: 4px; }
