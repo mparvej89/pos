@@ -42,7 +42,7 @@
           <div class="metric-col">
             <span class="metric-label">Avg Unit Cost (MAC)</span>
             <div class="metric-val-wrap">
-              <span class="metric-currency">৳</span>
+              <span class="metric-currency">{{ currency() }}</span>
               <span class="metric-val">{{ currentMacDisplay }}</span>
             </div>
           </div>
@@ -184,7 +184,7 @@
             <div class="field-group" [class.has-error]="showError('purchasePrice')">
               <label class="field-label">Purchase Price <span class="req">*</span></label>
               <div class="input-wrap with-prefix">
-                <span class="input-prefix">৳</span>
+                <span class="input-prefix">{{ currency() }}</span>
                 <input
                   type="number"
                   step="0.01"
@@ -204,7 +204,7 @@
             <div class="field-group" [class.has-error]="showError('retailPrice')">
               <label class="field-label">Retail / Selling Price <span class="req">*</span></label>
               <div class="input-wrap with-prefix highlight-border">
-                <span class="input-prefix">৳</span>
+                <span class="input-prefix">{{ currency() }}</span>
                 <input
                   type="number"
                   step="0.01"
@@ -224,7 +224,7 @@
             <div class="field-group" [class.has-error]="showError('wholesalePrice')">
               <label class="field-label">Wholesale Price (Optional)</label>
               <div class="input-wrap with-prefix">
-                <span class="input-prefix">৳</span>
+                <span class="input-prefix">{{ currency() }}</span>
                 <input
                   type="number"
                   step="0.01"
@@ -456,7 +456,7 @@
               <div class="field-group" [class.has-error]="showError('openingCost')">
                 <label class="field-label">Opening Unit Cost</label>
                 <div class="input-wrap with-prefix">
-                  <span class="input-prefix">৳</span>
+                  <span class="input-prefix">{{ currency() }}</span>
                   <input
                     type="number"
                     min="0"

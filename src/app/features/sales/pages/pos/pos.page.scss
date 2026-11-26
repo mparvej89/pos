@@ -15,7 +15,8 @@
 
 /* Catalog left pane */
 .catalog-pane {
-  flex: 1;
+  flex: 1 1 0%;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -101,14 +102,17 @@
 
 /* Cart right pane */
 .cart-pane {
+  flex: 0 0 380px;
   width: 380px;
   max-width: 100%;
+  min-width: 0;
   background: #ffffff;
   display: flex;
   flex-direction: column;
   box-shadow: -2px 0 8px rgba(0, 0, 0, 0.03);
 
   @media (max-width: 900px) {
+    flex: 1 1 auto;
     width: 100%;
   }
 
@@ -120,12 +124,13 @@
     border-bottom: 1px solid #e2e8f0;
     gap: 8px;
     min-width: 0;
+    box-sizing: border-box;
 
     .customer-picker-wrap {
       display: flex;
       align-items: center;
       gap: 6px;
-      flex: 1;
+      flex: 1 1 0%;
       min-width: 0;
       overflow: hidden;
 
@@ -184,8 +189,8 @@
     }
 
     .clear-cart-btn {
-      --padding-start: 6px;
-      --padding-end: 6px;
+      --padding-start: 4px;
+      --padding-end: 4px;
       margin: 0;
       height: 34px;
       width: 34px;

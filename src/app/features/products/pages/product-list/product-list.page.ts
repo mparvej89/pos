@@ -97,6 +97,7 @@ export class ProductListPage implements OnInit {
 
   readonly products = computed(() => this.productService.products());
   readonly isLoading = computed(() => this.productService.isLoading());
+  readonly currency = computed(() => this.businessService.currentBusiness()?.currencySymbol ?? '');
 
   readonly filteredProducts = computed(() => {
     const term = this.searchTerm().toLowerCase();
@@ -195,7 +196,9 @@ export class ProductListPage implements OnInit {
   }
 
   formatPrice(minor: number): string {
-    return MathEngine.minorToDecimalString(minor);
+    const sym = this.currency();
+    const val = MathEngine.minorToDecimalString(minor);
+    return sym ? `${sym} ${val}` : val;
   }
 
   isLowStock(product: Product): boolean {

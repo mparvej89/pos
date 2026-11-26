@@ -104,6 +104,8 @@ export class ProductFormPage implements OnInit {
   isLoading = signal(true);
   isSaving = signal(false);
 
+  readonly currency = computed(() => this.businessService.currentBusiness()?.currencySymbol ?? '');
+
   // ── Form fields ───────────────────────────────────────────────
   name = '';
   nameBn = '';
