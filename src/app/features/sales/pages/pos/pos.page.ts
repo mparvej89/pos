@@ -24,6 +24,7 @@ import {
   IonSelect,
   IonSelectOption,
   IonModal,
+  IonPopover,
   IonSegment,
   IonSegmentButton,
   ToastController,
@@ -37,6 +38,7 @@ import {
   removeOutline,
   trashOutline,
   checkmarkCircleOutline,
+  checkmarkCircle,
   closeOutline,
   personOutline,
   receiptOutline,
@@ -45,7 +47,8 @@ import {
   phonePortraitOutline,
   cashOutline,
   printOutline,
-  personAddOutline
+  personAddOutline,
+  chevronDownOutline
 } from 'ionicons/icons';
 import { ProductService } from '../../../../core/services/product.service';
 import { CustomerService } from '../../../../core/services/customer.service';
@@ -101,6 +104,7 @@ interface PosCartItem {
     IonSelect,
     IonSelectOption,
     IonModal,
+    IonPopover,
     IonSegment,
     IonSegmentButton
   ]
@@ -123,6 +127,11 @@ export class PosPage implements OnInit {
   isCheckoutOpen = false;
   isProcessing = signal(false);
 
+  // Searchable customer dropdown state
+  customerSearchTerm = signal('');
+  isCustomerSearchOpen = signal(false);
+  customerSearchEvent: MouseEvent | undefined = undefined;
+
   // Quick Add Customer modal state
   isAddCustomerOpen = signal(false);
   newCustomerName = signal('');
@@ -142,6 +151,19 @@ export class PosPage implements OnInit {
   readonly currency = computed(() => this.businessService.currentBusiness()?.currencySymbol ?? '৳');
   readonly categories = computed(() => this.productService.categories().filter((c) => !c.isDeleted && c.isActive));
   readonly customers = computed(() => this.customerService.customers().filter((c) => !c.isDeleted && c.isActive));
+
+  readonly filteredCustomers = computed(() => {
+    const term = this.customerSearchTerm().trim().toLowerCase();
+    const all = this.customers();
+    if (!term) return all;
+    return all.filter((c) => {
+      const matchName = c.name.toLowerCase().includes(term);
+      const matchPhone = c.phone ? c.phone.toLowerCase().includes(term) : false;
+      const matchNational = c.phoneNational ? c.phoneNational.toLowerCase().includes(term) : false;
+      const matchCompany = c.companyName ? c.companyName.toLowerCase().includes(term) : false;
+      return matchName || matchPhone || matchNational || matchCompany;
+    });
+  });
 
   readonly activeCustomer = computed(() => {
     return this.customers().find((c) => c.id === this.selectedCustomerId()) ?? this.customerService.getWalkInCustomer();
@@ -208,9 +230,11 @@ export class PosPage implements OnInit {
       removeOutline,
       trashOutline,
       checkmarkCircleOutline,
+      checkmarkCircle,
       closeOutline,
       personOutline,
       personAddOutline,
+      chevronDownOutline,
       receiptOutline,
       walletOutline,
       cardOutline,
@@ -303,6 +327,35 @@ export class PosPage implements OnInit {
   clearCart(): void {
     this.cart.set([]);
     this.invoiceDiscountStr.set('');
+  }
+
+  // ------------------------------------------------------------- Searchable Customer Dropdown
+  openCustomerSearch(event: MouseEvent): void {
+    this.customerSearchEvent = event;
+    this.customerSearchTerm.set('');
+    this.isCustomerSearchOpen.set(true);
+  }
+
+  selectCustomerFromSearch(c: Customer): void {
+    this.selectedCustomerId.set(c.id);
+    this.isCustomerSearchOpen.set(false);
+  }
+
+  openAddCustomerModalFromSearch(): void {
+    this.isCustomerSearchOpen.set(false);
+    this.openAddCustomerModal();
+  }
+
+  quickAddFromSearch(query: string): void {
+    this.isCustomerSearchOpen.set(false);
+    this.openAddCustomerModal();
+    const clean = query.trim();
+    const isDigits = /^\+?[0-9\s\-]+$/.test(clean);
+    if (isDigits) {
+      this.newCustomerPhoneNational.set(clean.replace(/[^0-9]/g, ''));
+    } else {
+      this.newCustomerName.set(clean);
+    }
   }
 
   // ------------------------------------------------------------- Quick Add Customer
