@@ -1,108 +1,262 @@
-<ion-header [translucent]="true">
-  <ion-toolbar>
+<ion-header class="ion-no-border modern-header">
+  <ion-toolbar class="header-toolbar">
     <ion-buttons slot="start">
-      <ion-button fill="clear" (click)="goBack()">
-        <ion-icon name="chevron-back-outline" slot="icon-only"></ion-icon>
+      <ion-back-button defaultHref="/products" class="back-nav-btn"></ion-back-button>
+    </ion-buttons>
+    <div class="header-title-wrap">
+      <h1 class="header-main-title">Product Categories</h1>
+      <span class="header-sub-title">Organize catalog departments, POS groups, and product taxonomy</span>
+    </div>
+    <ion-buttons slot="end" class="header-actions">
+      <ion-button fill="outline" color="medium" (click)="goProducts()" class="header-btn-secondary" title="View Products">
+        <ion-icon name="cube-outline" slot="start"></ion-icon>
+        <span class="btn-text">Products</span>
+      </ion-button>
+      <ion-button fill="solid" color="primary" (click)="openCreateModal()" class="header-btn-primary" title="Create New Category">
+        <ion-icon name="add-outline" slot="start"></ion-icon>
+        <span class="btn-text">New Category</span>
       </ion-button>
     </ion-buttons>
-    <ion-title>Categories</ion-title>
+  </ion-toolbar>
+
+  <ion-toolbar class="search-toolbar">
+    <ion-searchbar
+      placeholder="Search by category name, Bengali name, or description…"
+      [debounce]="200"
+      (ionInput)="onSearch($event)"
+      animated="false"
+      class="custom-searchbar">
+    </ion-searchbar>
+  </ion-toolbar>
+
+  <ion-toolbar class="filter-toolbar">
+    <ion-segment [value]="filter()" (ionChange)="onFilter($event)" [scrollable]="true" class="custom-segment">
+      <ion-segment-button value="all">
+        <ion-label>All ({{ totalCategoriesCount() }})</ion-label>
+      </ion-segment-button>
+      <ion-segment-button value="active">
+        <ion-label>
+          Active
+          @if (activeCategoriesCount() > 0) {
+            <ion-badge color="success" class="segment-badge">{{ activeCategoriesCount() }}</ion-badge>
+          }
+        </ion-label>
+      </ion-segment-button>
+      <ion-segment-button value="with_products">
+        <ion-label>
+          With Products
+          @if (categoriesWithProductsCount() > 0) {
+            <ion-badge color="primary" class="segment-badge">{{ categoriesWithProductsCount() }}</ion-badge>
+          }
+        </ion-label>
+      </ion-segment-button>
+    </ion-segment>
   </ion-toolbar>
 </ion-header>
 
-<ion-content [fullscreen]="true">
+<ion-content [fullscreen]="true" class="modern-page-content">
   <ion-refresher slot="fixed" (ionRefresh)="handleRefresh($event)">
     <ion-refresher-content></ion-refresher-content>
   </ion-refresher>
 
-  <!-- Add Category Card -->
-  <ion-card class="add-card">
-    <ion-card-header>
-      <ion-card-title>Add Category</ion-card-title>
-    </ion-card-header>
-    <ion-card-content>
-      <ion-list lines="none">
-        <ion-item>
-          <ion-label position="stacked">Category Name <span class="required">*</span></ion-label>
-          <ion-input
-            [(ngModel)]="newCategoryName"
-            placeholder="e.g. Electronics, Beverages"
-            [maxlength]="80"
-            clearInput="true">
-          </ion-input>
-        </ion-item>
-        <ion-item>
-          <ion-label position="stacked">Bengali Name (optional)</ion-label>
-          <ion-input
-            [(ngModel)]="newCategoryNameBn"
-            placeholder="বাংলা নাম"
-            [maxlength]="80">
-          </ion-input>
-        </ion-item>
-      </ion-list>
-      <ion-button
-        expand="block"
-        (click)="addCategory()"
-        [disabled]="!newCategoryName.trim() || isSaving()"
-        class="add-btn">
-        <ion-icon name="add-outline" slot="start"></ion-icon>
-        {{ isSaving() ? 'Saving…' : 'Add Category' }}
-      </ion-button>
-    </ion-card-content>
-  </ion-card>
-
-  <!-- Category List -->
-  <ion-card>
-    <ion-card-header>
-      <ion-card-title>
-        All Categories
-        <ion-badge color="primary" class="count-badge">{{ categories().length }}</ion-badge>
-      </ion-card-title>
-    </ion-card-header>
-    <ion-card-content class="no-padding">
-      @if (isLoading()) {
-        <div class="state-msg"><p>Loading…</p></div>
-      } @else if (categories().length === 0) {
-        <div class="state-msg">
-          <ion-icon name="folder-open-outline" class="empty-icon"></ion-icon>
-          <p>No categories yet. Add one above.</p>
+  <div class="list-container">
+    <!-- ── KPI Metric Highlights ──────────────────────────────── -->
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-icon-wrap primary">
+          <ion-icon name="folder-open-outline"></ion-icon>
         </div>
-      } @else {
-        <ion-list lines="full">
-          @for (cat of categories(); track cat.id) {
-            <ion-item>
-              @if (editingId() === cat.id) {
-                <!-- Edit mode -->
-                <ion-label>
-                  <ion-input [(ngModel)]="editName" placeholder="Category name" class="edit-input"></ion-input>
-                  <ion-input [(ngModel)]="editNameBn" placeholder="Bengali name" class="edit-input"></ion-input>
-                </ion-label>
-                <ion-buttons slot="end">
-                  <ion-button fill="clear" color="success" (click)="saveEdit(cat)" [disabled]="isSaving()">
-                    <ion-icon name="checkmark-outline" slot="icon-only"></ion-icon>
-                  </ion-button>
-                  <ion-button fill="clear" color="medium" (click)="cancelEdit()">
-                    <ion-icon name="close-outline" slot="icon-only"></ion-icon>
-                  </ion-button>
-                </ion-buttons>
-              } @else {
-                <!-- View mode -->
-                <ion-label>
-                  <h3>{{ cat.name }}</h3>
-                  @if (cat.nameBn) { <p class="bn-label">{{ cat.nameBn }}</p> }
-                </ion-label>
-                <ion-buttons slot="end">
-                  <ion-button fill="clear" color="primary" (click)="startEdit(cat)">
-                    <ion-icon name="create-outline" slot="icon-only"></ion-icon>
-                  </ion-button>
-                  <ion-button fill="clear" color="danger" (click)="confirmDelete(cat)">
-                    <ion-icon name="trash-outline" slot="icon-only"></ion-icon>
-                  </ion-button>
-                </ion-buttons>
-              }
+        <div class="kpi-content">
+          <span class="kpi-label">Total Categories</span>
+          <span class="kpi-val">{{ totalCategoriesCount() }} Groups</span>
+          <span class="kpi-sub">Configured catalog departments</span>
+        </div>
+      </div>
+
+      <div class="kpi-card">
+        <div class="kpi-icon-wrap success">
+          <ion-icon name="checkmark-circle-outline"></ion-icon>
+        </div>
+        <div class="kpi-content">
+          <span class="kpi-label">Active Categories</span>
+          <span class="kpi-val success">{{ activeCategoriesCount() }} Active</span>
+          <span class="kpi-sub">Available in POS &amp; inventory</span>
+        </div>
+      </div>
+
+      <div class="kpi-card">
+        <div class="kpi-icon-wrap purple">
+          <ion-icon name="cube-outline"></ion-icon>
+        </div>
+        <div class="kpi-content">
+          <span class="kpi-label">Categorized Products</span>
+          <span class="kpi-val purple">{{ totalCategorizedProducts() }} Products</span>
+          <span class="kpi-sub">Linked across all departments</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Loading State ──────────────────────────────────────── -->
+    @if (isLoading()) {
+      <div class="loading-wrap">
+        <ion-spinner name="crescent" color="primary"></ion-spinner>
+        <p>Loading categories…</p>
+      </div>
+    }
+
+    <!-- ── Empty State ────────────────────────────────────────── -->
+    @if (!isLoading() && filteredCategories().length === 0) {
+      <div class="empty-state-card">
+        <div class="empty-icon-wrap">
+          <ion-icon name="folder-open-outline"></ion-icon>
+        </div>
+        <h3>{{ categories().length === 0 ? 'No Categories Configured' : 'No Matching Categories' }}</h3>
+        <p>{{ categories().length === 0 ? 'Start grouping your inventory by creating your first product category.' : 'No category matched your search or filter criteria. Try adjusting the query.' }}</p>
+        @if (categories().length === 0) {
+          <ion-button color="primary" class="empty-action-btn" (click)="openCreateModal()">
+            <ion-icon name="add-outline" slot="start"></ion-icon>
+            Create First Category
+          </ion-button>
+        }
+      </div>
+    }
+
+    <!-- ── Categories Grid ────────────────────────────────────── -->
+    @if (!isLoading() && filteredCategories().length > 0) {
+      <div class="category-grid">
+        @for (cat of filteredCategories(); track cat.id) {
+          <div class="category-card">
+            <div class="card-top-row">
+              <div class="cat-icon-wrap">
+                <ion-icon name="folder-open-outline"></ion-icon>
+              </div>
+              <div class="cat-header-info">
+                <div class="cat-title-row">
+                  <h3 class="cat-name">{{ cat.name }}</h3>
+                  @if (cat.nameBn) {
+                    <span class="cat-bn-tag">{{ cat.nameBn }}</span>
+                  }
+                </div>
+                <div class="cat-badge-row">
+                  <span class="status-badge" [class.active]="cat.isActive !== false" [class.inactive]="cat.isActive === false">
+                    {{ cat.isActive !== false ? 'Active' : 'Inactive' }}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            @if (cat.description) {
+              <p class="cat-description">{{ cat.description }}</p>
+            }
+
+            <div class="card-bottom-row">
+              <div class="product-count-badge">
+                <ion-icon name="cube-outline"></ion-icon>
+                <span>{{ getProductCount(cat.id) }} Products</span>
+              </div>
+
+              <div class="card-actions">
+                <ion-button
+                  fill="clear"
+                  color="primary"
+                  size="small"
+                  class="action-btn edit-btn"
+                  title="Edit Category"
+                  (click)="openEditModal(cat)">
+                  <ion-icon name="create-outline" slot="icon-only"></ion-icon>
+                </ion-button>
+                <ion-button
+                  fill="clear"
+                  color="danger"
+                  size="small"
+                  class="action-btn delete-btn"
+                  title="Delete Category"
+                  (click)="confirmDelete(cat)">
+                  <ion-icon name="trash-outline" slot="icon-only"></ion-icon>
+                </ion-button>
+              </div>
+            </div>
+          </div>
+        }
+      </div>
+    }
+  </div>
+
+  <!-- ── Create / Edit Category Modal ───────────────────────── -->
+  <ion-modal [isOpen]="isModalOpen()" (didDismiss)="closeModal()" class="category-form-modal">
+    <ng-template>
+      <ion-header class="ion-no-border">
+        <ion-toolbar class="modal-toolbar">
+          <ion-title>{{ modalMode() === 'create' ? 'Create New Category' : 'Edit Category' }}</ion-title>
+          <ion-buttons slot="end">
+            <ion-button fill="clear" color="medium" (click)="closeModal()">
+              <ion-icon name="close-outline" slot="icon-only"></ion-icon>
+            </ion-button>
+          </ion-buttons>
+        </ion-toolbar>
+      </ion-header>
+
+      <ion-content class="modal-content ion-padding">
+        <div class="modal-form-wrap">
+          <!-- Category Name -->
+          <div class="form-group" [class.has-error]="formTouched && !formName.trim()">
+            <label class="form-label">Category Name <span class="required">*</span></label>
+            <ion-item lines="none" class="modal-form-item">
+              <ion-input
+                [(ngModel)]="formName"
+                placeholder="e.g. Hardware & Tools, Electronics"
+                [maxlength]="80"
+                clearInput="true"
+                required>
+              </ion-input>
             </ion-item>
-          }
-        </ion-list>
-      }
-    </ion-card-content>
-  </ion-card>
+            @if (formTouched && !formName.trim()) {
+              <span class="error-msg">Category name is required</span>
+            }
+          </div>
+
+          <!-- Bengali Name -->
+          <div class="form-group ion-margin-top">
+            <label class="form-label">Bengali Name (Optional)</label>
+            <ion-item lines="none" class="modal-form-item">
+              <ion-input
+                [(ngModel)]="formNameBn"
+                placeholder="e.g. হার্ডওয়্যার ও সরঞ্জাম"
+                [maxlength]="80">
+              </ion-input>
+            </ion-item>
+          </div>
+
+          <!-- Description -->
+          <div class="form-group ion-margin-top">
+            <label class="form-label">Description / Remarks (Optional)</label>
+            <ion-item lines="none" class="modal-form-item textarea-item">
+              <ion-textarea
+                [(ngModel)]="formDescription"
+                placeholder="Brief department scope or inventory notes…"
+                [rows]="3"
+                [maxlength]="250">
+              </ion-textarea>
+            </ion-item>
+          </div>
+
+          <!-- Actions -->
+          <div class="modal-actions-row ion-margin-top">
+            <ion-button fill="outline" color="medium" (click)="closeModal()" class="modal-cancel-btn" [disabled]="isSaving()">
+              Cancel
+            </ion-button>
+            <ion-button color="primary" (click)="saveCategory()" class="modal-submit-btn" [disabled]="isSaving()">
+              <ng-container *ngIf="!isSaving(); else savingSpinner">
+                <ion-icon name="checkmark-circle-outline" slot="start"></ion-icon>
+                {{ modalMode() === 'create' ? 'Create Category' : 'Save Changes' }}
+              </ng-container>
+              <ng-template #savingSpinner>
+                <ion-spinner name="crescent"></ion-spinner>
+              </ng-template>
+            </ion-button>
+          </div>
+        </div>
+      </ion-content>
+    </ng-template>
+  </ion-modal>
 </ion-content>

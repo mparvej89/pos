@@ -9,16 +9,18 @@ import {
   IonContent,
   IonButton,
   IonButtons,
+  IonBackButton,
   IonIcon,
-  IonList,
+  IonSearchbar,
+  IonSegment,
+  IonSegmentButton,
+  IonBadge,
+  IonModal,
   IonItem,
   IonLabel,
   IonInput,
-  IonBadge,
-  IonCard,
-  IonCardContent,
-  IonCardHeader,
-  IonCardTitle,
+  IonTextarea,
+  IonSpinner,
   IonRefresher,
   IonRefresherContent,
   ToastController,
@@ -27,12 +29,16 @@ import {
 import { addIcons } from 'ionicons';
 import {
   addOutline,
-  chevronBackOutline,
-  trashOutline,
   createOutline,
-  checkmarkOutline,
+  trashOutline,
+  checkmarkCircleOutline,
+  checkmarkCircle,
   closeOutline,
-  folderOpenOutline
+  folderOpenOutline,
+  cubeOutline,
+  pricetagOutline,
+  layersOutline,
+  searchOutline
 } from 'ionicons/icons';
 import { ProductService } from '../../../../core/services/product.service';
 import { BusinessService } from '../../../../core/services/business.service';
@@ -52,16 +58,18 @@ import { Category } from '../../../../core/models/product.model';
     IonContent,
     IonButton,
     IonButtons,
+    IonBackButton,
     IonIcon,
-    IonList,
+    IonSearchbar,
+    IonSegment,
+    IonSegmentButton,
+    IonBadge,
+    IonModal,
     IonItem,
     IonLabel,
     IonInput,
-    IonBadge,
-    IonCard,
-    IonCardContent,
-    IonCardHeader,
-    IonCardTitle,
+    IonTextarea,
+    IonSpinner,
     IonRefresher,
     IonRefresherContent
   ]
@@ -73,105 +81,186 @@ export class CategoryListPage implements OnInit {
   private toastCtrl = inject(ToastController);
   private alertCtrl = inject(AlertController);
 
-  newCategoryName = '';
-  newCategoryNameBn = '';
+  searchTerm = signal('');
+  filter = signal<'all' | 'active' | 'with_products'>('all');
+
+  // Modal State
+  isModalOpen = signal(false);
+  modalMode = signal<'create' | 'edit'>('create');
+  editingCategoryId = signal<string | null>(null);
   isSaving = signal(false);
-  editingId = signal<string | null>(null);
-  editName = '';
-  editNameBn = '';
+
+  // Form State
+  formName = '';
+  formNameBn = '';
+  formDescription = '';
+  formIsActive = true;
+  formTouched = false;
 
   readonly categories = computed(() =>
-    this.productService.categories().filter(c => !c.isDeleted)
+    this.productService.categories().filter((c) => !c.isDeleted)
   );
+
+  readonly products = computed(() =>
+    this.productService.products().filter((p) => !p.isDeleted)
+  );
+
   readonly isLoading = computed(() => this.productService.isLoading());
+
+  readonly totalCategoriesCount = computed(() => this.categories().length);
+
+  readonly activeCategoriesCount = computed(
+    () => this.categories().filter((c) => c.isActive !== false).length
+  );
+
+  readonly categoriesWithProductsCount = computed(
+    () => this.categories().filter((c) => this.getProductCount(c.id) > 0).length
+  );
+
+  readonly totalCategorizedProducts = computed(
+    () => this.products().filter((p) => !!p.categoryId).length
+  );
+
+  readonly filteredCategories = computed(() => {
+    const term = this.searchTerm().trim().toLowerCase();
+    const currentFilter = this.filter();
+    let list = this.categories();
+
+    if (currentFilter === 'active') {
+      list = list.filter((c) => c.isActive !== false);
+    } else if (currentFilter === 'with_products') {
+      list = list.filter((c) => this.getProductCount(c.id) > 0);
+    }
+
+    if (!term) return list;
+
+    return list.filter((c) => {
+      const matchName = c.name.toLowerCase().includes(term);
+      const matchBn = c.nameBn ? c.nameBn.toLowerCase().includes(term) : false;
+      const matchDesc = c.description ? c.description.toLowerCase().includes(term) : false;
+      return matchName || matchBn || matchDesc;
+    });
+  });
 
   constructor() {
     addIcons({
       addOutline,
-      chevronBackOutline,
-      trashOutline,
       createOutline,
-      checkmarkOutline,
+      trashOutline,
+      checkmarkCircleOutline,
+      checkmarkCircle,
       closeOutline,
-      folderOpenOutline
+      folderOpenOutline,
+      cubeOutline,
+      pricetagOutline,
+      layersOutline,
+      searchOutline
     });
   }
 
   async ngOnInit(): Promise<void> {
     const business = await this.businessService.getOrLoadCurrentBusiness();
     if (business) {
-      await this.productService.loadCategories(business.id);
+      await Promise.all([
+        this.productService.loadCategories(business.id),
+        this.productService.loadProducts(business.id)
+      ]);
     }
   }
 
   async handleRefresh(event: CustomEvent): Promise<void> {
     const business = await this.businessService.getOrLoadCurrentBusiness();
-    if (business) await this.productService.loadCategories(business.id);
+    if (business) {
+      await Promise.all([
+        this.productService.loadCategories(business.id),
+        this.productService.loadProducts(business.id)
+      ]);
+    }
     (event.target as HTMLIonRefresherElement).complete();
   }
 
-  async addCategory(): Promise<void> {
-    const name = this.newCategoryName.trim();
+  getProductCount(categoryId: string): number {
+    return this.products().filter((p) => p.categoryId === categoryId).length;
+  }
+
+  onSearch(event: CustomEvent): void {
+    this.searchTerm.set(event.detail.value ?? '');
+  }
+
+  onFilter(event: CustomEvent): void {
+    const val = event.detail.value as 'all' | 'active' | 'with_products';
+    this.filter.set(val || 'all');
+  }
+
+  // ── Modal Actions ──────────────────────────────────────────
+  openCreateModal(): void {
+    this.modalMode.set('create');
+    this.editingCategoryId.set(null);
+    this.formName = '';
+    this.formNameBn = '';
+    this.formDescription = '';
+    this.formIsActive = true;
+    this.formTouched = false;
+    this.isModalOpen.set(true);
+  }
+
+  openEditModal(cat: Category): void {
+    this.modalMode.set('edit');
+    this.editingCategoryId.set(cat.id);
+    this.formName = cat.name;
+    this.formNameBn = cat.nameBn ?? '';
+    this.formDescription = cat.description ?? '';
+    this.formIsActive = cat.isActive !== false;
+    this.formTouched = false;
+    this.isModalOpen.set(true);
+  }
+
+  closeModal(): void {
+    this.isModalOpen.set(false);
+  }
+
+  async saveCategory(): Promise<void> {
+    this.formTouched = true;
+    const name = this.formName.trim();
     if (!name) return;
+
     const business = await this.businessService.getOrLoadCurrentBusiness();
     if (!business) return;
+
     this.isSaving.set(true);
     try {
-      await this.productService.createCategory(business.id, {
-        name,
-        nameBn: this.newCategoryNameBn.trim() || undefined
-      });
-      this.newCategoryName = '';
-      this.newCategoryNameBn = '';
-      const toast = await this.toastCtrl.create({
-        message: `Category "${name}" created.`,
-        duration: 2000,
-        color: 'success'
-      });
-      await toast.present();
+      if (this.modalMode() === 'create') {
+        await this.productService.createCategory(business.id, {
+          name,
+          nameBn: this.formNameBn.trim() || undefined,
+          description: this.formDescription.trim() || undefined
+        });
+        const toast = await this.toastCtrl.create({
+          message: `Category "${name}" created successfully.`,
+          duration: 2500,
+          color: 'success'
+        });
+        await toast.present();
+      } else {
+        const id = this.editingCategoryId();
+        if (id) {
+          await this.productService.updateCategory(id, business.id, {
+            name,
+            nameBn: this.formNameBn.trim() || undefined,
+            description: this.formDescription.trim() || undefined
+          });
+          const toast = await this.toastCtrl.create({
+            message: `Category "${name}" updated.`,
+            duration: 2500,
+            color: 'success'
+          });
+          await toast.present();
+        }
+      }
+      this.closeModal();
     } catch {
       const toast = await this.toastCtrl.create({
-        message: 'Failed to create category.',
-        duration: 3000,
-        color: 'danger'
-      });
-      await toast.present();
-    } finally {
-      this.isSaving.set(false);
-    }
-  }
-
-  startEdit(cat: Category): void {
-    this.editingId.set(cat.id);
-    this.editName = cat.name;
-    this.editNameBn = cat.nameBn ?? '';
-  }
-
-  cancelEdit(): void {
-    this.editingId.set(null);
-    this.editName = '';
-    this.editNameBn = '';
-  }
-
-  async saveEdit(cat: Category): Promise<void> {
-    const name = this.editName.trim();
-    if (!name) return;
-    this.isSaving.set(true);
-    try {
-      await this.productService.updateCategory(cat.id, cat.businessId, {
-        name,
-        nameBn: this.editNameBn.trim() || undefined
-      });
-      this.cancelEdit();
-      const toast = await this.toastCtrl.create({
-        message: 'Category updated.',
-        duration: 2000,
-        color: 'success'
-      });
-      await toast.present();
-    } catch {
-      const toast = await this.toastCtrl.create({
-        message: 'Failed to update category.',
+        message: 'Failed to save category. Please try again.',
         duration: 3000,
         color: 'danger'
       });
@@ -182,9 +271,14 @@ export class CategoryListPage implements OnInit {
   }
 
   async confirmDelete(cat: Category): Promise<void> {
+    const productCount = this.getProductCount(cat.id);
     const alert = await this.alertCtrl.create({
       header: 'Delete Category',
-      message: `Delete "${cat.name}"? This cannot be undone.`,
+      subHeader: cat.name,
+      message:
+        productCount > 0
+          ? `This category currently has ${productCount} assigned products. Deleting it will leave those products uncategorized.`
+          : 'Are you sure you want to delete this category? This action cannot be undone.',
       buttons: [
         { text: 'Cancel', role: 'cancel' },
         {
@@ -194,8 +288,8 @@ export class CategoryListPage implements OnInit {
             try {
               await this.productService.deleteCategory(cat.id, cat.businessId);
               const toast = await this.toastCtrl.create({
-                message: 'Category deleted.',
-                duration: 2000,
+                message: `Category "${cat.name}" deleted.`,
+                duration: 2500,
                 color: 'medium'
               });
               await toast.present();
@@ -214,7 +308,7 @@ export class CategoryListPage implements OnInit {
     await alert.present();
   }
 
-  goBack(): void {
+  goProducts(): void {
     this.router.navigate(['/products']);
   }
 }
