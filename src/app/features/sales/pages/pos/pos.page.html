@@ -66,21 +66,32 @@
     <!-- ── Right Side: Cart & Checkout ───────────────────────── -->
     <div class="cart-pane">
       <div class="cart-header">
-        <div class="customer-picker">
-          <ion-icon name="person-outline"></ion-icon>
-          <ion-select
-            label="Customer"
-            [value]="selectedCustomerId()"
-            (ionChange)="selectedCustomerId.set($event.detail.value)"
-            interface="popover">
-            @for (c of customers(); track c.id) {
-              <ion-select-option [value]="c.id">
-                {{ c.name }}{{ c.isWalkIn ? ' (Default)' : (c.phone ? ' · ' + c.phone : '') }}
-              </ion-select-option>
-            }
-          </ion-select>
+        <div class="customer-picker-wrap">
+          <div class="customer-picker">
+            <ion-icon name="person-outline"></ion-icon>
+            <ion-select
+              label="Customer"
+              [value]="selectedCustomerId()"
+              (ionChange)="selectedCustomerId.set($event.detail.value)"
+              interface="popover">
+              @for (c of customers(); track c.id) {
+                <ion-select-option [value]="c.id">
+                  {{ c.name }}{{ c.isWalkIn ? ' (Default)' : (c.phone ? ' · ' + c.phone : '') }}
+                </ion-select-option>
+              }
+            </ion-select>
+          </div>
+          <ion-button
+            fill="clear"
+            color="primary"
+            size="small"
+            class="add-customer-btn"
+            title="Add New Customer"
+            (click)="openAddCustomerModal()">
+            <ion-icon name="person-add-outline" slot="icon-only"></ion-icon>
+          </ion-button>
         </div>
-        <ion-button fill="clear" color="danger" size="small" (click)="clearCart()" [disabled]="cart().length === 0">
+        <ion-button fill="clear" color="danger" size="small" (click)="clearCart()" [disabled]="cart().length === 0" title="Clear Cart">
           <ion-icon name="trash-outline" slot="icon-only"></ion-icon>
         </ion-button>
       </div>
@@ -134,7 +145,8 @@
             type="number"
             inputmode="decimal"
             placeholder="0.00"
-            [(ngModel)]="invoiceDiscountStr"
+            [value]="invoiceDiscountStr()"
+            (ionInput)="invoiceDiscountStr.set(($event.detail.value ?? '').toString())"
             class="discount-input">
           </ion-input>
         </div>
@@ -204,7 +216,7 @@
               </ion-segment-button>
               <ion-segment-button value="DUE">
                 <ion-icon name="wallet-outline"></ion-icon>
-                <ion-label>Credit/Due</ion-label>
+                <ion-label>Credit</ion-label>
               </ion-segment-button>
             </ion-segment>
           </div>
@@ -218,7 +230,8 @@
                   labelPlacement="stacked"
                   type="number"
                   inputmode="decimal"
-                  [(ngModel)]="paidAmountStr"
+                  [value]="paidAmountStr()"
+                  (ionInput)="paidAmountStr.set(($event.detail.value ?? '').toString())"
                   class="paid-input">
                 </ion-input>
               </ion-item>
@@ -264,6 +277,100 @@
             [disabled]="isProcessing()">
             <ion-icon name="checkmark-circle-outline" slot="start"></ion-icon>
             {{ isProcessing() ? 'Processing Invoice…' : 'Complete Sale' }}
+          </ion-button>
+        </div>
+      </ion-content>
+    </ng-template>
+  </ion-modal>
+
+  <!-- ── Quick Add Customer Modal ──────────────────────────── -->
+  <ion-modal [isOpen]="isAddCustomerOpen()" (didDismiss)="isAddCustomerOpen.set(false)" class="quick-customer-modal">
+    <ng-template>
+      <ion-header>
+        <ion-toolbar color="primary">
+          <ion-title>Quick Add Customer</ion-title>
+          <ion-buttons slot="end">
+            <ion-button (click)="isAddCustomerOpen.set(false)">
+              <ion-icon name="close-outline" slot="icon-only"></ion-icon>
+            </ion-button>
+          </ion-buttons>
+        </ion-toolbar>
+      </ion-header>
+
+      <ion-content class="quick-cust-content ion-padding">
+        <div class="quick-cust-container">
+          <ion-item lines="none" class="form-item">
+            <ion-input
+              label="Customer Name *"
+              labelPlacement="stacked"
+              placeholder="e.g. Rahim Ahmed"
+              [value]="newCustomerName()"
+              (ionInput)="newCustomerName.set(($event.detail.value ?? '').toString())"
+              required>
+            </ion-input>
+          </ion-item>
+
+          <ion-item lines="none" class="form-item ion-margin-top">
+            <ion-input
+              label="Company Name (Optional)"
+              labelPlacement="stacked"
+              placeholder="e.g. Bengal Traders"
+              [value]="newCustomerCompany()"
+              (ionInput)="newCustomerCompany.set(($event.detail.value ?? '').toString())">
+            </ion-input>
+          </ion-item>
+
+          <div class="phone-input-row ion-margin-top">
+            <div class="phone-dial-box">
+              <ion-item lines="none" class="form-item">
+                <ion-select
+                  label="Country"
+                  labelPlacement="stacked"
+                  [value]="newCustomerPhoneCode()"
+                  (ionChange)="newCustomerPhoneCode.set($event.detail.value)"
+                  interface="action-sheet">
+                  @for (dc of dialCodes; track dc.code) {
+                    <ion-select-option [value]="dc.code">
+                      {{ dc.flag }} {{ dc.dialCode }} ({{ dc.code }})
+                    </ion-select-option>
+                  }
+                </ion-select>
+              </ion-item>
+            </div>
+            <div class="phone-number-box">
+              <ion-item lines="none" class="form-item">
+                <ion-input
+                  label="Phone Number"
+                  labelPlacement="stacked"
+                  type="tel"
+                  inputmode="numeric"
+                  placeholder="Digits only"
+                  [value]="newCustomerPhoneNational()"
+                  (ionInput)="newCustomerPhoneNational.set(($event.detail.value ?? '').toString())">
+                </ion-input>
+              </ion-item>
+            </div>
+          </div>
+
+          <ion-item lines="none" class="form-item ion-margin-top">
+            <ion-input
+              label="Address / Area (Optional)"
+              labelPlacement="stacked"
+              placeholder="e.g. Shop #4, Market Area"
+              [value]="newCustomerAddress()"
+              (ionInput)="newCustomerAddress.set(($event.detail.value ?? '').toString())">
+            </ion-input>
+          </ion-item>
+
+          <ion-button
+            expand="block"
+            size="large"
+            color="primary"
+            class="ion-margin-top"
+            (click)="saveNewCustomer()"
+            [disabled]="isSavingCustomer()">
+            <ion-icon name="checkmark-circle-outline" slot="start"></ion-icon>
+            {{ isSavingCustomer() ? 'Saving Customer…' : 'Save & Select Customer' }}
           </ion-button>
         </div>
       </ion-content>

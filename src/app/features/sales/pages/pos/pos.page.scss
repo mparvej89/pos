@@ -118,16 +118,37 @@
     align-items: center;
     padding: 8px 12px;
     border-bottom: 1px solid #e2e8f0;
+    gap: 8px;
 
-    .customer-picker {
+    .customer-picker-wrap {
       display: flex;
       align-items: center;
       gap: 6px;
       flex: 1;
 
-      ion-icon {
-        font-size: 18px;
-        color: #2563eb;
+      .customer-picker {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        flex: 1;
+
+        ion-icon {
+          font-size: 18px;
+          color: #2563eb;
+        }
+
+        ion-select {
+          width: 100%;
+          font-size: 13.5px;
+          font-weight: 600;
+        }
+      }
+
+      .add-customer-btn {
+        --padding-start: 6px;
+        --padding-end: 6px;
+        height: 32px;
+        font-size: 16px;
       }
     }
   }
@@ -312,5 +333,46 @@
 
     .text-success { color: #16a34a; }
     .text-danger { color: #dc2626; }
+  }
+}
+
+/* Quick Add Customer Modal */
+.quick-customer-modal {
+  --max-width: 480px;
+  --border-radius: 16px;
+}
+
+.quick-cust-content {
+  --background: #f8fafc;
+}
+
+.quick-cust-container {
+  max-width: 440px;
+  margin: 0 auto;
+
+  .form-item {
+    --background: #ffffff;
+    --border-radius: 8px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    transition: all 0.2s ease;
+
+    &.item-has-focus {
+      border-color: #2563eb;
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+    }
+  }
+
+  .phone-input-row {
+    display: flex;
+    gap: 8px;
+
+    .phone-dial-box {
+      flex: 0 0 130px;
+    }
+
+    .phone-number-box {
+      flex: 1;
+    }
   }
 }

@@ -44,7 +44,8 @@ import {
   cardOutline,
   phonePortraitOutline,
   cashOutline,
-  printOutline
+  printOutline,
+  personAddOutline
 } from 'ionicons/icons';
 import { ProductService } from '../../../../core/services/product.service';
 import { CustomerService } from '../../../../core/services/customer.service';
@@ -52,6 +53,7 @@ import { SalesService } from '../../../../core/services/sales.service';
 import { BusinessService } from '../../../../core/services/business.service';
 import { Product } from '../../../../core/models/product.model';
 import { Customer } from '../../../../core/models/customer.model';
+import { SUPPORTED_DIAL_CODES, CountryDialCode } from '../../../../core/models/business.model';
 import { SaleLine, PaymentMethod, SalePayment } from '../../../../core/models/sale.model';
 import { MathEngine } from '../../../../core/utils/math-engine';
 import { buildSaleLine, computeSaleTotals } from '../../../../core/utils/sales-calc';
@@ -117,13 +119,23 @@ export class PosPage implements OnInit {
 
   cart = signal<PosCartItem[]>([]);
   selectedCustomerId = signal<string>('');
-  invoiceDiscountStr = '';
+  invoiceDiscountStr = signal('');
   isCheckoutOpen = false;
   isProcessing = signal(false);
 
+  // Quick Add Customer modal state
+  isAddCustomerOpen = signal(false);
+  newCustomerName = signal('');
+  newCustomerCompany = signal('');
+  newCustomerPhoneCode = signal('BD');
+  newCustomerPhoneNational = signal('');
+  newCustomerAddress = signal('');
+  isSavingCustomer = signal(false);
+  readonly dialCodes = SUPPORTED_DIAL_CODES;
+
   // Payment modal state
   selectedPaymentMethod: PaymentMethod = 'CASH';
-  paidAmountStr = '';
+  paidAmountStr = signal('');
   transactionRef = '';
   paymentNotes = '';
 
@@ -170,14 +182,14 @@ export class PosPage implements OnInit {
   readonly totals = computed(() => {
     const business = this.businessService.currentBusiness();
     const taxPercent = business?.taxRatePercentScaled ?? 0;
-    const invDiscountMinor = MathEngine.decimalToMinor(this.invoiceDiscountStr || '0');
+    const invDiscountMinor = MathEngine.decimalToMinor(this.invoiceDiscountStr() || '0');
     const dummyPayment: SalePayment[] = [];
     return computeSaleTotals(this.cartLines(), invDiscountMinor, taxPercent, dummyPayment);
   });
 
   readonly checkoutTotals = computed(() => {
     const totalMinor = this.totals().totalMinor;
-    const paidMinor = MathEngine.decimalToMinor(this.paidAmountStr || '0');
+    const paidMinor = MathEngine.decimalToMinor(this.paidAmountStr() || '0');
     let changeMinor = 0;
     let dueMinor = 0;
     if (paidMinor >= totalMinor) {
@@ -198,6 +210,7 @@ export class PosPage implements OnInit {
       checkmarkCircleOutline,
       closeOutline,
       personOutline,
+      personAddOutline,
       receiptOutline,
       walletOutline,
       cardOutline,
@@ -289,7 +302,58 @@ export class PosPage implements OnInit {
 
   clearCart(): void {
     this.cart.set([]);
-    this.invoiceDiscountStr = '';
+    this.invoiceDiscountStr.set('');
+  }
+
+  // ------------------------------------------------------------- Quick Add Customer
+  openAddCustomerModal(): void {
+    this.newCustomerName.set('');
+    this.newCustomerCompany.set('');
+    this.newCustomerPhoneNational.set('');
+    this.newCustomerAddress.set('');
+    const biz = this.businessService.currentBusiness();
+    if (biz?.address?.country === 'India' || biz?.currencyCode === 'INR') {
+      this.newCustomerPhoneCode.set('IN');
+    } else {
+      this.newCustomerPhoneCode.set('BD');
+    }
+    this.isAddCustomerOpen.set(true);
+  }
+
+  async saveNewCustomer(): Promise<void> {
+    const business = this.businessService.currentBusiness();
+    if (!business) return;
+    const name = this.newCustomerName().trim();
+    if (!name) {
+      await this.toast('Customer name is required.', 'warning');
+      return;
+    }
+
+    this.isSavingCustomer.set(true);
+    try {
+      const dial = this.dialCodes.find((d) => d.code === this.newCustomerPhoneCode()) || this.dialCodes[0];
+      const natPhone = this.newCustomerPhoneNational().trim();
+      const fullPhone = natPhone ? `${dial.dialCode}${natPhone}` : undefined;
+
+      const created = await this.customerService.createCustomer(business.id, {
+        name,
+        companyName: this.newCustomerCompany().trim() || undefined,
+        phone: fullPhone,
+        phoneCountryCode: dial.dialCode,
+        phoneNational: natPhone || undefined,
+        address: this.newCustomerAddress().trim() || undefined,
+        openingReceivableMinor: 0,
+        isActive: true
+      });
+
+      this.selectedCustomerId.set(created.id);
+      this.isAddCustomerOpen.set(false);
+      await this.toast(`Customer "${created.name}" added and selected.`, 'success');
+    } catch (err) {
+      await this.toast(err instanceof Error ? err.message : 'Failed to create customer.', 'danger');
+    } finally {
+      this.isSavingCustomer.set(false);
+    }
   }
 
   // ------------------------------------------------------------- Checkout
@@ -298,7 +362,7 @@ export class PosPage implements OnInit {
       this.toast('Cart is empty.', 'warning');
       return;
     }
-    this.paidAmountStr = MathEngine.minorToDecimalString(this.totals().totalMinor);
+    this.paidAmountStr.set(MathEngine.minorToDecimalString(this.totals().totalMinor));
     this.selectedPaymentMethod = 'CASH';
     this.transactionRef = '';
     this.paymentNotes = '';
@@ -306,11 +370,12 @@ export class PosPage implements OnInit {
   }
 
   setExactAmount(): void {
-    this.paidAmountStr = MathEngine.minorToDecimalString(this.totals().totalMinor);
+    this.paidAmountStr.set(MathEngine.minorToDecimalString(this.totals().totalMinor));
+    this.selectedPaymentMethod = 'CASH';
   }
 
   setZeroAmount(): void {
-    this.paidAmountStr = '0.00';
+    this.paidAmountStr.set('0.00');
     this.selectedPaymentMethod = 'DUE';
   }
 
@@ -352,7 +417,7 @@ export class PosPage implements OnInit {
         isWalkIn: customer.isWalkIn,
         saleDate: today,
         lines: this.cartLines(),
-        invoiceDiscountMinor: MathEngine.decimalToMinor(this.invoiceDiscountStr || '0'),
+        invoiceDiscountMinor: MathEngine.decimalToMinor(this.invoiceDiscountStr() || '0'),
         taxPercentScaled: business.taxRatePercentScaled || 0,
         payments,
         branchId: business.defaultBranchId,
@@ -367,7 +432,7 @@ export class PosPage implements OnInit {
 
       const toast = await this.toastCtrl.create({
         message: `Invoice ${sale.invoiceNumber} completed successfully!`,
-        duration: 3500,
+        duration: 5000,
         color: 'success',
         buttons: [
           {
