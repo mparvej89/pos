@@ -70,7 +70,8 @@
           <div class="customer-picker">
             <ion-icon name="person-outline"></ion-icon>
             <ion-select
-              label="Customer"
+              aria-label="Customer"
+              placeholder="Select Customer"
               [value]="selectedCustomerId()"
               (ionChange)="selectedCustomerId.set($event.detail.value)"
               interface="popover">
@@ -91,7 +92,14 @@
             <ion-icon name="person-add-outline" slot="icon-only"></ion-icon>
           </ion-button>
         </div>
-        <ion-button fill="clear" color="danger" size="small" (click)="clearCart()" [disabled]="cart().length === 0" title="Clear Cart">
+        <ion-button
+          fill="clear"
+          color="danger"
+          size="small"
+          class="clear-cart-btn"
+          (click)="clearCart()"
+          [disabled]="cart().length === 0"
+          title="Clear Cart">
           <ion-icon name="trash-outline" slot="icon-only"></ion-icon>
         </ion-button>
       </div>
