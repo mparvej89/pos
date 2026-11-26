@@ -1,133 +1,322 @@
-<ion-header [translucent]="true">
-  <ion-toolbar>
+<ion-header class="ion-no-border modern-header">
+  <ion-toolbar class="header-toolbar">
     <ion-buttons slot="start">
-      <ion-button fill="clear" (click)="goBack()">
-        <ion-icon name="chevron-back-outline" slot="icon-only"></ion-icon>
+      <ion-back-button defaultHref="/products" class="back-nav-btn"></ion-back-button>
+    </ion-buttons>
+    <div class="header-title-wrap">
+      <h1 class="header-main-title">Units of Measure</h1>
+      <span class="header-sub-title">Base units, secondary packaging scales, and rational conversion ratios</span>
+    </div>
+    <ion-buttons slot="end" class="header-actions">
+      <ion-button fill="outline" color="medium" (click)="goProducts()" class="header-btn-secondary" title="View Products">
+        <ion-icon name="cube-outline" slot="start"></ion-icon>
+        <span class="btn-text">Products</span>
+      </ion-button>
+      <ion-button fill="solid" color="primary" (click)="openCreateModal()" class="header-btn-primary" title="Create New Unit">
+        <ion-icon name="add-outline" slot="start"></ion-icon>
+        <span class="btn-text">New Unit</span>
       </ion-button>
     </ion-buttons>
-    <ion-title>Units of Measure</ion-title>
+  </ion-toolbar>
+
+  <ion-toolbar class="search-toolbar">
+    <ion-searchbar
+      placeholder="Search units by name, short code, or Bengali name…"
+      [debounce]="200"
+      (ionInput)="onSearch($event)"
+      animated="false"
+      class="custom-searchbar">
+    </ion-searchbar>
+  </ion-toolbar>
+
+  <ion-toolbar class="filter-toolbar">
+    <ion-segment [value]="filter()" (ionChange)="onFilter($event)" [scrollable]="true" class="custom-segment">
+      <ion-segment-button value="all">
+        <ion-label>All ({{ totalUnitsCount() }})</ion-label>
+      </ion-segment-button>
+      <ion-segment-button value="base">
+        <ion-label>
+          Base Units
+          @if (baseUnitsCount() > 0) {
+            <ion-badge color="primary" class="segment-badge">{{ baseUnitsCount() }}</ion-badge>
+          }
+        </ion-label>
+      </ion-segment-button>
+      <ion-segment-button value="derived">
+        <ion-label>
+          Derived Units
+          @if (derivedUnitsCount() > 0) {
+            <ion-badge color="secondary" class="segment-badge">{{ derivedUnitsCount() }}</ion-badge>
+          }
+        </ion-label>
+      </ion-segment-button>
+    </ion-segment>
   </ion-toolbar>
 </ion-header>
 
-<ion-content [fullscreen]="true">
+<ion-content [fullscreen]="true" class="modern-page-content">
   <ion-refresher slot="fixed" (ionRefresh)="handleRefresh($event)">
     <ion-refresher-content></ion-refresher-content>
   </ion-refresher>
 
-  <!-- Add Unit Card -->
-  <ion-card class="add-card">
-    <ion-card-header>
-      <ion-card-title>Add Unit</ion-card-title>
-    </ion-card-header>
-    <ion-card-content>
-      <ion-list lines="none">
-        <ion-item>
-          <ion-label position="stacked">Unit Name <span class="required">*</span></ion-label>
-          <ion-input [(ngModel)]="newName" placeholder="e.g. Piece, Box, Kilogram" clearInput="true"></ion-input>
-        </ion-item>
-        <ion-item>
-          <ion-label position="stacked">Short Code <span class="required">*</span></ion-label>
-          <ion-input [(ngModel)]="newShortCode" placeholder="e.g. PCS, BOX, KG" [maxlength]="6" style="text-transform:uppercase"></ion-input>
-        </ion-item>
-        <ion-item>
-          <ion-label>Is Base Unit</ion-label>
-          <ion-toggle [(ngModel)]="newIsBase" slot="end"></ion-toggle>
-        </ion-item>
-
-        @if (!newIsBase) {
-          <ion-item>
-            <ion-label position="stacked">Base Unit <span class="required">*</span></ion-label>
-            <ion-select [(ngModel)]="newBaseUnitId" placeholder="Select base unit">
-              @for (u of baseUnits(); track u.id) {
-                <ion-select-option [value]="u.id">{{ u.name }} ({{ u.shortCode }})</ion-select-option>
-              }
-            </ion-select>
-          </ion-item>
-
-          <ion-item>
-            <ion-label position="stacked">Conversion: 1 {{ newShortCode || '?' }} =</ion-label>
-            <ion-grid class="conversion-grid">
-              <ion-row>
-                <ion-col size="5">
-                  <ion-input type="number" [(ngModel)]="newNumerator" min="1" placeholder="Numerator (e.g. 12)"></ion-input>
-                </ion-col>
-                <ion-col size="2" class="divider-col"><span>/</span></ion-col>
-                <ion-col size="5">
-                  <ion-input type="number" [(ngModel)]="newDenominator" min="1" placeholder="Denominator (e.g. 1)"></ion-input>
-                </ion-col>
-              </ion-row>
-            </ion-grid>
-          </ion-item>
-
-          @if (conversionPreview) {
-            <ion-item lines="none">
-              <ion-note color="primary" class="preview-note">
-                <ion-icon name="swap-horizontal-outline"></ion-icon>
-                {{ conversionPreview }}
-              </ion-note>
-            </ion-item>
-          }
-        }
-      </ion-list>
-
-      <ion-button expand="block" (click)="addUnit()" [disabled]="!newName.trim() || !newShortCode.trim() || isSaving()" class="add-btn">
-        <ion-icon name="add-outline" slot="start"></ion-icon>
-        {{ isSaving() ? 'Saving…' : 'Add Unit' }}
-      </ion-button>
-    </ion-card-content>
-  </ion-card>
-
-  <!-- Units List -->
-  <ion-card>
-    <ion-card-header>
-      <ion-card-title>
-        All Units
-        <ion-badge color="primary" class="count-badge">{{ units().length }}</ion-badge>
-      </ion-card-title>
-    </ion-card-header>
-    <ion-card-content class="no-padding">
-      @if (isLoading()) {
-        <div class="state-msg"><p>Loading…</p></div>
-      } @else if (units().length === 0) {
-        <div class="state-msg">
-          <ion-icon name="scale-outline" class="empty-icon"></ion-icon>
-          <p>No units yet. Add a base unit first (e.g. Piece).</p>
+  <div class="list-container">
+    <!-- ── KPI Metric Highlights ──────────────────────────────── -->
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-icon-wrap primary">
+          <ion-icon name="scale-outline"></ion-icon>
         </div>
-      } @else {
-        <!-- Base units -->
-        <div class="list-section-header">Base Units</div>
-        <ion-list lines="full">
-          @for (unit of baseUnits(); track unit.id) {
-            <ion-item>
-              <ion-label>
-                <h3>{{ unit.name }} <ion-badge color="primary" class="base-badge">Base</ion-badge></h3>
-                <p>{{ unit.shortCode }}</p>
-              </ion-label>
-              <ion-button fill="clear" color="danger" slot="end" (click)="confirmDelete(unit)">
-                <ion-icon name="trash-outline" slot="icon-only"></ion-icon>
-              </ion-button>
-            </ion-item>
-          }
-        </ion-list>
+        <div class="kpi-content">
+          <span class="kpi-label">Total Units</span>
+          <span class="kpi-val">{{ totalUnitsCount() }} Units</span>
+          <span class="kpi-sub">Standard &amp; derived packaging</span>
+        </div>
+      </div>
 
-        <!-- Derived units -->
-        @if (derivedUnits().length > 0) {
-          <div class="list-section-header">Derived Units</div>
-          <ion-list lines="full">
-            @for (unit of derivedUnits(); track unit.id) {
-              <ion-item>
-                <ion-label>
-                  <h3>{{ unit.name }} ({{ unit.shortCode }})</h3>
-                  <p class="conversion-label">{{ formatConversion(unit) }}</p>
-                </ion-label>
-                <ion-button fill="clear" color="danger" slot="end" (click)="confirmDelete(unit)">
+      <div class="kpi-card">
+        <div class="kpi-icon-wrap success">
+          <ion-icon name="checkmark-circle-outline"></ion-icon>
+        </div>
+        <div class="kpi-content">
+          <span class="kpi-label">Base Units</span>
+          <span class="kpi-val success">{{ baseUnitsCount() }} Primary</span>
+          <span class="kpi-sub">Integer stock ledger baselines</span>
+        </div>
+      </div>
+
+      <div class="kpi-card">
+        <div class="kpi-icon-wrap purple">
+          <ion-icon name="swap-horizontal-outline"></ion-icon>
+        </div>
+        <div class="kpi-content">
+          <span class="kpi-label">Derived Units</span>
+          <span class="kpi-val purple">{{ derivedUnitsCount() }} Conversions</span>
+          <span class="kpi-sub">Boxes, packs, cartons, dozens</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Loading State ──────────────────────────────────────── -->
+    @if (isLoading()) {
+      <div class="loading-wrap">
+        <ion-spinner name="crescent" color="primary"></ion-spinner>
+        <p>Loading units of measure…</p>
+      </div>
+    }
+
+    <!-- ── Empty State ────────────────────────────────────────── -->
+    @if (!isLoading() && filteredUnits().length === 0) {
+      <div class="empty-state-card">
+        <div class="empty-icon-wrap">
+          <ion-icon name="scale-outline"></ion-icon>
+        </div>
+        <h3>{{ units().length === 0 ? 'No Units Registered' : 'No Matching Units' }}</h3>
+        <p>{{ units().length === 0 ? 'Define your primary measurement units (Piece, Kilogram, Meter) to begin tracking inventory.' : 'No unit matches your search or filter. Try a different query.' }}</p>
+        @if (units().length === 0) {
+          <ion-button color="primary" class="empty-action-btn" (click)="openCreateModal()">
+            <ion-icon name="add-outline" slot="start"></ion-icon>
+            Create Base Unit
+          </ion-button>
+        }
+      </div>
+    }
+
+    <!-- ── Unit Cards Grid ────────────────────────────────────── -->
+    @if (!isLoading() && filteredUnits().length > 0) {
+      <div class="unit-grid">
+        @for (unit of filteredUnits(); track unit.id) {
+          <div class="unit-card" [class.is-base]="unit.isBaseUnit">
+            <div class="card-top">
+              <div class="unit-avatar" [class.is-base]="unit.isBaseUnit">
+                <span class="avatar-code">{{ unit.shortCode }}</span>
+              </div>
+              <div class="unit-main-info">
+                <div class="unit-title-row">
+                  <h3 class="unit-name">{{ unit.name }}</h3>
+                  @if (unit.isBaseUnit) {
+                    <ion-badge color="primary" class="status-badge">Base Unit</ion-badge>
+                  } @else {
+                    <ion-badge color="secondary" class="status-badge">Derived</ion-badge>
+                  }
+                </div>
+                @if (unit.nameBn) {
+                  <p class="unit-bn">{{ unit.nameBn }}</p>
+                }
+                <div class="conversion-tag">
+                  <ion-icon name="swap-horizontal-outline"></ion-icon>
+                  <span>{{ formatConversion(unit) }}</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="card-stats">
+              <div class="stat-pill">
+                <ion-icon name="cube-outline"></ion-icon>
+                <span>{{ getProductCount(unit.id) }} Linked Product(s)</span>
+              </div>
+              @if (!unit.isBaseUnit) {
+                <div class="stat-pill ratio">
+                  <span>Scale Ratio: {{ unit.rationalNumerator }}/{{ unit.rationalDenominator }}</span>
+                </div>
+              }
+            </div>
+
+            <div class="card-footer">
+              <span class="unit-type">{{ unit.isBaseUnit ? 'Primary Scale Unit' : 'Derived Packaging Unit' }}</span>
+              <div class="card-actions">
+                <ion-button fill="clear" color="primary" size="small" (click)="openEditModal(unit)" class="action-btn" title="Edit Unit">
+                  <ion-icon name="create-outline" slot="icon-only"></ion-icon>
+                </ion-button>
+                <ion-button fill="clear" color="danger" size="small" (click)="confirmDelete(unit)" class="action-btn" title="Delete Unit">
                   <ion-icon name="trash-outline" slot="icon-only"></ion-icon>
                 </ion-button>
-              </ion-item>
-            }
-          </ion-list>
+              </div>
+            </div>
+          </div>
         }
-      }
-    </ion-card-content>
-  </ion-card>
+      </div>
+    }
+  </div>
+
+  <!-- ── Create / Edit Modal ─────────────────────────────────── -->
+  <ion-modal [isOpen]="isModalOpen()" (didDismiss)="closeModal()" class="custom-form-modal">
+    <ng-template>
+      <div class="modal-wrapper">
+        <div class="modal-header">
+          <div class="modal-title-group">
+            <h2>{{ modalMode() === 'create' ? 'Create Unit of Measure' : 'Edit Unit of Measure' }}</h2>
+            <p>{{ modalMode() === 'create' ? 'Define a base counting unit or secondary packaging ratio' : 'Update unit naming, codes, and conversion ratios' }}</p>
+          </div>
+          <ion-button fill="clear" color="medium" (click)="closeModal()" class="modal-close-btn">
+            <ion-icon name="close-outline" slot="icon-only"></ion-icon>
+          </ion-button>
+        </div>
+
+        <div class="modal-body">
+          <form (ngSubmit)="saveModal()" class="modern-form">
+            <div class="form-row">
+              <div class="form-group flex-2" [class.has-error]="formTouched && !formName.trim()">
+                <label class="form-label">
+                  Unit Name <span class="required">*</span>
+                </label>
+                <ion-input
+                  [(ngModel)]="formName"
+                  name="unitName"
+                  placeholder="e.g. Piece, Box, Kilogram, Carton"
+                  class="form-input"
+                  [clearInput]="true">
+                </ion-input>
+                @if (formTouched && !formName.trim()) {
+                  <span class="error-msg">Unit name is required.</span>
+                }
+              </div>
+
+              <div class="form-group flex-1" [class.has-error]="formTouched && !formShortCode.trim()">
+                <label class="form-label">
+                  Short Code <span class="required">*</span>
+                </label>
+                <ion-input
+                  [(ngModel)]="formShortCode"
+                  name="unitShortCode"
+                  placeholder="e.g. PCS, BOX"
+                  [maxlength]="6"
+                  class="form-input uppercase-input"
+                  [clearInput]="true">
+                </ion-input>
+                @if (formTouched && !formShortCode.trim()) {
+                  <span class="error-msg">Code required.</span>
+                }
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Bengali Name (Optional)</label>
+              <ion-input
+                [(ngModel)]="formNameBn"
+                name="unitNameBn"
+                placeholder="e.g. পিস, বক্স, কেজি, ডজন"
+                class="form-input"
+                [clearInput]="true">
+              </ion-input>
+            </div>
+
+            <div class="toggle-card">
+              <div class="toggle-info">
+                <span class="toggle-title">Is Base Unit</span>
+                <span class="toggle-sub">Base units represent the fundamental integer counting standard for stock ledger calculations.</span>
+              </div>
+              <ion-toggle [(ngModel)]="formIsBase" name="formIsBase" slot="end"></ion-toggle>
+            </div>
+
+            @if (!formIsBase) {
+              <div class="conversion-config-box">
+                <div class="form-group">
+                  <label class="form-label">
+                    Base Unit for Conversion <span class="required">*</span>
+                  </label>
+                  <ion-select
+                    [(ngModel)]="formBaseUnitId"
+                    name="formBaseUnitId"
+                    placeholder="Select primary base unit"
+                    interface="popover"
+                    class="form-select">
+                    @for (b of baseUnits(); track b.id) {
+                      <ion-select-option [value]="b.id">{{ b.name }} ({{ b.shortCode }})</ion-select-option>
+                    }
+                  </ion-select>
+                </div>
+
+                <div class="ratio-inputs-row">
+                  <div class="ratio-input-wrap">
+                    <label class="form-label">Numerator (Scale)</label>
+                    <ion-input
+                      type="number"
+                      [(ngModel)]="formNumerator"
+                      name="formNumerator"
+                      min="1"
+                      class="form-input">
+                    </ion-input>
+                  </div>
+                  <div class="ratio-divider">/</div>
+                  <div class="ratio-input-wrap">
+                    <label class="form-label">Denominator</label>
+                    <ion-input
+                      type="number"
+                      [(ngModel)]="formDenominator"
+                      name="formDenominator"
+                      min="1"
+                      class="form-input">
+                    </ion-input>
+                  </div>
+                </div>
+
+                @if (conversionPreview) {
+                  <div class="preview-banner">
+                    <ion-icon name="swap-horizontal-outline"></ion-icon>
+                    <span>{{ conversionPreview }}</span>
+                  </div>
+                }
+              </div>
+            }
+          </form>
+        </div>
+
+        <div class="modal-footer">
+          <ion-button fill="outline" color="medium" (click)="closeModal()" class="btn-cancel" [disabled]="isSaving()">
+            Cancel
+          </ion-button>
+          <ion-button
+            fill="solid"
+            color="primary"
+            (click)="saveModal()"
+            class="btn-submit"
+            [disabled]="isSaving() || (formTouched && (!formName.trim() || !formShortCode.trim()))">
+            <ion-spinner *ngIf="isSaving()" name="crescent" slot="start"></ion-spinner>
+            <ion-icon *ngIf="!isSaving()" [name]="modalMode() === 'create' ? 'add-outline' : 'checkmark-circle-outline'" slot="start"></ion-icon>
+            {{ isSaving() ? 'Saving…' : (modalMode() === 'create' ? 'Create Unit' : 'Save Changes') }}
+          </ion-button>
+        </div>
+      </div>
+    </ng-template>
+  </ion-modal>
 </ion-content>

@@ -186,9 +186,15 @@
     .clear-cart-btn {
       --padding-start: 6px;
       --padding-end: 6px;
+      margin: 0;
       height: 34px;
+      width: 34px;
       min-width: 34px;
+      max-width: 34px;
       flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
     }
   }
 
@@ -233,10 +239,16 @@
 
   .cart-row-info {
     flex: 1;
+    min-width: 0;
+    padding-right: 6px;
+
     .title {
       font-size: 13px;
       font-weight: 700;
       color: #0f172a;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
     .price-calc {
       font-size: 11px;
@@ -248,6 +260,7 @@
     display: flex;
     align-items: center;
     gap: 4px;
+    flex-shrink: 0;
 
     .qty-badge {
       font-size: 13px;
@@ -258,10 +271,32 @@
   }
 
   .cart-row-total {
-    min-width: 70px;
-    text-align: right;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 4px;
+    flex-shrink: 0;
     font-size: 13px;
     color: #0f172a;
+
+    .cart-row-del-btn {
+      --padding-start: 2px;
+      --padding-end: 2px;
+      height: 28px;
+      width: 28px;
+      min-width: 28px;
+      margin: 0;
+      color: #94a3b8;
+      transition: color 0.15s ease;
+
+      &:hover {
+        color: #ef4444;
+      }
+
+      ion-icon {
+        font-size: 16px;
+      }
+    }
   }
 }
 

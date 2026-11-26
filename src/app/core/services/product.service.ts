@@ -297,6 +297,38 @@ export class ProductService {
     return unit;
   }
 
+  async updateUnit(
+    id: string,
+    businessId: string,
+    params: {
+      name: string;
+      shortCode: string;
+      nameBn?: string;
+      isBaseUnit: boolean;
+      baseUnitId?: string | null;
+      rationalNumerator: number;
+      rationalDenominator: number;
+    }
+  ): Promise<void> {
+    const now = new Date().toISOString();
+    const factorScaled = Math.round((params.rationalNumerator / params.rationalDenominator) * 10000);
+    const updates: Partial<Unit> = {
+      name: params.name.trim(),
+      nameBn: params.nameBn?.trim() || undefined,
+      shortCode: params.shortCode.trim().toUpperCase(),
+      isBaseUnit: params.isBaseUnit,
+      baseUnitId: params.isBaseUnit ? null : (params.baseUnitId ?? null),
+      rationalNumerator: params.rationalNumerator,
+      rationalDenominator: params.rationalDenominator,
+      conversionFactorScaled: factorScaled,
+      updatedAt: now
+    };
+    await updateDoc(doc(this.db, `businesses/${businessId}/units`, id), updates as any);
+    this.unitsSignal.update((units) =>
+      units.map((u) => (u.id === id ? { ...u, ...updates } : u))
+    );
+  }
+
   async deleteUnit(id: string, businessId: string): Promise<void> {
     const now = new Date().toISOString();
     await updateDoc(doc(this.db, `businesses/${businessId}/units`, id), {

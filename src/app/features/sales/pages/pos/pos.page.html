@@ -131,6 +131,15 @@
 
             <div class="cart-row-total">
               <strong>{{ currency() }} {{ format(item.qty * item.unitPriceMinor - item.discountMinor) }}</strong>
+              <ion-button
+                fill="clear"
+                color="medium"
+                size="small"
+                class="cart-row-del-btn"
+                (click)="removeFromCart(idx)"
+                title="Remove item">
+                <ion-icon name="trash-outline" slot="icon-only"></ion-icon>
+              </ion-button>
             </div>
           </div>
         }

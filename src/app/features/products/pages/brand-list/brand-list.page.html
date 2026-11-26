@@ -1,93 +1,225 @@
-<ion-header [translucent]="true">
-  <ion-toolbar>
+<ion-header class="ion-no-border modern-header">
+  <ion-toolbar class="header-toolbar">
     <ion-buttons slot="start">
-      <ion-button fill="clear" (click)="goBack()">
-        <ion-icon name="chevron-back-outline" slot="icon-only"></ion-icon>
+      <ion-back-button defaultHref="/products" class="back-nav-btn"></ion-back-button>
+    </ion-buttons>
+    <div class="header-title-wrap">
+      <h1 class="header-main-title">Product Brands</h1>
+      <span class="header-sub-title">Manufacturer labels, OEM lines, and trade brand registry</span>
+    </div>
+    <ion-buttons slot="end" class="header-actions">
+      <ion-button fill="outline" color="medium" (click)="goProducts()" class="header-btn-secondary" title="View Products">
+        <ion-icon name="cube-outline" slot="start"></ion-icon>
+        <span class="btn-text">Products</span>
+      </ion-button>
+      <ion-button fill="solid" color="primary" (click)="openCreateModal()" class="header-btn-primary" title="Create New Brand">
+        <ion-icon name="add-outline" slot="start"></ion-icon>
+        <span class="btn-text">New Brand</span>
       </ion-button>
     </ion-buttons>
-    <ion-title>Brands</ion-title>
+  </ion-toolbar>
+
+  <ion-toolbar class="search-toolbar">
+    <ion-searchbar
+      placeholder="Search brands by name or description…"
+      [debounce]="200"
+      (ionInput)="onSearch($event)"
+      animated="false"
+      class="custom-searchbar">
+    </ion-searchbar>
+  </ion-toolbar>
+
+  <ion-toolbar class="filter-toolbar">
+    <ion-segment [value]="filter()" (ionChange)="onFilter($event)" [scrollable]="true" class="custom-segment">
+      <ion-segment-button value="all">
+        <ion-label>All ({{ totalBrandsCount() }})</ion-label>
+      </ion-segment-button>
+      <ion-segment-button value="with_products">
+        <ion-label>
+          With Products
+          @if (brandsWithProductsCount() > 0) {
+            <ion-badge color="primary" class="segment-badge">{{ brandsWithProductsCount() }}</ion-badge>
+          }
+        </ion-label>
+      </ion-segment-button>
+      <ion-segment-button value="no_products">
+        <ion-label>No Products</ion-label>
+      </ion-segment-button>
+    </ion-segment>
   </ion-toolbar>
 </ion-header>
 
-<ion-content [fullscreen]="true">
+<ion-content [fullscreen]="true" class="modern-page-content">
   <ion-refresher slot="fixed" (ionRefresh)="handleRefresh($event)">
     <ion-refresher-content></ion-refresher-content>
   </ion-refresher>
 
-  <!-- Add Brand Card -->
-  <ion-card class="add-card">
-    <ion-card-header>
-      <ion-card-title>Add Brand</ion-card-title>
-    </ion-card-header>
-    <ion-card-content>
-      <ion-list lines="none">
-        <ion-item>
-          <ion-label position="stacked">Brand Name <span class="required">*</span></ion-label>
-          <ion-input [(ngModel)]="newBrandName" placeholder="e.g. Samsung, Nestle" clearInput="true"></ion-input>
-        </ion-item>
-        <ion-item>
-          <ion-label position="stacked">Description (optional)</ion-label>
-          <ion-input [(ngModel)]="newBrandDescription" placeholder="Short description"></ion-input>
-        </ion-item>
-      </ion-list>
-      <ion-button expand="block" (click)="addBrand()" [disabled]="!newBrandName.trim() || isSaving()" class="add-btn">
-        <ion-icon name="add-outline" slot="start"></ion-icon>
-        {{ isSaving() ? 'Saving…' : 'Add Brand' }}
-      </ion-button>
-    </ion-card-content>
-  </ion-card>
-
-  <!-- Brand List -->
-  <ion-card>
-    <ion-card-header>
-      <ion-card-title>
-        All Brands
-        <ion-badge color="primary" class="count-badge">{{ brands().length }}</ion-badge>
-      </ion-card-title>
-    </ion-card-header>
-    <ion-card-content class="no-padding">
-      @if (isLoading()) {
-        <div class="state-msg"><p>Loading…</p></div>
-      } @else if (brands().length === 0) {
-        <div class="state-msg">
-          <ion-icon name="pricetag-outline" class="empty-icon"></ion-icon>
-          <p>No brands yet.</p>
+  <div class="list-container">
+    <!-- ── KPI Metric Highlights ──────────────────────────────── -->
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-icon-wrap primary">
+          <ion-icon name="pricetag-outline"></ion-icon>
         </div>
-      } @else {
-        <ion-list lines="full">
-          @for (brand of brands(); track brand.id) {
-            <ion-item>
-              @if (editingId() === brand.id) {
-                <ion-label>
-                  <ion-input [(ngModel)]="editName" placeholder="Brand name" class="edit-input"></ion-input>
-                  <ion-input [(ngModel)]="editDescription" placeholder="Description" class="edit-input"></ion-input>
-                </ion-label>
-                <ion-buttons slot="end">
-                  <ion-button fill="clear" color="success" (click)="saveEdit(brand)" [disabled]="isSaving()">
-                    <ion-icon name="checkmark-outline" slot="icon-only"></ion-icon>
-                  </ion-button>
-                  <ion-button fill="clear" color="medium" (click)="cancelEdit()">
-                    <ion-icon name="close-outline" slot="icon-only"></ion-icon>
-                  </ion-button>
-                </ion-buttons>
-              } @else {
-                <ion-label>
-                  <h3>{{ brand.name }}</h3>
-                  @if (brand.description) { <p>{{ brand.description }}</p> }
-                </ion-label>
-                <ion-buttons slot="end">
-                  <ion-button fill="clear" color="primary" (click)="startEdit(brand)">
-                    <ion-icon name="create-outline" slot="icon-only"></ion-icon>
-                  </ion-button>
-                  <ion-button fill="clear" color="danger" (click)="confirmDelete(brand)">
-                    <ion-icon name="trash-outline" slot="icon-only"></ion-icon>
-                  </ion-button>
-                </ion-buttons>
+        <div class="kpi-content">
+          <span class="kpi-label">Total Brands</span>
+          <span class="kpi-val">{{ totalBrandsCount() }} Registered</span>
+          <span class="kpi-sub">Catalog manufacturer brands</span>
+        </div>
+      </div>
+
+      <div class="kpi-card">
+        <div class="kpi-icon-wrap success">
+          <ion-icon name="checkmark-circle-outline"></ion-icon>
+        </div>
+        <div class="kpi-content">
+          <span class="kpi-label">Active Brands</span>
+          <span class="kpi-val success">{{ totalBrandsCount() }} Active</span>
+          <span class="kpi-sub">Available across purchasing &amp; sales</span>
+        </div>
+      </div>
+
+      <div class="kpi-card">
+        <div class="kpi-icon-wrap purple">
+          <ion-icon name="cube-outline"></ion-icon>
+        </div>
+        <div class="kpi-content">
+          <span class="kpi-label">Branded Products</span>
+          <span class="kpi-val purple">{{ totalBrandedProducts() }} Products</span>
+          <span class="kpi-sub">SKUs assigned to registered brands</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Loading State ──────────────────────────────────────── -->
+    @if (isLoading()) {
+      <div class="loading-wrap">
+        <ion-spinner name="crescent" color="primary"></ion-spinner>
+        <p>Loading brands…</p>
+      </div>
+    }
+
+    <!-- ── Empty State ────────────────────────────────────────── -->
+    @if (!isLoading() && filteredBrands().length === 0) {
+      <div class="empty-state-card">
+        <div class="empty-icon-wrap">
+          <ion-icon name="pricetag-outline"></ion-icon>
+        </div>
+        <h3>{{ brands().length === 0 ? 'No Brands Registered' : 'No Matching Brands' }}</h3>
+        <p>{{ brands().length === 0 ? 'Start categorizing your stock by manufacturers and OEM lines by creating your first brand.' : 'No brand matches your current search or filter. Try a different query.' }}</p>
+        @if (brands().length === 0) {
+          <ion-button color="primary" class="empty-action-btn" (click)="openCreateModal()">
+            <ion-icon name="add-outline" slot="start"></ion-icon>
+            Register First Brand
+          </ion-button>
+        }
+      </div>
+    }
+
+    <!-- ── Brand Cards Grid ───────────────────────────────────── -->
+    @if (!isLoading() && filteredBrands().length > 0) {
+      <div class="brand-grid">
+        @for (brand of filteredBrands(); track brand.id) {
+          <div class="brand-card">
+            <div class="card-top">
+              <div class="brand-avatar">
+                <ion-icon name="pricetag-outline"></ion-icon>
+              </div>
+              <div class="brand-main-info">
+                <div class="brand-title-row">
+                  <h3 class="brand-name">{{ brand.name }}</h3>
+                  <ion-badge color="success" class="status-badge">Active</ion-badge>
+                </div>
+                @if (brand.description) {
+                  <p class="brand-desc">{{ brand.description }}</p>
+                } @else {
+                  <p class="brand-desc muted">No description added</p>
+                }
+              </div>
+            </div>
+
+            <div class="card-stats">
+              <div class="stat-pill">
+                <ion-icon name="cube-outline"></ion-icon>
+                <span>{{ getProductCount(brand.id) }} Linked Product(s)</span>
+              </div>
+            </div>
+
+            <div class="card-footer">
+              <span class="brand-id">ID: {{ brand.id }}</span>
+              <div class="card-actions">
+                <ion-button fill="clear" color="primary" size="small" (click)="openEditModal(brand)" class="action-btn" title="Edit Brand">
+                  <ion-icon name="create-outline" slot="icon-only"></ion-icon>
+                </ion-button>
+                <ion-button fill="clear" color="danger" size="small" (click)="confirmDelete(brand)" class="action-btn" title="Delete Brand">
+                  <ion-icon name="trash-outline" slot="icon-only"></ion-icon>
+                </ion-button>
+              </div>
+            </div>
+          </div>
+        }
+      </div>
+    }
+  </div>
+
+  <!-- ── Create / Edit Modal ─────────────────────────────────── -->
+  <ion-modal [isOpen]="isModalOpen()" (didDismiss)="closeModal()" class="custom-form-modal">
+    <ng-template>
+      <div class="modal-wrapper">
+        <div class="modal-header">
+          <div class="modal-title-group">
+            <h2>{{ modalMode() === 'create' ? 'Register New Brand' : 'Edit Brand' }}</h2>
+            <p>{{ modalMode() === 'create' ? 'Add a manufacturer or trade brand to your catalog' : 'Update brand naming and description' }}</p>
+          </div>
+          <ion-button fill="clear" color="medium" (click)="closeModal()" class="modal-close-btn">
+            <ion-icon name="close-outline" slot="icon-only"></ion-icon>
+          </ion-button>
+        </div>
+
+        <div class="modal-body">
+          <form (ngSubmit)="saveModal()" class="modern-form">
+            <div class="form-group" [class.has-error]="formTouched && !formName.trim()">
+              <label class="form-label">
+                Brand Name <span class="required">*</span>
+              </label>
+              <ion-input
+                [(ngModel)]="formName"
+                name="brandName"
+                placeholder="e.g. Bosch, Samsung, Stanley, Tata"
+                class="form-input"
+                [clearInput]="true">
+              </ion-input>
+              @if (formTouched && !formName.trim()) {
+                <span class="error-msg">Brand name is required.</span>
               }
-            </ion-item>
-          }
-        </ion-list>
-      }
-    </ion-card-content>
-  </ion-card>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">
+                Description (Optional)
+              </label>
+              <ion-textarea
+                [(ngModel)]="formDescription"
+                name="brandDescription"
+                placeholder="Brief summary of product lines, warranty details, or manufacturer origin…"
+                [rows]="3"
+                class="form-textarea">
+              </ion-textarea>
+            </div>
+          </form>
+        </div>
+
+        <div class="modal-footer">
+          <ion-button fill="outline" color="medium" (click)="closeModal()" class="btn-cancel" [disabled]="isSaving()">
+            Cancel
+          </ion-button>
+          <ion-button fill="solid" color="primary" (click)="saveModal()" class="btn-submit" [disabled]="isSaving() || (formTouched && !formName.trim())">
+            <ion-spinner *ngIf="isSaving()" name="crescent" slot="start"></ion-spinner>
+            <ion-icon *ngIf="!isSaving()" [name]="modalMode() === 'create' ? 'add-outline' : 'checkmark-circle-outline'" slot="start"></ion-icon>
+            {{ isSaving() ? 'Saving…' : (modalMode() === 'create' ? 'Register Brand' : 'Save Changes') }}
+          </ion-button>
+        </div>
+      </div>
+    </ng-template>
+  </ion-modal>
 </ion-content>
