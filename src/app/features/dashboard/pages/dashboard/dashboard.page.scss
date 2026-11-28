@@ -1,3 +1,22 @@
+.install-pwa-btn {
+  --background: rgba(255, 255, 255, 0.15);
+  --color: #ffffff;
+  --border-radius: 8px;
+  font-weight: 600;
+  font-size: 13px;
+  margin-right: 4px;
+
+  ion-icon {
+    font-size: 16px;
+  }
+
+  @media (max-width: 640px) {
+    .btn-label {
+      display: none;
+    }
+  }
+}
+
 .dashboard-content {
   --background: #f8fafc;
 }
@@ -113,6 +132,37 @@
   box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
   margin: 6px;
 
+  @media (max-width: 380px) {
+    margin: 4px;
+
+    ion-card-content {
+      padding: 10px 8px;
+    }
+
+    .kpi-inner {
+      gap: 8px;
+    }
+
+    .kpi-icon-box {
+      width: 36px;
+      height: 36px;
+      font-size: 18px;
+      border-radius: 8px;
+    }
+
+    .kpi-data {
+      .kpi-label {
+        font-size: 10.5px;
+      }
+      .kpi-value {
+        font-size: 15px;
+      }
+      .kpi-subtext {
+        font-size: 10px;
+      }
+    }
+  }
+
   .kpi-inner {
     display: flex;
     align-items: center;
@@ -189,6 +239,10 @@
   flex-direction: column;
   justify-content: space-between;
 
+  @media (max-width: 380px) {
+    margin: 4px;
+  }
+
   ion-card-header {
     padding-bottom: 4px;
   }
@@ -255,6 +309,10 @@
   margin: 6px;
   cursor: pointer;
   transition: transform 0.15s ease;
+
+  @media (max-width: 380px) {
+    margin: 4px;
+  }
 
   &:active { transform: scale(0.95); }
 

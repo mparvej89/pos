@@ -1,5 +1,10 @@
 <ion-header [translucent]="true">
   <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-button fill="clear" (click)="goDashboard()" class="back-nav-btn" title="Back to Dashboard">
+        <ion-icon name="chevron-back-outline" slot="icon-only"></ion-icon>
+      </ion-button>
+    </ion-buttons>
     <ion-title>Products</ion-title>
     <ion-buttons slot="end">
       <ion-button fill="clear" (click)="toggleView()" title="Toggle view">
@@ -23,7 +28,7 @@
   <ion-toolbar>
     <ion-segment [value]="activeFilter()" (ionChange)="onFilterChange($event)">
       <ion-segment-button value="all">
-        <ion-label>All ({{ products().length }})</ion-label>
+        <ion-label>All ({{ pagedProducts().length }})</ion-label>
       </ion-segment-button>
       <ion-segment-button value="active">
         <ion-label>Active</ion-label>
@@ -70,12 +75,12 @@
   }
 
   <!-- Empty state -->
-  @if (!isLoading() && filteredProducts().length === 0) {
+  @if (!isLoading() && pagedProducts().length === 0) {
     <div class="empty-state">
       <ion-icon name="cube-outline" class="empty-icon"></ion-icon>
-      <h3>{{ products().length === 0 ? 'No Products Yet' : 'No Results' }}</h3>
-      <p>{{ products().length === 0 ? 'Add your first product to get started.' : 'Try a different search or filter.' }}</p>
-      @if (products().length === 0) {
+      <h3>{{ pager.currentPage === 1 && !searchTerm() ? 'No Products Yet' : 'No Results Found' }}</h3>
+      <p>{{ pager.currentPage === 1 && !searchTerm() ? 'Add your first product to get started.' : 'Try adjusting your search or filter.' }}</p>
+      @if (pager.currentPage === 1 && !searchTerm()) {
         <ion-button (click)="navigateToCreate()">
           <ion-icon name="add-outline" slot="start"></ion-icon>
           Add First Product
@@ -85,9 +90,9 @@
   }
 
   <!-- List view -->
-  @if (!isLoading() && filteredProducts().length > 0 && viewMode() === 'list') {
+  @if (!isLoading() && pagedProducts().length > 0 && viewMode() === 'list') {
     <ion-list lines="full" class="product-list">
-      @for (product of filteredProducts(); track product.id) {
+      @for (product of pagedProducts(); track product.id) {
         <ion-item class="product-item" (click)="navigateToEdit(product)" button detail="false">
           <div class="product-icon-wrap" slot="start">
             <ion-icon name="cube-outline" class="product-icon"></ion-icon>
@@ -124,10 +129,10 @@
   }
 
   <!-- Grid view -->
-  @if (!isLoading() && filteredProducts().length > 0 && viewMode() === 'grid') {
+  @if (!isLoading() && pagedProducts().length > 0 && viewMode() === 'grid') {
     <ion-grid class="product-grid">
       <ion-row>
-        @for (product of filteredProducts(); track product.id) {
+        @for (product of pagedProducts(); track product.id) {
           <ion-col size="6" size-md="4" size-lg="3">
             <ion-card class="product-card" (click)="navigateToEdit(product)">
               <ion-card-content>
@@ -148,6 +153,20 @@
         }
       </ion-row>
     </ion-grid>
+  }
+
+  <!-- Server-side Pagination Bar -->
+  @if (!isLoading() && pagedProducts().length > 0) {
+    <app-pagination-controls
+      [page]="pager.currentPage"
+      [pageSize]="pager.pageSize"
+      [itemCount]="pagedProducts().length"
+      [hasNextPage]="pager.hasNextPage"
+      [hasPrevPage]="pager.canGoPrev()"
+      [isLoading]="isLoading()"
+      (pageChange)="onPageChange($event)"
+      (pageSizeChange)="onPageSizeChange($event)">
+    </app-pagination-controls>
   }
 
   <div class="bottom-spacer"></div>

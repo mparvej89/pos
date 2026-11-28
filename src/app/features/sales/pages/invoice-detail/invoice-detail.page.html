@@ -1,12 +1,26 @@
-<ion-header [translucent]="true" class="no-print">
-  <ion-toolbar color="primary">
+<ion-header class="ion-no-border modern-header no-print">
+  <ion-toolbar class="header-toolbar">
     <ion-buttons slot="start">
-      <ion-back-button defaultHref="/sales"></ion-back-button>
+      <ion-button fill="clear" (click)="goSales()" class="back-nav-btn" title="Back to Sales">
+        <ion-icon name="chevron-back-outline" slot="icon-only"></ion-icon>
+      </ion-button>
     </ion-buttons>
-    <ion-title>{{ sale()?.invoiceNumber || 'Invoice' }}</ion-title>
-    <ion-buttons slot="end">
-      <ion-button (click)="printInvoice()" title="Print Receipt">
-        <ion-icon name="print-outline" slot="icon-only"></ion-icon>
+    <div class="header-title-wrap">
+      <h1 class="header-main-title">{{ sale()?.invoiceNumber || 'Invoice' }}</h1>
+      <span class="header-sub-title">
+        {{ sale()?.customerName }}{{ sale()?.saleDate ? ' · ' + sale()?.saleDate : '' }}{{ sale()?.status ? ' · ' + sale()?.status : '' }}
+      </span>
+    </div>
+    <ion-buttons slot="end" class="header-actions">
+      @if (canVoid()) {
+        <ion-button fill="outline" color="danger" (click)="voidInvoice()" [disabled]="isWorking()" class="header-btn-secondary" title="Void Invoice">
+          <ion-icon name="close-circle-outline" slot="start"></ion-icon>
+          <span class="btn-text">Void</span>
+        </ion-button>
+      }
+      <ion-button fill="solid" color="primary" (click)="printInvoice()" class="header-btn-primary" title="Print Receipt">
+        <ion-icon name="print-outline" slot="start"></ion-icon>
+        <span class="btn-text">Print</span>
       </ion-button>
     </ion-buttons>
   </ion-toolbar>

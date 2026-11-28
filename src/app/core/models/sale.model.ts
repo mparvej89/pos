@@ -5,6 +5,8 @@
  */
 export type SaleStatus = 'DRAFT' | 'CONFIRMED' | 'VOIDED';
 
+export type SyncStatus = 'SYNCED' | 'PENDING' | 'FAILED';
+
 export type PaymentMethod = 'CASH' | 'CARD' | 'MFS' | 'BANK' | 'DUE';
 
 export interface SalePayment {
@@ -64,6 +66,10 @@ export interface Sale {
   confirmedAt?: string;
   voidedAt?: string;
   voidReason?: string;
+  syncStatus?: SyncStatus;
+  offlineCreated?: boolean;
+  clientSaleId?: string;
+  terminalId?: string;
   createdAt: string;
   updatedAt: string;
 }

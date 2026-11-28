@@ -15,7 +15,7 @@ import {
   AlertController
 } from '@ionic/angular/standalone';
 import { addIcons } from 'ionicons';
-import { printOutline, closeCircleOutline } from 'ionicons/icons';
+import { printOutline, closeCircleOutline, chevronBackOutline } from 'ionicons/icons';
 import { SalesService } from '../../../../core/services/sales.service';
 import { BusinessService } from '../../../../core/services/business.service';
 import { ProductService } from '../../../../core/services/product.service';
@@ -31,11 +31,9 @@ import { MathEngine } from '../../../../core/utils/math-engine';
     CommonModule,
     IonHeader,
     IonToolbar,
-    IonTitle,
     IonContent,
     IonButton,
     IonButtons,
-    IonBackButton,
     IonIcon,
     IonProgressBar
   ]
@@ -63,7 +61,11 @@ export class InvoiceDetailPage implements OnInit {
   readonly canVoid = computed(() => this.sale()?.status === 'CONFIRMED');
 
   constructor() {
-    addIcons({ printOutline, closeCircleOutline });
+    addIcons({ printOutline, closeCircleOutline, chevronBackOutline });
+  }
+
+  goSales(): void {
+    this.router.navigate(['/sales']);
   }
 
   async ngOnInit(): Promise<void> {

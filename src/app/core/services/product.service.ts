@@ -9,7 +9,12 @@ import {
   getDocs,
   getDoc,
   writeBatch,
-  updateDoc
+  updateDoc,
+  limit,
+  orderBy,
+  startAfter,
+  QueryDocumentSnapshot,
+  QueryConstraint
 } from 'firebase/firestore';
 import { getFirebaseApp, getAppFirestore } from '../firebase/firestore';
 import {
@@ -21,6 +26,7 @@ import {
   StockLedgerEntry,
   UnitConversion
 } from '../models/product.model';
+import { PageSize, PaginatedResult } from '../models/pagination.model';
 import { MathEngine } from '../utils/math-engine';
 import { BusinessService } from './business.service';
 
@@ -62,14 +68,80 @@ export class ProductService {
       let list = snapshot.docs.map((d) => ({ id: d.id, ...d.data() } as Category));
 
       if (list.length === 0) {
-        list = await this.seedDefaultCategories(businessId);
+        const cached = localStorage.getItem(`ubm_cached_categories_${businessId}`);
+        if (cached) {
+          try { list = JSON.parse(cached); } catch {}
+        }
+        if (list.length === 0) {
+          list = await this.seedDefaultCategories(businessId);
+        }
       }
+
+      try {
+        localStorage.setItem(`ubm_cached_categories_${businessId}`, JSON.stringify(list));
+      } catch {}
 
       this.categoriesSignal.set(list);
       return list;
     } catch (err) {
-      console.error('Failed to load categories:', err);
+      console.warn('Network issue loading categories, checking local storage cache:', err);
+      const cached = localStorage.getItem(`ubm_cached_categories_${businessId}`);
+      if (cached) {
+        try {
+          const list = JSON.parse(cached);
+          this.categoriesSignal.set(list);
+          return list;
+        } catch {}
+      }
       return [];
+    }
+  }
+
+  /**
+   * Server-side paginated category query with Firestore limit & cursor navigation.
+   * Default pageSize is 10.
+   */
+  async loadCategoriesPaginated(
+    businessId: string,
+    params: {
+      pageSize: PageSize;
+      cursor?: QueryDocumentSnapshot | null;
+      searchTerm?: string;
+      filter?: 'all' | 'active' | 'with_products';
+    }
+  ): Promise<PaginatedResult<Category>> {
+    this.isLoadingSignal.set(true);
+    try {
+      const constraints: QueryConstraint[] = [];
+      const term = params.searchTerm?.trim();
+      if (term) {
+        constraints.push(
+          where('name', '>=', term),
+          where('name', '<=', term + '\uf8ff'),
+          orderBy('name', 'asc')
+        );
+      } else {
+        constraints.push(orderBy('name', 'asc'));
+      }
+      constraints.push(limit(params.pageSize + 5));
+      if (params.cursor) {
+        constraints.push(startAfter(params.cursor));
+      }
+      const q = query(collection(this.db, `businesses/${businessId}/categories`), ...constraints);
+      const snapshot = await getDocs(q);
+      const rawDocs = snapshot.docs;
+      const filtered = rawDocs
+        .map((d) => ({ id: d.id, ...d.data() } as Category))
+        .filter((c) => !c.isDeleted && (params.filter !== 'active' || c.isActive));
+      const hasNextPage = filtered.length > params.pageSize;
+      const items = hasNextPage ? filtered.slice(0, params.pageSize) : filtered;
+      const nextCursor = rawDocs.length > 0 ? rawDocs[Math.min(rawDocs.length - 1, params.pageSize - 1)] : null;
+      return { items, page: 1, pageSize: params.pageSize, hasNextPage, hasPrevPage: !!params.cursor, nextCursor };
+    } catch (err) {
+      console.error('Failed to load paginated categories:', err);
+      return { items: [], page: 1, pageSize: params.pageSize, hasNextPage: false, hasPrevPage: false };
+    } finally {
+      this.isLoadingSignal.set(false);
     }
   }
 
@@ -180,6 +252,54 @@ export class ProductService {
     }
   }
 
+  /**
+   * Server-side paginated brand query with Firestore limit & cursor navigation.
+   * Default pageSize is 10.
+   */
+  async loadBrandsPaginated(
+    businessId: string,
+    params: {
+      pageSize: PageSize;
+      cursor?: QueryDocumentSnapshot | null;
+      searchTerm?: string;
+      filter?: 'all' | 'with_products' | 'no_products';
+    }
+  ): Promise<PaginatedResult<Brand>> {
+    this.isLoadingSignal.set(true);
+    try {
+      const constraints: QueryConstraint[] = [];
+      const term = params.searchTerm?.trim();
+      if (term) {
+        constraints.push(
+          where('name', '>=', term),
+          where('name', '<=', term + '\uf8ff'),
+          orderBy('name', 'asc')
+        );
+      } else {
+        constraints.push(orderBy('name', 'asc'));
+      }
+      constraints.push(limit(params.pageSize + 5));
+      if (params.cursor) {
+        constraints.push(startAfter(params.cursor));
+      }
+      const q = query(collection(this.db, `businesses/${businessId}/brands`), ...constraints);
+      const snapshot = await getDocs(q);
+      const rawDocs = snapshot.docs;
+      const filtered = rawDocs
+        .map((d) => ({ id: d.id, ...d.data() } as Brand))
+        .filter((b) => !b.isDeleted);
+      const hasNextPage = filtered.length > params.pageSize;
+      const items = hasNextPage ? filtered.slice(0, params.pageSize) : filtered;
+      const nextCursor = rawDocs.length > 0 ? rawDocs[Math.min(rawDocs.length - 1, params.pageSize - 1)] : null;
+      return { items, page: 1, pageSize: params.pageSize, hasNextPage, hasPrevPage: !!params.cursor, nextCursor };
+    } catch (err) {
+      console.error('Failed to load paginated brands:', err);
+      return { items: [], page: 1, pageSize: params.pageSize, hasNextPage: false, hasPrevPage: false };
+    } finally {
+      this.isLoadingSignal.set(false);
+    }
+  }
+
   async createBrand(
     businessId: string,
     params: { name: string; description?: string }
@@ -254,6 +374,59 @@ export class ProductService {
     } catch (err) {
       console.error('Failed to load units:', err);
       return [];
+    }
+  }
+
+  /**
+   * Server-side paginated unit query with Firestore limit & cursor navigation.
+   * Default pageSize is 10.
+   */
+  async loadUnitsPaginated(
+    businessId: string,
+    params: {
+      pageSize: PageSize;
+      cursor?: QueryDocumentSnapshot | null;
+      searchTerm?: string;
+      filter?: 'all' | 'base' | 'derived';
+    }
+  ): Promise<PaginatedResult<Unit>> {
+    this.isLoadingSignal.set(true);
+    try {
+      const constraints: QueryConstraint[] = [];
+      const term = params.searchTerm?.trim();
+      if (term) {
+        constraints.push(
+          where('name', '>=', term),
+          where('name', '<=', term + '\uf8ff'),
+          orderBy('name', 'asc')
+        );
+      } else {
+        constraints.push(orderBy('name', 'asc'));
+      }
+      constraints.push(limit(params.pageSize + 5));
+      if (params.cursor) {
+        constraints.push(startAfter(params.cursor));
+      }
+      const q = query(collection(this.db, `businesses/${businessId}/units`), ...constraints);
+      const snapshot = await getDocs(q);
+      const rawDocs = snapshot.docs;
+      const filtered = rawDocs
+        .map((d) => ({ id: d.id, ...d.data() } as Unit))
+        .filter((u) => {
+          if (u.isDeleted) return false;
+          if (params.filter === 'base' && !u.isBaseUnit) return false;
+          if (params.filter === 'derived' && u.isBaseUnit) return false;
+          return true;
+        });
+      const hasNextPage = filtered.length > params.pageSize;
+      const items = hasNextPage ? filtered.slice(0, params.pageSize) : filtered;
+      const nextCursor = rawDocs.length > 0 ? rawDocs[Math.min(rawDocs.length - 1, params.pageSize - 1)] : null;
+      return { items, page: 1, pageSize: params.pageSize, hasNextPage, hasPrevPage: !!params.cursor, nextCursor };
+    } catch (err) {
+      console.error('Failed to load paginated units:', err);
+      return { items: [], page: 1, pageSize: params.pageSize, hasNextPage: false, hasPrevPage: false };
+    } finally {
+      this.isLoadingSignal.set(false);
     }
   }
 
@@ -390,12 +563,162 @@ export class ProductService {
         where('isDeleted', '==', false)
       );
       const snapshot = await getDocs(q);
-      const list = snapshot.docs.map((d) => ({ id: d.id, ...d.data() } as Product));
+      let list = snapshot.docs.map((d) => ({ id: d.id, ...d.data() } as Product));
+
+      if (list.length === 0) {
+        const cached = localStorage.getItem(`ubm_cached_products_${businessId}`);
+        if (cached) {
+          try { list = JSON.parse(cached); } catch {}
+        }
+      } else {
+        try {
+          localStorage.setItem(`ubm_cached_products_${businessId}`, JSON.stringify(list));
+        } catch {}
+      }
+
       this.productsSignal.set(list);
       return list;
     } catch (err) {
-      console.error('Failed to load products:', err);
+      console.warn('Network issue loading products, checking local storage cache:', err);
+      const cached = localStorage.getItem(`ubm_cached_products_${businessId}`);
+      if (cached) {
+        try {
+          const list = JSON.parse(cached);
+          this.productsSignal.set(list);
+          return list;
+        } catch {}
+      }
       return [];
+    } finally {
+      this.isLoadingSignal.set(false);
+    }
+  }
+
+  applyStockDeductions(lines: { productId: string; baseQuantityScaled: number }[]): void {
+    const deductions = new Map<string, number>();
+    for (const l of lines) {
+      deductions.set(l.productId, (deductions.get(l.productId) || 0) + l.baseQuantityScaled);
+    }
+    this.productsSignal.update((products) => {
+      const updated = products.map((p) => {
+        const qty = deductions.get(p.id);
+        if (!qty) return p;
+        const newStock = Math.max(0, p.currentStockScaled - qty);
+        return {
+          ...p,
+          currentStockScaled: newStock,
+          totalValuationMinor: MathEngine.computeLineTotalMinor(newStock, p.movingAverageCostMicros)
+        };
+      });
+      try {
+        const businessId = products[0]?.businessId;
+        if (businessId) {
+          localStorage.setItem(`ubm_cached_products_${businessId}`, JSON.stringify(updated));
+        }
+      } catch {}
+      return updated;
+    });
+  }
+
+  restoreStock(lines: { productId: string; baseQuantityScaled: number }[]): void {
+    const additions = new Map<string, number>();
+    for (const l of lines) {
+      additions.set(l.productId, (additions.get(l.productId) || 0) + l.baseQuantityScaled);
+    }
+    this.productsSignal.update((products) => {
+      const updated = products.map((p) => {
+        const qty = additions.get(p.id);
+        if (!qty) return p;
+        const newStock = p.currentStockScaled + qty;
+        return {
+          ...p,
+          currentStockScaled: newStock,
+          totalValuationMinor: MathEngine.computeLineTotalMinor(newStock, p.movingAverageCostMicros)
+        };
+      });
+      try {
+        const businessId = products[0]?.businessId;
+        if (businessId) {
+          localStorage.setItem(`ubm_cached_products_${businessId}`, JSON.stringify(updated));
+        }
+      } catch {}
+      return updated;
+    });
+  }
+
+  /**
+   * Server-side paginated product query with Firestore limit & cursor navigation.
+   * Default pageSize is 10. Reads only pageSize + 1 records per page.
+   */
+  async loadProductsPaginated(
+    businessId: string,
+    params: {
+      pageSize: PageSize;
+      cursor?: QueryDocumentSnapshot | null;
+      searchTerm?: string;
+      filter?: 'all' | 'active' | 'low_stock';
+      categoryId?: string;
+    }
+  ): Promise<PaginatedResult<Product>> {
+    this.isLoadingSignal.set(true);
+    try {
+      const constraints: QueryConstraint[] = [];
+
+      const term = params.searchTerm?.trim();
+      if (term) {
+        constraints.push(
+          where('name', '>=', term),
+          where('name', '<=', term + '\uf8ff'),
+          orderBy('name', 'asc')
+        );
+      } else {
+        constraints.push(orderBy('createdAt', 'desc'));
+      }
+
+      constraints.push(limit(params.pageSize + 10));
+
+      if (params.cursor) {
+        constraints.push(startAfter(params.cursor));
+      }
+
+      const q = query(
+        collection(this.db, `businesses/${businessId}/products`),
+        ...constraints
+      );
+      const snapshot = await getDocs(q);
+      const rawDocs = snapshot.docs;
+
+      const filtered = rawDocs
+        .map((d) => ({ id: d.id, ...d.data() } as Product))
+        .filter((p) => {
+          if (p.isDeleted) return false;
+          if (params.filter === 'active' && !p.isActive) return false;
+          if (params.categoryId && params.categoryId !== 'ALL' && p.categoryId !== params.categoryId) return false;
+          if (params.filter === 'low_stock' && !(p.minStockAlertScaled > 0 && p.currentStockScaled <= p.minStockAlertScaled)) return false;
+          return true;
+        });
+
+      const hasNextPage = filtered.length > params.pageSize;
+      const items = hasNextPage ? filtered.slice(0, params.pageSize) : filtered;
+      const nextCursor = rawDocs.length > 0 ? rawDocs[Math.min(rawDocs.length - 1, params.pageSize - 1)] : null;
+
+      return {
+        items,
+        page: 1,
+        pageSize: params.pageSize,
+        hasNextPage,
+        hasPrevPage: !!params.cursor,
+        nextCursor
+      };
+    } catch (err) {
+      console.error('Failed to load paginated products:', err);
+      return {
+        items: [],
+        page: 1,
+        pageSize: params.pageSize,
+        hasNextPage: false,
+        hasPrevPage: false
+      };
     } finally {
       this.isLoadingSignal.set(false);
     }

@@ -2,7 +2,9 @@ import { initializeApp, getApps, getApp, FirebaseApp } from 'firebase/app';
 import {
   Firestore,
   initializeFirestore,
-  connectFirestoreEmulator
+  connectFirestoreEmulator,
+  persistentLocalCache,
+  persistentMultipleTabManager
 } from 'firebase/firestore';
 import { environment } from '../../../environments/environment';
 
@@ -14,14 +16,24 @@ export function getFirebaseApp(): FirebaseApp {
 }
 
 /**
- * Shared Firestore instance.
+ * Shared Firestore instance with multi-tab persistent IndexedDB cache.
  * `ignoreUndefinedProperties` lets models carry optional (undefined) fields
  * without Firestore rejecting the write.
  */
 export function getAppFirestore(): Firestore {
   if (dbInstance) return dbInstance;
 
-  dbInstance = initializeFirestore(getFirebaseApp(), { ignoreUndefinedProperties: true });
+  try {
+    dbInstance = initializeFirestore(getFirebaseApp(), {
+      ignoreUndefinedProperties: true,
+      localCache: persistentLocalCache({
+        tabManager: persistentMultipleTabManager()
+      })
+    });
+  } catch (err) {
+    console.warn('Persistent cache initialization failed, falling back to basic Firestore:', err);
+    dbInstance = initializeFirestore(getFirebaseApp(), { ignoreUndefinedProperties: true });
+  }
 
   if (environment.useEmulators && environment.emulatorConfig?.firestoreHost) {
     try {

@@ -4,6 +4,7 @@ export interface AppUser {
   displayName: string | null;
   photoURL: string | null;
   phoneNumber: string | null;
+  emailVerified: boolean;
   businessId?: string;
   createdAt?: string;
   lastLoginAt?: string;

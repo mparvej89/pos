@@ -1,6 +1,6 @@
 import { Component, inject, OnInit, signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import {
   IonHeader,
   IonToolbar,
@@ -44,12 +44,15 @@ import {
   gridOutline,
   folderOpenOutline,
   pricetagOutline,
-  scaleOutline
+  scaleOutline,
+  chevronBackOutline
 } from 'ionicons/icons';
 import { ProductService } from '../../../../core/services/product.service';
 import { BusinessService } from '../../../../core/services/business.service';
 import { Product } from '../../../../core/models/product.model';
 import { MathEngine } from '../../../../core/utils/math-engine';
+import { PaginationControlsComponent } from '../../../../shared/components/pagination-controls/pagination-controls.component';
+import { CursorPager, PageSize } from '../../../../core/models/pagination.model';
 
 @Component({
   selector: 'app-product-list',
@@ -58,6 +61,7 @@ import { MathEngine } from '../../../../core/utils/math-engine';
   standalone: true,
   imports: [
     CommonModule,
+    PaginationControlsComponent,
     IonHeader,
     IonToolbar,
     IonTitle,
@@ -95,30 +99,13 @@ export class ProductListPage implements OnInit {
   activeFilter = signal<'all' | 'active' | 'low_stock'>('all');
   viewMode = signal<'list' | 'grid'>('list');
 
-  readonly products = computed(() => this.productService.products());
+  readonly pager = new CursorPager();
+  readonly pagedProducts = signal<Product[]>([]);
   readonly isLoading = computed(() => this.productService.isLoading());
   readonly currency = computed(() => this.businessService.currentBusiness()?.currencySymbol ?? '');
 
-  readonly filteredProducts = computed(() => {
-    const term = this.searchTerm().toLowerCase();
-    const filter = this.activeFilter();
-    return this.products().filter(p => {
-      if (p.isDeleted || p.isArchived) return false;
-      const matchSearch =
-        !term ||
-        p.name.toLowerCase().includes(term) ||
-        p.sku.toLowerCase().includes(term) ||
-        (p.categoryName ?? '').toLowerCase().includes(term);
-      const matchFilter =
-        filter === 'all' ||
-        (filter === 'active' && p.isActive) ||
-        (filter === 'low_stock' && p.currentStockScaled <= p.minStockAlertScaled && p.minStockAlertScaled > 0);
-      return matchSearch && matchFilter;
-    });
-  });
-
   readonly lowStockCount = computed(() =>
-    this.products().filter(
+    this.pagedProducts().filter(
       p => !p.isDeleted && !p.isArchived && p.minStockAlertScaled > 0 && p.currentStockScaled <= p.minStockAlertScaled
     ).length
   );
@@ -138,7 +125,8 @@ export class ProductListPage implements OnInit {
       gridOutline,
       folderOpenOutline,
       pricetagOutline,
-      scaleOutline
+      scaleOutline,
+      chevronBackOutline
     });
   }
 
@@ -151,7 +139,14 @@ export class ProductListPage implements OnInit {
 
   async loadProducts(businessId: string): Promise<void> {
     try {
-      await this.productService.loadProducts(businessId);
+      const res = await this.productService.loadProductsPaginated(businessId, {
+        pageSize: this.pager.pageSize,
+        cursor: this.pager.currentCursor,
+        searchTerm: this.searchTerm(),
+        filter: this.activeFilter()
+      });
+      this.pagedProducts.set(res.items);
+      this.pager.recordPage(res.nextCursor, res.hasNextPage);
     } catch {
       const toast = await this.toastCtrl.create({
         message: 'Failed to load products.',
@@ -162,7 +157,31 @@ export class ProductListPage implements OnInit {
     }
   }
 
+  async onPageChange(newPage: number): Promise<void> {
+    const business = this.businessService.currentBusiness();
+    if (!business) return;
+
+    if (newPage > this.pager.currentPage) {
+      if (this.pager.nextPage()) {
+        await this.loadProducts(business.id);
+      }
+    } else if (newPage < this.pager.currentPage) {
+      if (this.pager.prevPage()) {
+        await this.loadProducts(business.id);
+      }
+    }
+  }
+
+  async onPageSizeChange(newSize: PageSize): Promise<void> {
+    const business = this.businessService.currentBusiness();
+    if (!business) return;
+    if (this.pager.setPageSize(newSize)) {
+      await this.loadProducts(business.id);
+    }
+  }
+
   async handleRefresh(event: CustomEvent): Promise<void> {
+    this.pager.reset();
     const business = await this.businessService.getOrLoadCurrentBusiness();
     if (business) {
       await this.loadProducts(business.id);
@@ -170,12 +189,22 @@ export class ProductListPage implements OnInit {
     (event.target as HTMLIonRefresherElement).complete();
   }
 
-  onSearch(event: CustomEvent): void {
+  async onSearch(event: CustomEvent): Promise<void> {
     this.searchTerm.set((event.detail.value ?? '').trim());
+    this.pager.reset();
+    const business = this.businessService.currentBusiness();
+    if (business) {
+      await this.loadProducts(business.id);
+    }
   }
 
-  onFilterChange(event: CustomEvent): void {
+  async onFilterChange(event: CustomEvent): Promise<void> {
     this.activeFilter.set(event.detail.value as 'all' | 'active' | 'low_stock');
+    this.pager.reset();
+    const business = this.businessService.currentBusiness();
+    if (business) {
+      await this.loadProducts(business.id);
+    }
   }
 
   toggleView(): void {
@@ -244,15 +273,19 @@ export class ProductListPage implements OnInit {
     await alert.present();
   }
 
+  goDashboard(): void {
+    this.router.navigate(['/dashboard']);
+  }
+
   navigateToCategories(): void {
-    this.router.navigate(['/categories']);
+    this.router.navigate(['/categories'], { replaceUrl: true });
   }
 
   navigateToUnits(): void {
-    this.router.navigate(['/units']);
+    this.router.navigate(['/units'], { replaceUrl: true });
   }
 
   navigateToBrands(): void {
-    this.router.navigate(['/brands']);
+    this.router.navigate(['/brands'], { replaceUrl: true });
   }
 }

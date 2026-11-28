@@ -19,7 +19,7 @@
           color="danger"
           class="google-btn ion-margin-bottom"
           (click)="signInWithGoogle()"
-          [disabled]="isSubmitting"
+          [disabled]="isSubmitting()"
         >
           <ion-icon slot="start" name="logo-google"></ion-icon>
           Sign in with Google
@@ -31,47 +31,85 @@
           </ion-text>
         </div>
 
-        <!-- Secondary Action: Email/Password -->
-        <form (ngSubmit)="signInWithEmail()">
-          <ion-item lines="inset" class="ion-margin-bottom">
+        @if (formError()) {
+          <div class="form-alert ion-margin-bottom">
+            <ion-text color="danger"><small>{{ formError() }}</small></ion-text>
+          </div>
+        }
+
+        <!-- Email/Password Form -->
+        <form (ngSubmit)="signInWithEmail()" novalidate>
+          <ion-item lines="inset" class="auth-input-item" [class.ion-invalid]="!!emailError()">
             <ion-icon slot="start" name="mail-outline" color="medium"></ion-icon>
             <ion-input
-              label="Email"
+              label="Email *"
               labelPlacement="floating"
               type="email"
               [(ngModel)]="email"
               name="email"
               required
               autocomplete="email"
+              (ionInput)="validateEmail()"
+              placeholder="name@business.com"
             ></ion-input>
           </ion-item>
+          @if (emailError()) {
+            <div class="field-error-msg">
+              <ion-text color="danger"><small>{{ emailError() }}</small></ion-text>
+            </div>
+          }
 
-          <ion-item lines="inset" class="ion-margin-bottom">
+          <ion-item lines="inset" class="auth-input-item" [class.ion-invalid]="!!passwordError()">
             <ion-icon slot="start" name="lock-closed-outline" color="medium"></ion-icon>
             <ion-input
-              label="Password"
+              label="Password *"
               labelPlacement="floating"
-              type="password"
+              [type]="showPassword() ? 'text' : 'password'"
               [(ngModel)]="password"
               name="password"
               required
               autocomplete="current-password"
+              (ionInput)="validatePassword()"
+              placeholder="••••••••"
             ></ion-input>
+            <ion-button
+              slot="end"
+              fill="clear"
+              color="medium"
+              size="small"
+              type="button"
+              (click)="togglePassword()"
+              class="eye-btn"
+              title="Toggle password visibility"
+            >
+              <ion-icon slot="icon-only" [name]="showPassword() ? 'eye-off-outline' : 'eye-outline'"></ion-icon>
+            </ion-button>
           </ion-item>
+          @if (passwordError()) {
+            <div class="field-error-msg">
+              <ion-text color="danger"><small>{{ passwordError() }}</small></ion-text>
+            </div>
+          }
+
+          <!-- Forgot Password Link -->
+          <div class="forgot-pass-row">
+            <a routerLink="/forgot-password" class="forgot-link">Forgot Password?</a>
+          </div>
 
           <ion-button
             expand="block"
             color="primary"
             type="submit"
-            [disabled]="isSubmitting"
-            class="ion-margin-top"
+            [disabled]="isSubmitting()"
+            class="submit-btn ion-margin-top"
           >
-            <ng-container *ngIf="!isSubmitting; else loadingSpinner">
+            <ng-container *ngIf="!isSubmitting(); else loadingSpinner">
               <ion-icon slot="start" name="log-in-outline"></ion-icon>
               Sign In
             </ng-container>
             <ng-template #loadingSpinner>
-              <ion-spinner name="crescent"></ion-spinner>
+              <ion-spinner name="crescent" class="btn-spinner"></ion-spinner>
+              <span style="margin-left: 8px;">Signing In...</span>
             </ng-template>
           </ion-button>
         </form>

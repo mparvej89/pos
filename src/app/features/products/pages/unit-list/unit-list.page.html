@@ -1,7 +1,9 @@
 <ion-header class="ion-no-border modern-header">
   <ion-toolbar class="header-toolbar">
     <ion-buttons slot="start">
-      <ion-back-button defaultHref="/products" class="back-nav-btn"></ion-back-button>
+      <ion-button fill="clear" (click)="goProducts()" class="back-nav-btn" title="Back to Products">
+        <ion-icon name="chevron-back-outline" slot="icon-only"></ion-icon>
+      </ion-button>
     </ion-buttons>
     <div class="header-title-wrap">
       <h1 class="header-main-title">Units of Measure</h1>
@@ -105,14 +107,14 @@
     }
 
     <!-- ── Empty State ────────────────────────────────────────── -->
-    @if (!isLoading() && filteredUnits().length === 0) {
+    @if (!isLoading() && pagedUnits().length === 0) {
       <div class="empty-state-card">
         <div class="empty-icon-wrap">
           <ion-icon name="scale-outline"></ion-icon>
         </div>
-        <h3>{{ units().length === 0 ? 'No Units Registered' : 'No Matching Units' }}</h3>
-        <p>{{ units().length === 0 ? 'Define your primary measurement units (Piece, Kilogram, Meter) to begin tracking inventory.' : 'No unit matches your search or filter. Try a different query.' }}</p>
-        @if (units().length === 0) {
+        <h3>{{ pagedUnits().length === 0 ? 'No Units Registered' : 'No Matching Units' }}</h3>
+        <p>{{ pagedUnits().length === 0 ? 'Define your primary measurement units (Piece, Kilogram, Meter) to begin tracking inventory.' : 'No unit matches your search or filter. Try a different query.' }}</p>
+        @if (pagedUnits().length === 0) {
           <ion-button color="primary" class="empty-action-btn" (click)="openCreateModal()">
             <ion-icon name="add-outline" slot="start"></ion-icon>
             Create Base Unit
@@ -122,9 +124,9 @@
     }
 
     <!-- ── Unit Cards Grid ────────────────────────────────────── -->
-    @if (!isLoading() && filteredUnits().length > 0) {
+    @if (!isLoading() && units().length > 0) {
       <div class="unit-grid">
-        @for (unit of filteredUnits(); track unit.id) {
+        @for (unit of units(); track unit.id) {
           <div class="unit-card" [class.is-base]="unit.isBaseUnit">
             <div class="card-top">
               <div class="unit-avatar" [class.is-base]="unit.isBaseUnit">
@@ -175,6 +177,18 @@
           </div>
         }
       </div>
+
+      <!-- Server-side Pagination Bar -->
+      <app-pagination-controls
+        [page]="pager.currentPage"
+        [pageSize]="pager.pageSize"
+        [itemCount]="units().length"
+        [hasNextPage]="pager.hasNextPage"
+        [hasPrevPage]="pager.canGoPrev()"
+        [isLoading]="isLoading()"
+        (pageChange)="onPageChange($event)"
+        (pageSizeChange)="onPageSizeChange($event)">
+      </app-pagination-controls>
     }
   </div>
 

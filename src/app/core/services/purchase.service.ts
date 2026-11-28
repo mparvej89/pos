@@ -3,10 +3,18 @@ import {
   Firestore,
   doc,
   collection,
+  query,
+  where,
   getDocs,
   getDoc,
   runTransaction,
-  DocumentReference
+  writeBatch,
+  DocumentReference,
+  limit,
+  orderBy,
+  startAfter,
+  QueryDocumentSnapshot,
+  QueryConstraint
 } from 'firebase/firestore';
 import { getAppFirestore } from '../firebase/firestore';
 import {
@@ -20,6 +28,7 @@ import { Product, ProductBatch, StockLedgerEntry } from '../models/product.model
 import { MathEngine } from '../utils/math-engine';
 import { computePurchaseTotals, remainingBaseQuantity } from '../utils/purchase-calc';
 import { SupplierService } from './supplier.service';
+import { PageSize, PaginatedResult } from '../models/pagination.model';
 
 export interface PurchaseDraftInput {
   supplierId: string;
@@ -49,11 +58,13 @@ export class PurchaseService {
 
   async loadGoodsReceiptsForPurchase(businessId: string, purchaseId: string): Promise<GoodsReceipt[]> {
     try {
-      const snap = await getDocs(collection(this.db, `businesses/${businessId}/goods_receipts`));
-      return snap.docs
-        .map((d) => ({ id: d.id, ...d.data() } as GoodsReceipt))
-        .filter((r) => r.purchaseId === purchaseId)
-        .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+      const q = query(
+        collection(this.db, `businesses/${businessId}/goods_receipts`),
+        where('purchaseId', '==', purchaseId),
+        orderBy('createdAt', 'desc')
+      );
+      const snap = await getDocs(q);
+      return snap.docs.map((d) => ({ id: d.id, ...d.data() } as GoodsReceipt));
     } catch (err) {
       console.error('Failed to load receipts for purchase:', err);
       return [];
@@ -77,6 +88,84 @@ export class PurchaseService {
     }
   }
 
+  /**
+   * Server-side paginated purchase orders with Firestore limit & startAfter cursor.
+   * Default pageSize is 10.
+   */
+  async loadPurchasesPaginated(
+    businessId: string,
+    params: {
+      pageSize: PageSize;
+      cursor?: QueryDocumentSnapshot | null;
+      searchTerm?: string;
+      filter?: 'all' | 'draft' | 'open' | 'received';
+    }
+  ): Promise<PaginatedResult<Purchase>> {
+    this.loadingSignal.set(true);
+    try {
+      const constraints: QueryConstraint[] = [];
+
+      const term = params.searchTerm?.trim().toUpperCase();
+      if (term) {
+        constraints.push(
+          where('purchaseNumber', '>=', term),
+          where('purchaseNumber', '<=', term + '\uf8ff'),
+          orderBy('purchaseNumber', 'asc')
+        );
+      } else {
+        constraints.push(orderBy('createdAt', 'desc'));
+      }
+
+      constraints.push(limit(params.pageSize + 5));
+
+      if (params.cursor) {
+        constraints.push(startAfter(params.cursor));
+      }
+
+      const q = query(
+        collection(this.db, this.purchasesPath(businessId)),
+        ...constraints
+      );
+      const snapshot = await getDocs(q);
+      const rawDocs = snapshot.docs;
+      let filtered = rawDocs.map((d) => ({ id: d.id, ...d.data() } as Purchase));
+
+      if (params.filter === 'draft') {
+        filtered = filtered.filter((p) => p.status === 'DRAFT');
+      } else if (params.filter === 'received') {
+        filtered = filtered.filter((p) => p.status === 'RECEIVED');
+      } else if (params.filter === 'open') {
+        filtered = filtered.filter(
+          (p) => p.status === 'CONFIRMED' || p.status === 'PARTIALLY_RECEIVED'
+        );
+      }
+
+      const hasNextPage = filtered.length > params.pageSize;
+      const items = hasNextPage ? filtered.slice(0, params.pageSize) : filtered;
+      const nextCursor = rawDocs.length > 0 ? rawDocs[Math.min(rawDocs.length - 1, params.pageSize - 1)] : null;
+
+      return {
+        items,
+        page: 1,
+        pageSize: params.pageSize,
+        hasNextPage,
+        hasPrevPage: !!params.cursor,
+        nextCursor
+      };
+    } catch (err) {
+      console.error('Failed to load paginated purchases:', err);
+      return {
+        items: [],
+        page: 1,
+        pageSize: params.pageSize,
+        hasNextPage: false,
+        hasPrevPage: false
+      };
+    } finally {
+      this.loadingSignal.set(false);
+    }
+  }
+
   async getPurchase(businessId: string, id: string): Promise<Purchase | null> {
     const snap = await getDoc(doc(this.db, this.purchasesPath(businessId), id));
     if (!snap.exists()) return null;
@@ -94,62 +183,133 @@ export class PurchaseService {
 
     const totals = computePurchaseTotals(input.lines);
     const now = new Date().toISOString();
+    const isOffline = typeof navigator !== 'undefined' && !navigator.onLine;
 
-    const result = await runTransaction(this.db, async (tx) => {
-      if (existingId) {
-        const ref = doc(this.db, this.purchasesPath(businessId), existingId);
-        const snap = await tx.get(ref);
-        if (!snap.exists()) throw new Error('Purchase not found.');
-        const current = snap.data() as Purchase;
-        if (current.status !== 'DRAFT') throw new Error('Only draft purchases can be edited.');
-        const updated: Purchase = {
-          ...current,
-          id: existingId,
-          supplierId: input.supplierId,
-          supplierName: input.supplierName,
-          purchaseDate: input.purchaseDate,
-          supplierReference: input.supplierReference?.trim() || undefined,
-          notes: input.notes?.trim() || undefined,
-          lines: input.lines,
-          subtotalMinor: totals.subtotalMinor,
-          totalMinor: totals.totalMinor,
-          updatedAt: now
-        };
-        tx.set(ref, updated);
-        return updated;
+    if (!isOffline) {
+      try {
+        const result = await runTransaction(this.db, async (tx) => {
+          if (existingId) {
+            const ref = doc(this.db, this.purchasesPath(businessId), existingId);
+            const snap = await tx.get(ref);
+            if (!snap.exists()) throw new Error('Purchase not found.');
+            const current = snap.data() as Purchase;
+            if (current.status !== 'DRAFT') throw new Error('Only draft purchases can be edited.');
+            const updated: Purchase = {
+              ...current,
+              id: existingId,
+              supplierId: input.supplierId,
+              supplierName: input.supplierName,
+              purchaseDate: input.purchaseDate,
+              supplierReference: input.supplierReference?.trim() || undefined,
+              notes: input.notes?.trim() || undefined,
+              lines: input.lines,
+              subtotalMinor: totals.subtotalMinor,
+              totalMinor: totals.totalMinor,
+              updatedAt: now
+            };
+            tx.set(ref, updated);
+            return updated;
+          }
+
+          // New draft: allocate sequential purchase number atomically
+          const counterRef = doc(this.db, `businesses/${businessId}/counters`, 'purchases');
+          const counterSnap = await tx.get(counterRef);
+          const next = counterSnap.exists() ? (counterSnap.data()['next'] as number) : 1;
+          tx.set(counterRef, { next: next + 1, updatedAt: now });
+
+          const id = `pur_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
+          const purchase: Purchase = {
+            id,
+            businessId,
+            purchaseNumber: `PUR-${String(next).padStart(6, '0')}`,
+            supplierId: input.supplierId,
+            supplierName: input.supplierName,
+            purchaseDate: input.purchaseDate,
+            supplierReference: input.supplierReference?.trim() || undefined,
+            status: 'DRAFT',
+            lines: input.lines,
+            subtotalMinor: totals.subtotalMinor,
+            totalMinor: totals.totalMinor,
+            notes: input.notes?.trim() || undefined,
+            branchId: input.branchId,
+            warehouseId: input.warehouseId,
+            createdAt: now,
+            updatedAt: now
+          };
+          tx.set(doc(this.db, this.purchasesPath(businessId), id), purchase);
+          return purchase;
+        });
+
+        this.upsertLocal(result);
+        return result;
+      } catch (err: any) {
+        const errMsg = err?.message || '';
+        const isOfflineError = err?.code === 'unavailable' || errMsg.includes('offline');
+        if (!isOfflineError) throw err;
       }
+    }
 
-      // New draft: allocate sequential purchase number atomically
-      const counterRef = doc(this.db, `businesses/${businessId}/counters`, 'purchases');
-      const counterSnap = await tx.get(counterRef);
-      const next = counterSnap.exists() ? (counterSnap.data()['next'] as number) : 1;
-      tx.set(counterRef, { next: next + 1, updatedAt: now });
-
-      const id = `pur_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
-      const purchase: Purchase = {
-        id,
-        businessId,
-        purchaseNumber: `PUR-${String(next).padStart(6, '0')}`,
+    // Offline batch execution
+    const batch = writeBatch(this.db);
+    if (existingId) {
+      const ref = doc(this.db, this.purchasesPath(businessId), existingId);
+      let current: Purchase | undefined;
+      try {
+        const snap = await getDoc(ref);
+        if (snap.exists()) current = snap.data() as Purchase;
+      } catch {}
+      const updated: Purchase = {
+        ...(current || {
+          id: existingId,
+          businessId,
+          purchaseNumber: 'PUR-DRAFT',
+          status: 'DRAFT',
+          createdAt: now
+        } as Purchase),
         supplierId: input.supplierId,
         supplierName: input.supplierName,
         purchaseDate: input.purchaseDate,
         supplierReference: input.supplierReference?.trim() || undefined,
-        status: 'DRAFT',
+        notes: input.notes?.trim() || undefined,
         lines: input.lines,
         subtotalMinor: totals.subtotalMinor,
         totalMinor: totals.totalMinor,
-        notes: input.notes?.trim() || undefined,
-        branchId: input.branchId,
-        warehouseId: input.warehouseId,
-        createdAt: now,
         updatedAt: now
       };
-      tx.set(doc(this.db, this.purchasesPath(businessId), id), purchase);
-      return purchase;
-    });
+      batch.set(ref, updated);
+      await batch.commit();
+      this.upsertLocal(updated);
+      return updated;
+    }
 
-    this.upsertLocal(result);
-    return result;
+    const localKey = `ubm_offline_pur_seq_${businessId}`;
+    const storedSeq = parseInt(localStorage.getItem(localKey) || '0', 10);
+    const effectiveNum = storedSeq + 1;
+    localStorage.setItem(localKey, String(effectiveNum));
+
+    const id = `pur_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
+    const purchase: Purchase = {
+      id,
+      businessId,
+      purchaseNumber: `PUR-${String(effectiveNum).padStart(6, '0')}`,
+      supplierId: input.supplierId,
+      supplierName: input.supplierName,
+      purchaseDate: input.purchaseDate,
+      supplierReference: input.supplierReference?.trim() || undefined,
+      status: 'DRAFT',
+      lines: input.lines,
+      subtotalMinor: totals.subtotalMinor,
+      totalMinor: totals.totalMinor,
+      notes: input.notes?.trim() || undefined,
+      branchId: input.branchId,
+      warehouseId: input.warehouseId,
+      createdAt: now,
+      updatedAt: now
+    };
+    batch.set(doc(this.db, this.purchasesPath(businessId), id), purchase);
+    await batch.commit();
+    this.upsertLocal(purchase);
+    return purchase;
   }
 
   // --------------------------------------------------------------------------
@@ -157,28 +317,62 @@ export class PurchaseService {
   // --------------------------------------------------------------------------
   async confirmPurchase(businessId: string, id: string): Promise<Purchase> {
     const now = new Date().toISOString();
-    const result = await runTransaction(this.db, async (tx) => {
-      const ref = doc(this.db, this.purchasesPath(businessId), id);
-      const snap = await tx.get(ref);
-      if (!snap.exists()) throw new Error('Purchase not found.');
-      const purchase = snap.data() as Purchase;
-      if (purchase.status !== 'DRAFT') throw new Error('Only draft purchases can be confirmed.');
-      if (!purchase.lines?.length) throw new Error('Purchase has no lines.');
+    const isOffline = typeof navigator !== 'undefined' && !navigator.onLine;
 
-      const supplierRef = doc(this.db, `businesses/${businessId}/suppliers`, purchase.supplierId);
-      const supplierSnap = await tx.get(supplierRef);
-      if (!supplierSnap.exists()) throw new Error('Supplier not found.');
-      const payable = (supplierSnap.data()['payableBalanceMinor'] as number) || 0;
+    if (!isOffline) {
+      try {
+        const result = await runTransaction(this.db, async (tx) => {
+          const ref = doc(this.db, this.purchasesPath(businessId), id);
+          const snap = await tx.get(ref);
+          if (!snap.exists()) throw new Error('Purchase not found.');
+          const purchase = snap.data() as Purchase;
+          if (purchase.status !== 'DRAFT') throw new Error('Only draft purchases can be confirmed.');
+          if (!purchase.lines?.length) throw new Error('Purchase has no lines.');
 
-      tx.update(supplierRef, { payableBalanceMinor: payable + purchase.totalMinor, updatedAt: now });
-      const updated: Purchase = { ...purchase, id, status: 'CONFIRMED', confirmedAt: now, updatedAt: now };
-      tx.set(ref, updated);
-      return updated;
-    });
+          const supplierRef = doc(this.db, `businesses/${businessId}/suppliers`, purchase.supplierId);
+          const supplierSnap = await tx.get(supplierRef);
+          if (!supplierSnap.exists()) throw new Error('Supplier not found.');
+          const payable = (supplierSnap.data()['payableBalanceMinor'] as number) || 0;
 
-    this.supplierService.applyPayableDelta(result.supplierId, result.totalMinor);
-    this.upsertLocal(result);
-    return result;
+          tx.update(supplierRef, { payableBalanceMinor: payable + purchase.totalMinor, updatedAt: now });
+          const updated: Purchase = { ...purchase, id, status: 'CONFIRMED', confirmedAt: now, updatedAt: now };
+          tx.set(ref, updated);
+          return updated;
+        });
+
+        this.supplierService.applyPayableDelta(result.supplierId, result.totalMinor);
+        this.upsertLocal(result);
+        return result;
+      } catch (err: any) {
+        const errMsg = err?.message || '';
+        const isOfflineError = err?.code === 'unavailable' || errMsg.includes('offline');
+        if (!isOfflineError) throw err;
+      }
+    }
+
+    // Offline confirmation
+    const ref = doc(this.db, this.purchasesPath(businessId), id);
+    const snap = await getDoc(ref);
+    if (!snap.exists()) throw new Error('Purchase not found.');
+    const purchase = snap.data() as Purchase;
+    const supplierRef = doc(this.db, `businesses/${businessId}/suppliers`, purchase.supplierId);
+    let payable = 0;
+    try {
+      const supplierSnap = await getDoc(supplierRef);
+      if (supplierSnap.exists()) {
+        payable = (supplierSnap.data()['payableBalanceMinor'] as number) || 0;
+      }
+    } catch {}
+
+    const batch = writeBatch(this.db);
+    batch.update(supplierRef, { payableBalanceMinor: payable + purchase.totalMinor, updatedAt: now });
+    const updated: Purchase = { ...purchase, id, status: 'CONFIRMED', confirmedAt: now, updatedAt: now };
+    batch.set(ref, updated);
+    await batch.commit();
+
+    this.supplierService.applyPayableDelta(updated.supplierId, updated.totalMinor);
+    this.upsertLocal(updated);
+    return updated;
   }
 
   // --------------------------------------------------------------------------

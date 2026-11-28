@@ -1,0 +1,151 @@
+.pagination-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 16px;
+  background: #ffffff;
+  border-top: 1px solid #e2e8f0;
+  border-radius: 0 0 12px 12px;
+  font-family: inherit;
+  flex-wrap: wrap;
+
+  @media (max-width: 640px) {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+    padding: 12px;
+  }
+}
+
+.pagination-info {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: #64748b;
+
+  .info-text {
+    strong {
+      color: #0f172a;
+      font-weight: 700;
+    }
+  }
+
+  .loading-spinner {
+    width: 16px;
+    height: 16px;
+    color: #2563eb;
+  }
+}
+
+.pagination-size-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+
+  .size-label {
+    font-size: 12.5px;
+    color: #64748b;
+    font-weight: 500;
+  }
+
+  .size-buttons {
+    display: inline-flex;
+    background: #f1f5f9;
+    padding: 2px;
+    border-radius: 8px;
+    border: 1px solid #e2e8f0;
+
+    .size-btn {
+      background: transparent;
+      border: none;
+      padding: 4px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #64748b;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      font-family: inherit;
+
+      @media (max-width: 640px) {
+        min-height: 38px;
+        min-width: 38px;
+        padding: 6px 12px;
+        font-size: 13px;
+      }
+
+      &:hover:not(:disabled) {
+        color: #0f172a;
+      }
+
+      &.active {
+        background: #ffffff;
+        color: #2563eb;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+      }
+
+      &:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+      }
+    }
+  }
+}
+
+.pagination-nav {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+
+  @media (max-width: 640px) {
+    justify-content: space-between;
+  }
+
+  .nav-btn {
+    --border-radius: 8px;
+    --border-color: #cbd5e1;
+    --color: #334155;
+    font-weight: 600;
+    font-size: 12.5px;
+    height: 32px;
+    margin: 0;
+
+    @media (max-width: 640px) {
+      height: 38px;
+      min-height: 38px;
+    }
+
+    .btn-text {
+      margin: 0 4px;
+    }
+
+    &[disabled] {
+      opacity: 0.4;
+    }
+  }
+
+  .page-indicator {
+    min-width: 32px;
+    height: 32px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: #eff6ff;
+    border: 1px solid #bfdbfe;
+    border-radius: 8px;
+    padding: 0 8px;
+
+    @media (max-width: 640px) {
+      height: 38px;
+      min-width: 38px;
+    }
+
+    .current-page-num {
+      font-size: 13px;
+      font-weight: 700;
+      color: #1d4ed8;
+    }
+  }
+}

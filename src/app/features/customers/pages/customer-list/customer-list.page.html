@@ -1,73 +1,199 @@
-<ion-header [translucent]="true">
-  <ion-toolbar>
+<ion-header class="ion-no-border modern-header">
+  <ion-toolbar class="header-toolbar">
     <ion-buttons slot="start">
-      <ion-back-button defaultHref="/dashboard"></ion-back-button>
+      <ion-button fill="clear" (click)="goDashboard()" class="back-nav-btn" title="Back to Dashboard">
+        <ion-icon name="chevron-back-outline" slot="icon-only"></ion-icon>
+      </ion-button>
     </ion-buttons>
-    <ion-title>Customers</ion-title>
+    <div class="header-title-wrap">
+      <h1 class="header-main-title">Customers &amp; Accounts</h1>
+      <span class="header-sub-title">Manage client directory, trade accounts, and receivable balances</span>
+    </div>
+    <ion-buttons slot="end" class="header-actions">
+      <ion-button fill="outline" color="medium" (click)="goSales()" class="header-btn-secondary" title="View Sales History">
+        <ion-icon name="receipt-outline" slot="start"></ion-icon>
+        <span class="btn-text">Sales</span>
+      </ion-button>
+      <ion-button fill="solid" color="primary" (click)="create()" class="header-btn-primary">
+        <ion-icon name="person-add-outline" slot="start"></ion-icon>
+        <span class="btn-text">New Customer</span>
+      </ion-button>
+    </ion-buttons>
   </ion-toolbar>
-  <ion-toolbar>
-    <ion-searchbar placeholder="Search name, company, phone…" [debounce]="250" (ionInput)="onSearch($event)"></ion-searchbar>
+
+  <ion-toolbar class="search-toolbar">
+    <ion-searchbar
+      placeholder="Search by customer name, company, phone, or email…"
+      [debounce]="200"
+      (ionInput)="onSearch($event)"
+      animated="false"
+      class="custom-searchbar">
+    </ion-searchbar>
+  </ion-toolbar>
+
+  <ion-toolbar class="filter-toolbar">
+    <ion-segment [value]="filter()" (ionChange)="onFilter($event)" [scrollable]="true" class="custom-segment">
+      <ion-segment-button value="all">
+        <ion-label>All ({{ totalCustomersCount() }})</ion-label>
+      </ion-segment-button>
+      <ion-segment-button value="due">
+        <ion-label>
+          With Dues
+          @if (withDuesCount() > 0) {
+            <ion-badge color="danger" class="segment-badge">{{ withDuesCount() }}</ion-badge>
+          }
+        </ion-label>
+      </ion-segment-button>
+      <ion-segment-button value="clear">
+        <ion-label>
+          Clear Balance
+          @if (clearBalanceCount() > 0) {
+            <ion-badge color="success" class="segment-badge">{{ clearBalanceCount() }}</ion-badge>
+          }
+        </ion-label>
+      </ion-segment-button>
+    </ion-segment>
   </ion-toolbar>
 </ion-header>
 
-<ion-content [fullscreen]="true">
+<ion-content [fullscreen]="true" class="modern-page-content">
   <ion-refresher slot="fixed" (ionRefresh)="handleRefresh($event)">
     <ion-refresher-content></ion-refresher-content>
   </ion-refresher>
 
-  <div class="page-container">
-    <ion-card class="summary-card">
-      <ion-card-content>
-        <span class="summary-label">Total Customer Receivables</span>
-        <span class="summary-value">{{ currency() }} {{ format(totalReceivable()) }}</span>
-      </ion-card-content>
-    </ion-card>
+  <div class="list-container">
 
+    <!-- ── KPI Metric Highlights ──────────────────────────────── -->
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-icon-wrap danger">
+          <ion-icon name="wallet-outline"></ion-icon>
+        </div>
+        <div class="kpi-content">
+          <span class="kpi-label">Total Receivables</span>
+          <span class="kpi-val danger">{{ currency() }} {{ format(totalReceivable()) }}</span>
+          <span class="kpi-sub">Outstanding customer dues</span>
+        </div>
+      </div>
+
+      <div class="kpi-card">
+        <div class="kpi-icon-wrap primary">
+          <ion-icon name="people-outline"></ion-icon>
+        </div>
+        <div class="kpi-content">
+          <span class="kpi-label">Active Customers</span>
+          <span class="kpi-val">{{ totalCustomersCount() }} Accounts</span>
+          <span class="kpi-sub">Registered client directory</span>
+        </div>
+      </div>
+
+      <div class="kpi-card">
+        <div class="kpi-icon-wrap success">
+          <ion-icon name="checkmark-circle-outline"></ion-icon>
+        </div>
+        <div class="kpi-content">
+          <span class="kpi-label">Clear Balance</span>
+          <span class="kpi-val success">{{ clearBalanceCount() }} Customers</span>
+          <span class="kpi-sub">Zero outstanding balance</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Loading State ──────────────────────────────────────── -->
     @if (isLoading()) {
-      <p class="state-msg">Loading customers…</p>
-    } @else if (filtered().length === 0) {
+      <div class="loading-container">
+        <ion-spinner name="crescent" color="primary"></ion-spinner>
+        <p class="loading-text">Loading customers…</p>
+      </div>
+    } @else if (pagedCustomers().length === 0) {
+      <!-- ── Empty State ────────────────────────────────────────── -->
       <div class="empty-state">
-        <ion-icon name="person-outline"></ion-icon>
-        <h3>No customers found</h3>
-        <p>Add regular customers to track dues and sales history.</p>
-        <ion-button (click)="create()">
-          <ion-icon name="add-outline" slot="start"></ion-icon>
-          Add Customer
-        </ion-button>
+        <div class="empty-icon-wrap">
+          <ion-icon name="people-outline"></ion-icon>
+        </div>
+        <h3>{{ pager.currentPage === 1 && !searchTerm() ? 'No Customers Registered' : 'No Matching Customers' }}</h3>
+        <p>{{ pager.currentPage === 1 && !searchTerm() ? 'Add your regular customers and clients to track sales orders, store credits, and receivable dues.' : 'Try adjusting your search query or filter selection.' }}</p>
+        @if (pager.currentPage === 1 && !searchTerm()) {
+          <ion-button color="primary" (click)="create()" class="empty-cta-btn">
+            <ion-icon name="person-add-outline" slot="start"></ion-icon>
+            Add First Customer
+          </ion-button>
+        }
       </div>
     } @else {
-      <ion-list lines="full" class="rounded-list">
-        @for (c of filtered(); track c.id) {
-          <ion-item [button]="!c.isWalkIn" [detail]="!c.isWalkIn" (click)="openCustomer(c)">
-            <ion-label>
-              <h2>
-                {{ c.name }}
-                @if (c.isWalkIn) { <ion-badge color="medium" class="walkin-badge">Default</ion-badge> }
-              </h2>
-              @if (c.companyName) {
-                <p><ion-icon name="business-outline"></ion-icon> {{ c.companyName }}</p>
-              }
-              @if (c.phone) {
-                <p><ion-icon name="call-outline"></ion-icon> {{ c.phone }}</p>
-              }
-            </ion-label>
-            <div slot="end" class="end-col">
-              <ion-badge [color]="c.receivableBalanceMinor > 0 ? 'danger' : 'success'">
-                {{ currency() }} {{ format(c.receivableBalanceMinor) }}
-              </ion-badge>
-              @if (!c.isActive && !c.isWalkIn) {
-                <ion-badge color="medium">Inactive</ion-badge>
+      <!-- ── Modern Customer Cards List ────────────────────────── -->
+      <div class="customer-cards-list">
+        @for (c of pagedCustomers(); track c.id) {
+          <div class="customer-card" [class.walkin-card]="c.isWalkIn" (click)="openCustomer(c)">
+            <div class="customer-card-left">
+              <div class="customer-avatar" [class.walkin]="c.isWalkIn" [class.inactive]="!c.isActive && !c.isWalkIn">
+                <ion-icon [name]="c.isWalkIn ? 'people-outline' : 'person-outline'"></ion-icon>
+              </div>
+
+              <div class="customer-info">
+                <div class="customer-title-row">
+                  <span class="customer-name">{{ c.name }}</span>
+                  @if (c.isWalkIn) {
+                    <span class="walkin-badge">Default Walk-In</span>
+                  }
+                  @if (c.companyName) {
+                    <span class="company-badge">{{ c.companyName }}</span>
+                  }
+                  @if (!c.isActive && !c.isWalkIn) {
+                    <span class="inactive-badge">Inactive</span>
+                  }
+                </div>
+
+                <div class="customer-contact-row">
+                  @if (c.phone) {
+                    <span class="contact-pill phone">
+                      <ion-icon name="call-outline"></ion-icon>
+                      <span class="font-mono">{{ c.phone }}</span>
+                    </span>
+                  }
+                  @if (c.email) {
+                    <span class="contact-pill email">
+                      <ion-icon name="mail-outline"></ion-icon>
+                      <span>{{ c.email }}</span>
+                    </span>
+                  }
+                  @if (c.address) {
+                    <span class="contact-pill address">
+                      <ion-icon name="location-outline"></ion-icon>
+                      <span>{{ c.address }}</span>
+                    </span>
+                  }
+                </div>
+              </div>
+            </div>
+
+            <div class="customer-card-right">
+              <div class="receivable-wrap">
+                <span class="receivable-label">Receivable Dues</span>
+                <span class="receivable-val" [class.has-due]="c.receivableBalanceMinor > 0" [class.zero]="c.receivableBalanceMinor === 0">
+                  {{ currency() }} {{ format(c.receivableBalanceMinor) }}
+                </span>
+              </div>
+              @if (!c.isWalkIn) {
+                <ion-icon name="chevron-forward-outline" class="arrow-icon"></ion-icon>
               }
             </div>
-          </ion-item>
+          </div>
         }
-      </ion-list>
-    }
-  </div>
+      </div>
 
-  <ion-fab slot="fixed" vertical="bottom" horizontal="end">
-    <ion-fab-button (click)="create()">
-      <ion-icon name="add-outline"></ion-icon>
-    </ion-fab-button>
-  </ion-fab>
+      <!-- Server-side Pagination Bar -->
+      <app-pagination-controls
+        [page]="pager.currentPage"
+        [pageSize]="pager.pageSize"
+        [itemCount]="pagedCustomers().length"
+        [hasNextPage]="pager.hasNextPage"
+        [hasPrevPage]="pager.canGoPrev()"
+        [isLoading]="isLoading()"
+        (pageChange)="onPageChange($event)"
+        (pageSizeChange)="onPageSizeChange($event)">
+      </app-pagination-controls>
+    }
+
+  </div>
 </ion-content>

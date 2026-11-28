@@ -38,7 +38,8 @@ import {
   scaleOutline,
   peopleOutline,
   personOutline,
-  folderOpenOutline
+  folderOpenOutline,
+  downloadOutline
 } from 'ionicons/icons';
 import { AuthService } from '../../../../core/services/auth.service';
 import { BusinessService } from '../../../../core/services/business.service';
@@ -47,6 +48,7 @@ import { SupplierService } from '../../../../core/services/supplier.service';
 import { PurchaseService } from '../../../../core/services/purchase.service';
 import { CustomerService } from '../../../../core/services/customer.service';
 import { SalesService } from '../../../../core/services/sales.service';
+import { PwaService } from '../../../../core/services/pwa.service';
 import { MathEngine } from '../../../../core/utils/math-engine';
 
 @Component({
@@ -84,6 +86,7 @@ export class DashboardPage implements OnInit {
   readonly purchaseService = inject(PurchaseService);
   readonly customerService = inject(CustomerService);
   readonly salesService = inject(SalesService);
+  readonly pwa = inject(PwaService);
   private router = inject(Router);
   private toastCtrl = inject(ToastController);
 
@@ -155,7 +158,8 @@ export class DashboardPage implements OnInit {
       scaleOutline,
       peopleOutline,
       personOutline,
-      folderOpenOutline
+      folderOpenOutline,
+      downloadOutline
     });
   }
 

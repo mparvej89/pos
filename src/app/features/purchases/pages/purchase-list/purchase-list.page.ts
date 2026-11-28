@@ -35,13 +35,16 @@ import {
   chevronForwardOutline,
   businessOutline,
   cardOutline,
-  bagCheckOutline
+  bagCheckOutline,
+  chevronBackOutline
 } from 'ionicons/icons';
 import { PurchaseService } from '../../../../core/services/purchase.service';
 import { BusinessService } from '../../../../core/services/business.service';
 import { Purchase, PurchaseStatus } from '../../../../core/models/purchase.model';
 import { MathEngine } from '../../../../core/utils/math-engine';
 import { PURCHASE_STATUS_COLOR, PURCHASE_STATUS_LABEL } from '../../purchase-status';
+import { PaginationControlsComponent } from '../../../../shared/components/pagination-controls/pagination-controls.component';
+import { CursorPager, PageSize } from '../../../../core/models/pagination.model';
 
 type Filter = 'all' | 'draft' | 'open' | 'received';
 
@@ -52,12 +55,12 @@ type Filter = 'all' | 'draft' | 'open' | 'received';
   standalone: true,
   imports: [
     CommonModule,
+    PaginationControlsComponent,
     IonHeader,
     IonToolbar,
     IonContent,
     IonButton,
     IonButtons,
-    IonBackButton,
     IonIcon,
     IonSearchbar,
     IonSegment,
@@ -87,10 +90,13 @@ export class PurchaseListPage implements OnInit {
 
   filter = signal<Filter>('all');
   search = signal('');
+
+  readonly pager = new CursorPager();
+  readonly pagedPurchases = signal<Purchase[]>([]);
   readonly isLoading = computed(() => this.purchaseService.isLoading());
   readonly currency = computed(() => this.businessService.currentBusiness()?.currencySymbol ?? '৳');
 
-  readonly purchases = computed(() => this.purchaseService.purchases());
+  readonly purchases = computed(() => this.pagedPurchases());
 
   readonly totalSpendMinor = computed(() =>
     this.purchases()
@@ -112,24 +118,6 @@ export class PurchaseListPage implements OnInit {
     () => this.purchases().filter((p) => p.status === 'DRAFT').length
   );
 
-  readonly filtered = computed(() => {
-    const f = this.filter();
-    const term = this.search().toLowerCase();
-    return this.purchases().filter((p) => {
-      const matchFilter =
-        f === 'all' ||
-        (f === 'draft' && p.status === 'DRAFT') ||
-        (f === 'open' && (p.status === 'CONFIRMED' || p.status === 'PARTIALLY_RECEIVED')) ||
-        (f === 'received' && p.status === 'RECEIVED');
-      const matchSearch =
-        !term ||
-        p.purchaseNumber.toLowerCase().includes(term) ||
-        p.supplierName.toLowerCase().includes(term) ||
-        (p.supplierReference ?? '').toLowerCase().includes(term);
-      return matchFilter && matchSearch;
-    });
-  });
-
   constructor() {
     addIcons({
       addOutline,
@@ -146,7 +134,8 @@ export class PurchaseListPage implements OnInit {
       chevronForwardOutline,
       businessOutline,
       cardOutline,
-      bagCheckOutline
+      bagCheckOutline,
+      chevronBackOutline
     });
   }
 
@@ -155,21 +144,53 @@ export class PurchaseListPage implements OnInit {
   }
 
   private async load(): Promise<void> {
-    const business = this.businessService.currentBusiness();
-    if (business) await this.purchaseService.loadPurchases(business.id);
+    const business = this.businessService.currentBusiness() || await this.businessService.getOrLoadCurrentBusiness();
+    if (business) {
+      const res = await this.purchaseService.loadPurchasesPaginated(business.id, {
+        pageSize: this.pager.pageSize,
+        cursor: this.pager.currentCursor,
+        searchTerm: this.search(),
+        filter: this.filter()
+      });
+      this.pagedPurchases.set(res.items);
+      this.pager.recordPage(res.nextCursor, res.hasNextPage);
+    }
+  }
+
+  async onPageChange(newPage: number): Promise<void> {
+    if (newPage > this.pager.currentPage) {
+      if (this.pager.nextPage()) {
+        await this.load();
+      }
+    } else if (newPage < this.pager.currentPage) {
+      if (this.pager.prevPage()) {
+        await this.load();
+      }
+    }
+  }
+
+  async onPageSizeChange(newSize: PageSize): Promise<void> {
+    if (this.pager.setPageSize(newSize)) {
+      await this.load();
+    }
   }
 
   async handleRefresh(event: CustomEvent): Promise<void> {
+    this.pager.reset();
     await this.load();
     (event.target as HTMLIonRefresherElement).complete();
   }
 
-  onFilter(event: CustomEvent): void {
+  async onFilter(event: CustomEvent): Promise<void> {
     this.filter.set(event.detail.value as Filter);
+    this.pager.reset();
+    await this.load();
   }
 
-  onSearch(event: CustomEvent): void {
+  async onSearch(event: CustomEvent): Promise<void> {
     this.search.set((event.detail.value ?? '').trim());
+    this.pager.reset();
+    await this.load();
   }
 
   format(minor: number): string {
@@ -184,7 +205,11 @@ export class PurchaseListPage implements OnInit {
     this.router.navigate(['/purchases/new']);
   }
 
+  goDashboard(): void {
+    this.router.navigate(['/dashboard']);
+  }
+
   goSuppliers(): void {
-    this.router.navigate(['/suppliers']);
+    this.router.navigate(['/suppliers'], { replaceUrl: true });
   }
 }

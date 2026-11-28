@@ -1,3 +1,65 @@
+// ── Modern SaaS Invoice Detail Header ─────────────────────────
+.modern-header {
+  background: #ffffff;
+  border-bottom: 1px solid #e2e8f0;
+
+  .header-toolbar {
+    --background: #ffffff;
+    --min-height: 64px;
+    padding: 6px 12px;
+  }
+
+  .back-nav-btn {
+    --color: #0f172a;
+    font-size: 20px;
+  }
+
+  .header-title-wrap {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding-left: 4px;
+
+    .header-main-title {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: #0f172a;
+      margin: 0;
+      line-height: 1.25;
+      letter-spacing: -0.02em;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    .header-sub-title {
+      font-size: 0.75rem;
+      color: #64748b;
+      font-weight: 500;
+      margin-top: 2px;
+    }
+  }
+
+  .header-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .header-btn-secondary {
+    --border-radius: 8px;
+    font-weight: 600;
+    font-size: 0.85rem;
+    height: 38px;
+  }
+
+  .header-btn-primary {
+    --border-radius: 8px;
+    font-weight: 600;
+    font-size: 0.85rem;
+    height: 38px;
+    box-shadow: 0 1px 3px rgba(37, 99, 235, 0.25);
+  }
+}
+
 .detail-content {
   --background: #f1f5f9;
 }

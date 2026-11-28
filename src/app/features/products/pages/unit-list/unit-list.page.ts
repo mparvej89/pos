@@ -38,11 +38,14 @@ import {
   cubeOutline,
   swapHorizontalOutline,
   layersOutline,
-  searchOutline
+  searchOutline,
+  chevronBackOutline
 } from 'ionicons/icons';
 import { ProductService } from '../../../../core/services/product.service';
 import { BusinessService } from '../../../../core/services/business.service';
 import { Unit } from '../../../../core/models/product.model';
+import { PaginationControlsComponent } from '../../../../shared/components/pagination-controls/pagination-controls.component';
+import { CursorPager, PageSize } from '../../../../core/models/pagination.model';
 
 @Component({
   selector: 'app-unit-list',
@@ -52,12 +55,12 @@ import { Unit } from '../../../../core/models/product.model';
   imports: [
     CommonModule,
     FormsModule,
+    PaginationControlsComponent,
     IonHeader,
     IonToolbar,
     IonContent,
     IonButton,
     IonButtons,
-    IonBackButton,
     IonIcon,
     IonSearchbar,
     IonSegment,
@@ -84,6 +87,9 @@ export class UnitListPage implements OnInit {
   searchTerm = signal('');
   filter = signal<'all' | 'base' | 'derived'>('all');
 
+  readonly pager = new CursorPager();
+  readonly pagedUnits = signal<Unit[]>([]);
+
   // Modal State
   isModalOpen = signal(false);
   modalMode = signal<'create' | 'edit'>('create');
@@ -100,37 +106,14 @@ export class UnitListPage implements OnInit {
   formDenominator = 1;
   formTouched = false;
 
-  readonly units = computed(() => this.productService.units().filter((u) => !u.isDeleted));
-  readonly baseUnits = computed(() => this.units().filter((u) => u.isBaseUnit));
+  readonly units = computed(() => this.pagedUnits());
+  readonly baseUnits = computed(() => this.productService.units().filter((u) => !u.isDeleted && u.isBaseUnit));
   readonly derivedUnits = computed(() => this.units().filter((u) => !u.isBaseUnit));
   readonly isLoading = computed(() => this.productService.isLoading());
 
   readonly totalUnitsCount = computed(() => this.units().length);
   readonly baseUnitsCount = computed(() => this.baseUnits().length);
   readonly derivedUnitsCount = computed(() => this.derivedUnits().length);
-
-  readonly filteredUnits = computed(() => {
-    let list = this.units();
-    const query = this.searchTerm().trim().toLowerCase();
-
-    if (query) {
-      list = list.filter(
-        (u) =>
-          u.name.toLowerCase().includes(query) ||
-          u.shortCode.toLowerCase().includes(query) ||
-          (u.nameBn && u.nameBn.toLowerCase().includes(query))
-      );
-    }
-
-    const currentFilter = this.filter();
-    if (currentFilter === 'base') {
-      list = list.filter((u) => u.isBaseUnit);
-    } else if (currentFilter === 'derived') {
-      list = list.filter((u) => !u.isBaseUnit);
-    }
-
-    return list;
-  });
 
   get conversionPreview(): string {
     if (this.formIsBase) return 'Base unit (1:1 standard scale)';
@@ -153,29 +136,65 @@ export class UnitListPage implements OnInit {
       cubeOutline,
       swapHorizontalOutline,
       layersOutline,
-      searchOutline
+      searchOutline,
+      chevronBackOutline
     });
   }
 
   async ngOnInit(): Promise<void> {
+    await this.load();
+  }
+
+  private async load(): Promise<void> {
     const business = await this.businessService.getOrLoadCurrentBusiness();
     if (business) {
-      await Promise.all([
-        this.productService.loadUnits(business.id),
-        this.productService.loadProducts(business.id)
-      ]);
+      this.productService.loadUnits(business.id);
+
+      const res = await this.productService.loadUnitsPaginated(business.id, {
+        pageSize: this.pager.pageSize,
+        cursor: this.pager.currentCursor,
+        searchTerm: this.searchTerm(),
+        filter: this.filter()
+      });
+      this.pagedUnits.set(res.items);
+      this.pager.recordPage(res.nextCursor, res.hasNextPage);
+    }
+  }
+
+  async onPageChange(newPage: number): Promise<void> {
+    if (newPage > this.pager.currentPage) {
+      if (this.pager.nextPage()) {
+        await this.load();
+      }
+    } else if (newPage < this.pager.currentPage) {
+      if (this.pager.prevPage()) {
+        await this.load();
+      }
+    }
+  }
+
+  async onPageSizeChange(newSize: PageSize): Promise<void> {
+    if (this.pager.setPageSize(newSize)) {
+      await this.load();
     }
   }
 
   async handleRefresh(event: CustomEvent): Promise<void> {
-    const business = await this.businessService.getOrLoadCurrentBusiness();
-    if (business) {
-      await Promise.all([
-        this.productService.loadUnits(business.id),
-        this.productService.loadProducts(business.id)
-      ]);
-    }
+    this.pager.reset();
+    await this.load();
     (event.target as HTMLIonRefresherElement).complete();
+  }
+
+  async onSearch(event: any): Promise<void> {
+    this.searchTerm.set(event.detail.value ?? '');
+    this.pager.reset();
+    await this.load();
+  }
+
+  async onFilter(event: any): Promise<void> {
+    this.filter.set(event.detail.value);
+    this.pager.reset();
+    await this.load();
   }
 
   getProductCount(unitId: string): number {
@@ -200,14 +219,6 @@ export class UnitListPage implements OnInit {
     if (unit.isBaseUnit) return 'Standard Base';
     const base = this.units().find((u) => u.id === unit.baseUnitId);
     return base ? `${base.name} (${base.shortCode})` : 'Unknown Base';
-  }
-
-  onSearch(event: any): void {
-    this.searchTerm.set(event.detail.value ?? '');
-  }
-
-  onFilter(event: any): void {
-    this.filter.set(event.detail.value);
   }
 
   openCreateModal(): void {
@@ -354,6 +365,6 @@ export class UnitListPage implements OnInit {
   }
 
   goProducts(): void {
-    this.router.navigate(['/products']);
+    this.router.navigate(['/products'], { replaceUrl: true });
   }
 }

@@ -1,5 +1,5 @@
 .auth-content {
-  --background: var(--ion-color-light);
+  --background: var(--ion-color-light, #f4f5f8);
 }
 
 .auth-wrapper {
@@ -7,18 +7,30 @@
   justify-content: center;
   align-items: center;
   min-height: 100%;
+  padding: 16px;
+
+  @media (max-width: 360px) {
+    padding: 8px 6px;
+  }
 }
 
 .auth-card {
   width: 100%;
-  max-width: 440px;
+  max-width: 460px;
   border-radius: 16px;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+  background: #ffffff;
+  margin: 0;
+
+  @media (max-width: 360px) {
+    border-radius: 12px;
+  }
 }
 
 .google-btn {
   --border-radius: 8px;
   font-weight: 600;
+  height: 44px;
 }
 
 .divider {
@@ -30,10 +42,54 @@
   &::after {
     content: "";
     flex: 1;
-    border-bottom: 1px solid var(--ion-color-light-shade, #e0e0e0);
+    border-bottom: 1px solid var(--ion-color-light-shade, #e2e8f0);
   }
 
   ion-text {
     padding: 0 12px;
   }
+}
+
+.auth-input-item {
+  --padding-start: 12px;
+  --inner-padding-end: 8px;
+  margin-bottom: 6px;
+  border-radius: 8px;
+
+  &.ion-invalid {
+    --highlight-color-invalid: var(--ion-color-danger, #ef4444);
+  }
+}
+
+.field-error-msg {
+  padding: 0 16px 8px;
+  margin-top: -2px;
+}
+
+.eye-btn {
+  margin: 0;
+  --padding-start: 4px;
+  --padding-end: 4px;
+  font-size: 18px;
+  min-width: 40px;
+  min-height: 40px;
+  height: 40px;
+}
+
+.form-alert {
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  border-radius: 8px;
+  padding: 10px 14px;
+}
+
+.submit-btn {
+  --border-radius: 8px;
+  font-weight: 600;
+  height: 44px;
+}
+
+.btn-spinner {
+  width: 20px;
+  height: 20px;
 }

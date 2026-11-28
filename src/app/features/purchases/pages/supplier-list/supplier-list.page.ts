@@ -30,12 +30,15 @@ import {
   warningOutline,
   mailOutline,
   locationOutline,
-  receiptOutline
+  receiptOutline,
+  chevronBackOutline
 } from 'ionicons/icons';
 import { SupplierService } from '../../../../core/services/supplier.service';
 import { BusinessService } from '../../../../core/services/business.service';
 import { Supplier } from '../../../../core/models/purchase.model';
 import { MathEngine } from '../../../../core/utils/math-engine';
+import { PaginationControlsComponent } from '../../../../shared/components/pagination-controls/pagination-controls.component';
+import { CursorPager, PageSize } from '../../../../core/models/pagination.model';
 
 type SupplierFilter = 'all' | 'payable' | 'clear';
 
@@ -46,12 +49,12 @@ type SupplierFilter = 'all' | 'payable' | 'clear';
   standalone: true,
   imports: [
     CommonModule,
+    PaginationControlsComponent,
     IonHeader,
     IonToolbar,
     IonContent,
     IonButton,
     IonButtons,
-    IonBackButton,
     IonIcon,
     IonSearchbar,
     IonSegment,
@@ -70,10 +73,14 @@ export class SupplierListPage implements OnInit {
 
   filter = signal<SupplierFilter>('all');
   searchTerm = signal('');
+
+  readonly pager = new CursorPager();
+  readonly pagedSuppliers = signal<Supplier[]>([]);
+
   readonly isLoading = computed(() => this.supplierService.isLoading());
   readonly currency = computed(() => this.businessService.currentBusiness()?.currencySymbol ?? '৳');
 
-  readonly suppliers = computed(() => this.supplierService.suppliers());
+  readonly suppliers = computed(() => this.pagedSuppliers());
 
   readonly totalSuppliersCount = computed(() => this.suppliers().length);
 
@@ -87,27 +94,6 @@ export class SupplierListPage implements OnInit {
 
   readonly totalPayable = computed(() => this.supplierService.totalPayableMinor());
 
-  readonly filtered = computed(() => {
-    const f = this.filter();
-    const term = this.searchTerm().toLowerCase();
-
-    return this.suppliers().filter((s) => {
-      const matchFilter =
-        f === 'all' ||
-        (f === 'payable' && s.payableBalanceMinor > 0) ||
-        (f === 'clear' && s.payableBalanceMinor === 0);
-
-      const matchSearch =
-        !term ||
-        s.name.toLowerCase().includes(term) ||
-        (s.companyName ?? '').toLowerCase().includes(term) ||
-        (s.phone ?? '').includes(term) ||
-        (s.email ?? '').toLowerCase().includes(term);
-
-      return matchFilter && matchSearch;
-    });
-  });
-
   constructor() {
     addIcons({
       addOutline,
@@ -120,7 +106,8 @@ export class SupplierListPage implements OnInit {
       warningOutline,
       mailOutline,
       locationOutline,
-      receiptOutline
+      receiptOutline,
+      chevronBackOutline
     });
   }
 
@@ -129,21 +116,53 @@ export class SupplierListPage implements OnInit {
   }
 
   private async load(): Promise<void> {
-    const business = this.businessService.currentBusiness();
-    if (business) await this.supplierService.loadSuppliers(business.id);
+    const business = this.businessService.currentBusiness() || await this.businessService.getOrLoadCurrentBusiness();
+    if (business) {
+      const res = await this.supplierService.loadSuppliersPaginated(business.id, {
+        pageSize: this.pager.pageSize,
+        cursor: this.pager.currentCursor,
+        searchTerm: this.searchTerm(),
+        filter: this.filter()
+      });
+      this.pagedSuppliers.set(res.items);
+      this.pager.recordPage(res.nextCursor, res.hasNextPage);
+    }
+  }
+
+  async onPageChange(newPage: number): Promise<void> {
+    if (newPage > this.pager.currentPage) {
+      if (this.pager.nextPage()) {
+        await this.load();
+      }
+    } else if (newPage < this.pager.currentPage) {
+      if (this.pager.prevPage()) {
+        await this.load();
+      }
+    }
+  }
+
+  async onPageSizeChange(newSize: PageSize): Promise<void> {
+    if (this.pager.setPageSize(newSize)) {
+      await this.load();
+    }
   }
 
   async handleRefresh(event: CustomEvent): Promise<void> {
+    this.pager.reset();
     await this.load();
     (event.target as HTMLIonRefresherElement).complete();
   }
 
-  onFilter(event: CustomEvent): void {
+  async onFilter(event: CustomEvent): Promise<void> {
     this.filter.set(event.detail.value as SupplierFilter);
+    this.pager.reset();
+    await this.load();
   }
 
-  onSearch(event: CustomEvent): void {
+  async onSearch(event: CustomEvent): Promise<void> {
     this.searchTerm.set((event.detail.value ?? '').trim());
+    this.pager.reset();
+    await this.load();
   }
 
   format(minor: number): string {
@@ -158,7 +177,11 @@ export class SupplierListPage implements OnInit {
     this.router.navigate(['/suppliers/new']);
   }
 
+  goDashboard(): void {
+    this.router.navigate(['/dashboard']);
+  }
+
   goPurchases(): void {
-    this.router.navigate(['/purchases']);
+    this.router.navigate(['/purchases'], { replaceUrl: true });
   }
 }

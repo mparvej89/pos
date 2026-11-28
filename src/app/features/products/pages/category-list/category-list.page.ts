@@ -38,11 +38,14 @@ import {
   cubeOutline,
   pricetagOutline,
   layersOutline,
-  searchOutline
+  searchOutline,
+  chevronBackOutline
 } from 'ionicons/icons';
 import { ProductService } from '../../../../core/services/product.service';
 import { BusinessService } from '../../../../core/services/business.service';
 import { Category } from '../../../../core/models/product.model';
+import { PaginationControlsComponent } from '../../../../shared/components/pagination-controls/pagination-controls.component';
+import { CursorPager, PageSize } from '../../../../core/models/pagination.model';
 
 @Component({
   selector: 'app-category-list',
@@ -52,13 +55,13 @@ import { Category } from '../../../../core/models/product.model';
   imports: [
     CommonModule,
     FormsModule,
+    PaginationControlsComponent,
     IonHeader,
     IonToolbar,
     IonTitle,
     IonContent,
     IonButton,
     IonButtons,
-    IonBackButton,
     IonIcon,
     IonSearchbar,
     IonSegment,
@@ -84,6 +87,9 @@ export class CategoryListPage implements OnInit {
   searchTerm = signal('');
   filter = signal<'all' | 'active' | 'with_products'>('all');
 
+  readonly pager = new CursorPager();
+  readonly pagedCategories = signal<Category[]>([]);
+
   // Modal State
   isModalOpen = signal(false);
   modalMode = signal<'create' | 'edit'>('create');
@@ -97,9 +103,7 @@ export class CategoryListPage implements OnInit {
   formIsActive = true;
   formTouched = false;
 
-  readonly categories = computed(() =>
-    this.productService.categories().filter((c) => !c.isDeleted)
-  );
+  readonly categories = computed(() => this.pagedCategories());
 
   readonly products = computed(() =>
     this.productService.products().filter((p) => !p.isDeleted)
@@ -121,27 +125,6 @@ export class CategoryListPage implements OnInit {
     () => this.products().filter((p) => !!p.categoryId).length
   );
 
-  readonly filteredCategories = computed(() => {
-    const term = this.searchTerm().trim().toLowerCase();
-    const currentFilter = this.filter();
-    let list = this.categories();
-
-    if (currentFilter === 'active') {
-      list = list.filter((c) => c.isActive !== false);
-    } else if (currentFilter === 'with_products') {
-      list = list.filter((c) => this.getProductCount(c.id) > 0);
-    }
-
-    if (!term) return list;
-
-    return list.filter((c) => {
-      const matchName = c.name.toLowerCase().includes(term);
-      const matchBn = c.nameBn ? c.nameBn.toLowerCase().includes(term) : false;
-      const matchDesc = c.description ? c.description.toLowerCase().includes(term) : false;
-      return matchName || matchBn || matchDesc;
-    });
-  });
-
   constructor() {
     addIcons({
       addOutline,
@@ -154,28 +137,50 @@ export class CategoryListPage implements OnInit {
       cubeOutline,
       pricetagOutline,
       layersOutline,
-      searchOutline
+      searchOutline,
+      chevronBackOutline
     });
   }
 
   async ngOnInit(): Promise<void> {
+    await this.load();
+  }
+
+  private async load(): Promise<void> {
     const business = await this.businessService.getOrLoadCurrentBusiness();
     if (business) {
-      await Promise.all([
-        this.productService.loadCategories(business.id),
-        this.productService.loadProducts(business.id)
-      ]);
+      const res = await this.productService.loadCategoriesPaginated(business.id, {
+        pageSize: this.pager.pageSize,
+        cursor: this.pager.currentCursor,
+        searchTerm: this.searchTerm(),
+        filter: this.filter()
+      });
+      this.pagedCategories.set(res.items);
+      this.pager.recordPage(res.nextCursor, res.hasNextPage);
+    }
+  }
+
+  async onPageChange(newPage: number): Promise<void> {
+    if (newPage > this.pager.currentPage) {
+      if (this.pager.nextPage()) {
+        await this.load();
+      }
+    } else if (newPage < this.pager.currentPage) {
+      if (this.pager.prevPage()) {
+        await this.load();
+      }
+    }
+  }
+
+  async onPageSizeChange(newSize: PageSize): Promise<void> {
+    if (this.pager.setPageSize(newSize)) {
+      await this.load();
     }
   }
 
   async handleRefresh(event: CustomEvent): Promise<void> {
-    const business = await this.businessService.getOrLoadCurrentBusiness();
-    if (business) {
-      await Promise.all([
-        this.productService.loadCategories(business.id),
-        this.productService.loadProducts(business.id)
-      ]);
-    }
+    this.pager.reset();
+    await this.load();
     (event.target as HTMLIonRefresherElement).complete();
   }
 
@@ -183,13 +188,17 @@ export class CategoryListPage implements OnInit {
     return this.products().filter((p) => p.categoryId === categoryId).length;
   }
 
-  onSearch(event: CustomEvent): void {
+  async onSearch(event: CustomEvent): Promise<void> {
     this.searchTerm.set(event.detail.value ?? '');
+    this.pager.reset();
+    await this.load();
   }
 
-  onFilter(event: CustomEvent): void {
+  async onFilter(event: CustomEvent): Promise<void> {
     const val = event.detail.value as 'all' | 'active' | 'with_products';
     this.filter.set(val || 'all');
+    this.pager.reset();
+    await this.load();
   }
 
   // ── Modal Actions ──────────────────────────────────────────
@@ -309,6 +318,6 @@ export class CategoryListPage implements OnInit {
   }
 
   goProducts(): void {
-    this.router.navigate(['/products']);
+    this.router.navigate(['/products'], { replaceUrl: true });
   }
 }

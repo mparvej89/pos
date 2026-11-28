@@ -16,6 +16,7 @@ import { Business, BusinessMember, SUPPORTED_CURRENCIES } from '../models/busine
 import { AuthService } from './auth.service';
 
 const ACTIVE_BUSINESS_KEY = 'ubm_active_business_id';
+const FULL_BUSINESS_CACHE_KEY = 'ubm_cached_business_full';
 
 @Injectable({
   providedIn: 'root'
@@ -44,6 +45,13 @@ export class BusinessService {
     await this.authService.waitForAuthReady();
     const user = this.authService.user();
     if (user) {
+      const fullCached = localStorage.getItem(`${FULL_BUSINESS_CACHE_KEY}_${user.uid}`);
+      if (fullCached) {
+        try {
+          const biz = JSON.parse(fullCached) as Business;
+          this.currentBusinessSignal.set(biz);
+        } catch {}
+      }
       return await this.loadUserBusiness(user.uid);
     }
     return null;
@@ -60,6 +68,7 @@ export class BusinessService {
           const data = businessDoc.data();
           if (data['status'] !== 'DEACTIVATED') {
             const business = data as Business;
+            localStorage.setItem(`${FULL_BUSINESS_CACHE_KEY}_${uid}`, JSON.stringify(business));
             this.currentBusinessSignal.set(business);
             this.loadingSignal.set(false);
             return business;
@@ -80,6 +89,7 @@ export class BusinessService {
           querySnapshot.docs[0];
         const business = activeDoc.data() as Business;
         localStorage.setItem(`${ACTIVE_BUSINESS_KEY}_${uid}`, business.id);
+        localStorage.setItem(`${FULL_BUSINESS_CACHE_KEY}_${uid}`, JSON.stringify(business));
         this.currentBusinessSignal.set(business);
         this.loadingSignal.set(false);
         return business;
@@ -89,7 +99,16 @@ export class BusinessService {
       this.loadingSignal.set(false);
       return null;
     } catch (err) {
-      console.error('Failed to load user business:', err);
+      console.warn('Network offline or query failed while loading business, checking local cache backup:', err);
+      const fullCached = localStorage.getItem(`${FULL_BUSINESS_CACHE_KEY}_${uid}`);
+      if (fullCached) {
+        try {
+          const biz = JSON.parse(fullCached) as Business;
+          this.currentBusinessSignal.set(biz);
+          this.loadingSignal.set(false);
+          return biz;
+        } catch {}
+      }
       this.loadingSignal.set(false);
       return null;
     }

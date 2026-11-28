@@ -9,7 +9,7 @@
     <ion-card class="auth-card">
       <ion-card-header class="ion-text-center">
         <ion-card-title color="primary">Create Account</ion-card-title>
-        <ion-card-subtitle>Start managing your inventory & sales</ion-card-subtitle>
+        <ion-card-subtitle>Universal Business Management POS</ion-card-subtitle>
       </ion-card-header>
 
       <ion-card-content>
@@ -19,7 +19,7 @@
           color="danger"
           class="google-btn ion-margin-bottom"
           (click)="registerWithGoogle()"
-          [disabled]="isSubmitting"
+          [disabled]="isSubmitting()"
         >
           <ion-icon slot="start" name="logo-google"></ion-icon>
           Sign up with Google
@@ -31,71 +31,135 @@
           </ion-text>
         </div>
 
-        <form (ngSubmit)="registerWithEmail()">
-          <ion-item lines="inset" class="ion-margin-bottom">
+        @if (formError()) {
+          <div class="form-alert ion-margin-bottom">
+            <ion-text color="danger"><small>{{ formError() }}</small></ion-text>
+          </div>
+        }
+
+        <form (ngSubmit)="registerWithEmail()" novalidate>
+          <!-- Full Name -->
+          <ion-item lines="inset" class="auth-input-item" [class.ion-invalid]="!!nameError()">
             <ion-icon slot="start" name="person-outline" color="medium"></ion-icon>
             <ion-input
-              label="Owner / Business Name"
+              label="Full Name *"
               labelPlacement="floating"
               type="text"
-              [(ngModel)]="businessOwnerName"
-              name="businessOwnerName"
+              [(ngModel)]="fullName"
+              name="fullName"
+              required
               autocomplete="name"
+              (ionInput)="validateName()"
+              placeholder="e.g. John Doe"
             ></ion-input>
           </ion-item>
+          @if (nameError()) {
+            <div class="field-error-msg">
+              <ion-text color="danger"><small>{{ nameError() }}</small></ion-text>
+            </div>
+          }
 
-          <ion-item lines="inset" class="ion-margin-bottom">
+          <!-- Email -->
+          <ion-item lines="inset" class="auth-input-item" [class.ion-invalid]="!!emailError()">
             <ion-icon slot="start" name="mail-outline" color="medium"></ion-icon>
             <ion-input
-              label="Email"
+              label="Email Address *"
               labelPlacement="floating"
               type="email"
               [(ngModel)]="email"
               name="email"
               required
               autocomplete="email"
+              (ionInput)="validateEmail()"
+              placeholder="name@business.com"
             ></ion-input>
           </ion-item>
+          @if (emailError()) {
+            <div class="field-error-msg">
+              <ion-text color="danger"><small>{{ emailError() }}</small></ion-text>
+            </div>
+          }
 
-          <ion-item lines="inset" class="ion-margin-bottom">
+          <!-- Password -->
+          <ion-item lines="inset" class="auth-input-item" [class.ion-invalid]="!!passwordError()">
             <ion-icon slot="start" name="lock-closed-outline" color="medium"></ion-icon>
             <ion-input
-              label="Password (min 6 chars)"
+              label="Password (min 8 chars) *"
               labelPlacement="floating"
-              type="password"
+              [type]="showPassword() ? 'text' : 'password'"
               [(ngModel)]="password"
               name="password"
               required
               autocomplete="new-password"
+              (ionInput)="validatePassword()"
+              placeholder="••••••••"
             ></ion-input>
+            <ion-button
+              slot="end"
+              fill="clear"
+              color="medium"
+              size="small"
+              type="button"
+              (click)="togglePassword()"
+              class="eye-btn"
+              title="Toggle password visibility"
+            >
+              <ion-icon slot="icon-only" [name]="showPassword() ? 'eye-off-outline' : 'eye-outline'"></ion-icon>
+            </ion-button>
           </ion-item>
+          @if (passwordError()) {
+            <div class="field-error-msg">
+              <ion-text color="danger"><small>{{ passwordError() }}</small></ion-text>
+            </div>
+          }
 
-          <ion-item lines="inset" class="ion-margin-bottom">
+          <!-- Confirm Password -->
+          <ion-item lines="inset" class="auth-input-item" [class.ion-invalid]="!!confirmPasswordError()">
             <ion-icon slot="start" name="lock-closed-outline" color="medium"></ion-icon>
             <ion-input
-              label="Confirm Password"
+              label="Confirm Password *"
               labelPlacement="floating"
-              type="password"
+              [type]="showConfirmPassword() ? 'text' : 'password'"
               [(ngModel)]="confirmPassword"
               name="confirmPassword"
               required
               autocomplete="new-password"
+              (ionInput)="validateConfirmPassword()"
+              placeholder="••••••••"
             ></ion-input>
+            <ion-button
+              slot="end"
+              fill="clear"
+              color="medium"
+              size="small"
+              type="button"
+              (click)="toggleConfirmPassword()"
+              class="eye-btn"
+              title="Toggle password visibility"
+            >
+              <ion-icon slot="icon-only" [name]="showConfirmPassword() ? 'eye-off-outline' : 'eye-outline'"></ion-icon>
+            </ion-button>
           </ion-item>
+          @if (confirmPasswordError()) {
+            <div class="field-error-msg">
+              <ion-text color="danger"><small>{{ confirmPasswordError() }}</small></ion-text>
+            </div>
+          }
 
           <ion-button
             expand="block"
             color="primary"
             type="submit"
-            [disabled]="isSubmitting"
-            class="ion-margin-top"
+            [disabled]="isSubmitting()"
+            class="submit-btn ion-margin-top"
           >
-            <ng-container *ngIf="!isSubmitting; else loadingSpinner">
+            <ng-container *ngIf="!isSubmitting(); else loadingSpinner">
               <ion-icon slot="start" name="checkmark-circle-outline"></ion-icon>
-              Register
+              Create Account
             </ng-container>
             <ng-template #loadingSpinner>
-              <ion-spinner name="crescent"></ion-spinner>
+              <ion-spinner name="crescent" class="btn-spinner"></ion-spinner>
+              <span style="margin-left: 8px;">Creating Account...</span>
             </ng-template>
           </ion-button>
         </form>

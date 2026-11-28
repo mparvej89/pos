@@ -7,10 +7,16 @@ import {
   where,
   getDocs,
   setDoc,
-  updateDoc
+  updateDoc,
+  limit,
+  orderBy,
+  startAfter,
+  QueryDocumentSnapshot,
+  QueryConstraint
 } from 'firebase/firestore';
 import { getAppFirestore } from '../firebase/firestore';
 import { Supplier } from '../models/purchase.model';
+import { PageSize, PaginatedResult } from '../models/pagination.model';
 
 export interface SupplierInput {
   name: string;
@@ -51,6 +57,82 @@ export class SupplierService {
     } catch (err) {
       console.error('Failed to load suppliers:', err);
       return [];
+    } finally {
+      this.loadingSignal.set(false);
+    }
+  }
+
+  /**
+   * Server-side paginated supplier query with Firestore limit & cursor navigation.
+   * Default pageSize is 10.
+   */
+  async loadSuppliersPaginated(
+    businessId: string,
+    params: {
+      pageSize: PageSize;
+      cursor?: QueryDocumentSnapshot | null;
+      searchTerm?: string;
+      filter?: 'all' | 'payable' | 'clear';
+    }
+  ): Promise<PaginatedResult<Supplier>> {
+    this.loadingSignal.set(true);
+    try {
+      const constraints: QueryConstraint[] = [];
+
+      const term = params.searchTerm?.trim();
+      if (term) {
+        constraints.push(
+          where('name', '>=', term),
+          where('name', '<=', term + '\uf8ff'),
+          orderBy('name', 'asc')
+        );
+      } else {
+        constraints.push(orderBy('name', 'asc'));
+      }
+
+      constraints.push(limit(params.pageSize + 5));
+
+      if (params.cursor) {
+        constraints.push(startAfter(params.cursor));
+      }
+
+      const q = query(
+        collection(this.db, `businesses/${businessId}/suppliers`),
+        ...constraints
+      );
+      const snapshot = await getDocs(q);
+      const rawDocs = snapshot.docs;
+      let filtered = rawDocs
+        .map((d) => ({ id: d.id, ...d.data() } as Supplier))
+        .filter((s) => !s.isDeleted);
+
+      if (params.filter === 'payable') {
+        filtered = filtered.filter((s) => s.payableBalanceMinor > 0);
+      } else if (params.filter === 'clear') {
+        filtered = filtered.filter((s) => s.payableBalanceMinor === 0);
+      }
+
+      const hasNextPage = filtered.length > params.pageSize;
+      const items = hasNextPage ? filtered.slice(0, params.pageSize) : filtered;
+      const nextCursor = rawDocs.length > 0 ? rawDocs[Math.min(rawDocs.length - 1, params.pageSize - 1)] : null;
+
+      return {
+        items,
+        page: 1,
+        pageSize: params.pageSize,
+        hasNextPage,
+        hasPrevPage: !!params.cursor,
+        nextCursor
+      };
+    } catch (err) {
+      console.error('Failed to load paginated suppliers:', err);
+      return {
+        items: [],
+        page: 1,
+        pageSize: params.pageSize,
+        hasNextPage: false,
+        hasPrevPage: false
+      };
     } finally {
       this.loadingSignal.set(false);
     }

@@ -1,7 +1,9 @@
 <ion-header class="ion-no-border modern-header">
   <ion-toolbar class="header-toolbar">
     <ion-buttons slot="start">
-      <ion-back-button defaultHref="/products" class="back-nav-btn"></ion-back-button>
+      <ion-button fill="clear" (click)="goProducts()" class="back-nav-btn" title="Back to Products">
+        <ion-icon name="chevron-back-outline" slot="icon-only"></ion-icon>
+      </ion-button>
     </ion-buttons>
     <div class="header-title-wrap">
       <h1 class="header-main-title">Product Brands</h1>
@@ -100,14 +102,14 @@
     }
 
     <!-- ── Empty State ────────────────────────────────────────── -->
-    @if (!isLoading() && filteredBrands().length === 0) {
+    @if (!isLoading() && pagedBrands().length === 0) {
       <div class="empty-state-card">
         <div class="empty-icon-wrap">
           <ion-icon name="pricetag-outline"></ion-icon>
         </div>
-        <h3>{{ brands().length === 0 ? 'No Brands Registered' : 'No Matching Brands' }}</h3>
-        <p>{{ brands().length === 0 ? 'Start categorizing your stock by manufacturers and OEM lines by creating your first brand.' : 'No brand matches your current search or filter. Try a different query.' }}</p>
-        @if (brands().length === 0) {
+        <h3>{{ pagedBrands().length === 0 ? 'No Brands Registered' : 'No Matching Brands' }}</h3>
+        <p>{{ pagedBrands().length === 0 ? 'Start categorizing your stock by manufacturers and OEM lines by creating your first brand.' : 'No brand matches your current search or filter. Try a different query.' }}</p>
+        @if (pagedBrands().length === 0) {
           <ion-button color="primary" class="empty-action-btn" (click)="openCreateModal()">
             <ion-icon name="add-outline" slot="start"></ion-icon>
             Register First Brand
@@ -117,9 +119,9 @@
     }
 
     <!-- ── Brand Cards Grid ───────────────────────────────────── -->
-    @if (!isLoading() && filteredBrands().length > 0) {
+    @if (!isLoading() && brands().length > 0) {
       <div class="brand-grid">
-        @for (brand of filteredBrands(); track brand.id) {
+        @for (brand of brands(); track brand.id) {
           <div class="brand-card">
             <div class="card-top">
               <div class="brand-avatar">
@@ -159,6 +161,18 @@
           </div>
         }
       </div>
+
+      <!-- Server-side Pagination Bar -->
+      <app-pagination-controls
+        [page]="pager.currentPage"
+        [pageSize]="pager.pageSize"
+        [itemCount]="brands().length"
+        [hasNextPage]="pager.hasNextPage"
+        [hasPrevPage]="pager.canGoPrev()"
+        [isLoading]="isLoading()"
+        (pageChange)="onPageChange($event)"
+        (pageSizeChange)="onPageSizeChange($event)">
+      </app-pagination-controls>
     }
   </div>
 

@@ -1,132 +1,227 @@
-<ion-header [translucent]="true">
-  <ion-toolbar>
+<ion-header class="ion-no-border modern-header">
+  <ion-toolbar class="header-toolbar">
     <ion-buttons slot="start">
-      <ion-back-button defaultHref="/customers"></ion-back-button>
+      <ion-back-button defaultHref="/customers" class="back-nav-btn"></ion-back-button>
     </ion-buttons>
-    <ion-title>{{ isEdit ? 'Edit Customer' : 'New Customer' }}</ion-title>
-    <ion-buttons slot="end">
-      @if (isEdit) {
-        <ion-button color="danger" (click)="confirmDelete()">
+    <div class="header-title-wrap">
+      <h1 class="header-main-title">{{ isEdit ? 'Edit ' + name : 'New Customer Account' }}</h1>
+      <span class="header-sub-title">{{ isEdit ? 'Update client details, contact information, and dues' : 'Add trade client, phone contact, and opening receivable dues' }}</span>
+    </div>
+    <ion-buttons slot="end" class="header-actions">
+      @if (isEdit && !isWalkIn) {
+        <ion-button fill="outline" color="danger" (click)="confirmDelete()" class="header-del-btn" title="Delete Customer">
           <ion-icon name="trash-outline" slot="icon-only"></ion-icon>
         </ion-button>
       }
+      <ion-button fill="solid" color="primary" (click)="save()" [disabled]="isSaving()" class="header-action-btn">
+        <ion-icon name="checkmark-outline" slot="start"></ion-icon>
+        <span class="btn-text">{{ isSaving() ? 'Saving…' : (isEdit ? 'Save Changes' : 'Create Customer') }}</span>
+      </ion-button>
     </ion-buttons>
   </ion-toolbar>
 </ion-header>
 
-<ion-content [fullscreen]="true" class="form-content">
+<ion-content [fullscreen]="true" class="modern-page-content">
   <div class="form-container">
-    <ion-card>
-      <ion-card-header><ion-card-title>Customer Details</ion-card-title></ion-card-header>
-      <ion-card-content>
-        <ion-list lines="none">
-          <ion-item [class.ion-invalid]="show('name')" [class.ion-touched]="touched.name">
-            <ion-input
-              label="Customer Name *"
-              labelPlacement="stacked"
-              [(ngModel)]="name"
-              (ionBlur)="touch('name')"
-              placeholder="e.g. Anisul Haque"
-              [maxlength]="120"
-              [errorText]="error('name')">
-            </ion-input>
-          </ion-item>
 
-          <ion-item>
-            <ion-input label="Company Name" labelPlacement="stacked" [(ngModel)]="companyName" placeholder="Optional" [maxlength]="120"></ion-input>
-          </ion-item>
+    <!-- ── Section 1: Basic & Company Identity ───────────────── -->
+    <div class="modern-card">
+      <div class="card-header">
+        <div class="header-icon-wrap">
+          <ion-icon name="person-outline"></ion-icon>
+        </div>
+        <div class="header-text">
+          <h3>Customer Identity</h3>
+          <p>Contact person name, company affiliation, and account status</p>
+        </div>
+      </div>
 
-          <div class="phone-row">
-            <ion-item class="dial-item">
-              <ion-select label="Code" labelPlacement="stacked" [(ngModel)]="countryCode" interface="popover" (ionChange)="onPhoneInput(phoneNational)">
-                @for (d of dialCodes; track d.code) {
-                  <ion-select-option [value]="d.code">{{ d.flag }} {{ d.dialCode }}</ion-select-option>
-                }
-              </ion-select>
-            </ion-item>
-            <ion-item class="number-item" [class.ion-invalid]="show('phone')" [class.ion-touched]="touched.phone">
-              <ion-input
-                label="Phone"
-                labelPlacement="stacked"
-                type="tel"
-                inputmode="numeric"
-                [ngModel]="phoneNational"
-                (ngModelChange)="onPhoneInput($event)"
-                (ionBlur)="touch('phone')"
-                [placeholder]="selectedDial.example"
-                [maxlength]="selectedDial.maxDigits"
-                [errorText]="error('phone')">
-              </ion-input>
-            </ion-item>
+      <div class="card-body">
+        <div class="field-grid two-col">
+          <!-- Customer Name -->
+          <div class="field-group" [class.has-error]="show('name')">
+            <label class="field-label">Customer Name <span class="req">*</span></label>
+            <div class="input-wrap">
+              <input
+                type="text"
+                [(ngModel)]="name"
+                (blur)="touch('name')"
+                placeholder="e.g. Anisul Haque or Acme Retail"
+                maxlength="120"
+                class="custom-input" />
+            </div>
+            @if (show('name')) {
+              <span class="error-msg">{{ error('name') }}</span>
+            }
           </div>
 
-          <ion-item [class.ion-invalid]="show('email')" [class.ion-touched]="touched.email">
-            <ion-input
-              label="Email"
-              labelPlacement="stacked"
-              type="email"
-              inputmode="email"
-              [(ngModel)]="email"
-              (ionBlur)="touch('email')"
-              placeholder="Optional"
-              [errorText]="error('email')">
-            </ion-input>
-          </ion-item>
+          <!-- Company Name -->
+          <div class="field-group">
+            <label class="field-label">Company / Business Name</label>
+            <div class="input-wrap">
+              <input
+                type="text"
+                [(ngModel)]="companyName"
+                placeholder="e.g. Haque Enterprise Ltd. (Optional)"
+                maxlength="120"
+                class="custom-input" />
+            </div>
+          </div>
+        </div>
 
-          <ion-item>
-            <ion-textarea label="Address" labelPlacement="stacked" [(ngModel)]="address" [autoGrow]="true" [maxlength]="300" placeholder="Optional"></ion-textarea>
-          </ion-item>
+        <div class="toggle-group">
+          <div class="toggle-info">
+            <span class="toggle-title">Active Customer Account</span>
+            <span class="toggle-desc">Enable to allow sales invoicing and account selection in POS terminal</span>
+          </div>
+          <ion-toggle [(ngModel)]="isActive" [disabled]="isWalkIn"></ion-toggle>
+        </div>
+      </div>
+    </div>
 
-          <ion-item>
-            <ion-textarea label="Notes" labelPlacement="stacked" [(ngModel)]="notes" [autoGrow]="true" [maxlength]="500" placeholder="Optional"></ion-textarea>
-          </ion-item>
+    <!-- ── Section 2: Contact Information ────────────────────── -->
+    <div class="modern-card">
+      <div class="card-header">
+        <div class="header-icon-wrap accent">
+          <ion-icon name="call-outline"></ion-icon>
+        </div>
+        <div class="header-text">
+          <h3>Contact Details</h3>
+          <p>Mobile phone number, billing email, and delivery address</p>
+        </div>
+      </div>
 
-          <ion-item>
-            <ion-toggle [(ngModel)]="isActive" justify="space-between">Active customer</ion-toggle>
-          </ion-item>
-        </ion-list>
-      </ion-card-content>
-    </ion-card>
+      <div class="card-body">
+        <div class="field-grid two-col">
+          <!-- Phone Number with Dial Code Selector -->
+          <div class="field-group" [class.has-error]="show('phone')">
+            <label class="field-label">Mobile Phone Number</label>
+            <div class="phone-input-row">
+              <div class="dial-code-box">
+                <ion-select
+                  [(ngModel)]="countryCode"
+                  interface="popover"
+                  (ionChange)="onPhoneInput(phoneNational)"
+                  class="custom-dial-select">
+                  @for (d of dialCodes; track d.code) {
+                    <ion-select-option [value]="d.code">{{ d.flag }} {{ d.dialCode }}</ion-select-option>
+                  }
+                </ion-select>
+              </div>
+              <div class="input-wrap phone-national-wrap">
+                <input
+                  type="tel"
+                  inputmode="numeric"
+                  [ngModel]="phoneNational"
+                  (ngModelChange)="onPhoneInput($event)"
+                  (blur)="touch('phone')"
+                  [placeholder]="selectedDial.example"
+                  [maxlength]="selectedDial.maxDigits"
+                  class="custom-input" />
+              </div>
+            </div>
+            @if (show('phone')) {
+              <span class="error-msg">{{ error('phone') }}</span>
+            }
+          </div>
 
-    <ion-card>
-      <ion-card-header><ion-card-title>Balance & Dues</ion-card-title></ion-card-header>
-      <ion-card-content>
+          <!-- Email Address -->
+          <div class="field-group" [class.has-error]="show('email')">
+            <label class="field-label">Email Address</label>
+            <div class="input-wrap">
+              <input
+                type="email"
+                inputmode="email"
+                [(ngModel)]="email"
+                (blur)="touch('email')"
+                placeholder="e.g. customer@example.com (Optional)"
+                class="custom-input" />
+            </div>
+            @if (show('email')) {
+              <span class="error-msg">{{ error('email') }}</span>
+            }
+          </div>
+        </div>
+
+        <!-- Address -->
+        <div class="field-group">
+          <label class="field-label">Billing / Delivery Address</label>
+          <div class="input-wrap">
+            <textarea
+              [(ngModel)]="address"
+              rows="2"
+              maxlength="300"
+              placeholder="e.g. Shop 12, Level 2, City Center, Dhaka"
+              class="custom-textarea"></textarea>
+          </div>
+        </div>
+
+        <!-- Internal Notes -->
+        <div class="field-group">
+          <label class="field-label">Internal Client Notes</label>
+          <div class="input-wrap">
+            <textarea
+              [(ngModel)]="notes"
+              rows="2"
+              maxlength="500"
+              placeholder="e.g. Preferred delivery schedule, special discounts, or credit terms"
+              class="custom-textarea"></textarea>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Section 3: Financial Account & Dues ────────────────── -->
+    <div class="modern-card">
+      <div class="card-header">
+        <div class="header-icon-wrap financial">
+          <ion-icon name="wallet-outline"></ion-icon>
+        </div>
+        <div class="header-text">
+          <h3>Financial Balance &amp; Receivables</h3>
+          <p>Credit dues, opening balance, and invoice reconciliation</p>
+        </div>
+      </div>
+
+      <div class="card-body">
         @if (!isEdit) {
-          <ion-list lines="none">
-            <ion-item [class.ion-invalid]="show('openingReceivable')" [class.ion-touched]="touched.openingReceivable">
-              <ion-input
-                [label]="'Opening Dues / Receivable (' + currency + ')'"
-                labelPlacement="stacked"
+          <div class="field-group" [class.has-error]="show('openingReceivable')">
+            <label class="field-label">Opening Dues / Receivable ({{ currency }})</label>
+            <div class="input-wrap currency-input-wrap">
+              <span class="input-prefix">{{ currency }}</span>
+              <input
                 type="number"
                 inputmode="decimal"
                 min="0"
+                step="0.01"
                 [(ngModel)]="openingReceivableStr"
-                (ionBlur)="touch('openingReceivable')"
+                (blur)="touch('openingReceivable')"
                 placeholder="0.00"
-                [errorText]="error('openingReceivable')">
-              </ion-input>
-            </ion-item>
-          </ion-list>
-          <ion-note class="hint">Existing due balance owed by this customer before using this app.</ion-note>
+                class="custom-input with-prefix" />
+            </div>
+            <span class="field-hint">Existing due balance owed by this customer before using this app.</span>
+            @if (show('openingReceivable')) {
+              <span class="error-msg">{{ error('openingReceivable') }}</span>
+            }
+          </div>
         } @else {
-          <div class="balance-row">
-            <span>Opening dues</span>
-            <strong>{{ currency }} {{ openingReceivableStr }}</strong>
+          <div class="financial-summary-grid">
+            <div class="fin-stat-box">
+              <span class="fin-stat-label">Opening Balance</span>
+              <span class="fin-stat-val">{{ currency }} {{ openingReceivableStr }}</span>
+              <span class="fin-stat-hint">Initial balance recorded</span>
+            </div>
+            <div class="fin-stat-box highlight">
+              <span class="fin-stat-label">Current Outstanding Dues</span>
+              <span class="fin-stat-val" [class.text-danger]="currentReceivableMinor > 0" [class.text-success]="currentReceivableMinor === 0">
+                {{ currency }} {{ formatMinor(currentReceivableMinor) }}
+              </span>
+              <span class="fin-stat-hint">Live dues from sales credit &amp; payments</span>
+            </div>
           </div>
-          <div class="balance-row">
-            <span>Current dues</span>
-            <strong class="text-danger">{{ currency }} {{ formatMinor(currentReceivableMinor) }}</strong>
-          </div>
-          <ion-note class="hint">Customer dues update automatically upon sales credit or payment collections.</ion-note>
         }
-      </ion-card-content>
-    </ion-card>
-
-    <div class="submit-area">
-      <ion-button expand="block" size="large" (click)="save()" [disabled]="isSaving()">
-        <ion-icon name="checkmark-outline" slot="start"></ion-icon>
-        {{ isSaving() ? 'Saving…' : (isEdit ? 'Save Changes' : 'Create Customer') }}
-      </ion-button>
+      </div>
     </div>
+
   </div>
 </ion-content>

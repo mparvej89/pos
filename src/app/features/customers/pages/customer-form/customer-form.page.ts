@@ -27,7 +27,17 @@ import {
   AlertController
 } from '@ionic/angular/standalone';
 import { addIcons } from 'ionicons';
-import { checkmarkOutline, trashOutline } from 'ionicons/icons';
+import {
+  checkmarkOutline,
+  trashOutline,
+  personOutline,
+  businessOutline,
+  callOutline,
+  mailOutline,
+  locationOutline,
+  walletOutline,
+  chevronBackOutline
+} from 'ionicons/icons';
 import { CustomerService } from '../../../../core/services/customer.service';
 import { BusinessService } from '../../../../core/services/business.service';
 import { SUPPORTED_DIAL_CODES, CountryDialCode } from '../../../../core/models/business.model';
@@ -45,24 +55,14 @@ type Field = 'name' | 'phone' | 'email' | 'openingReceivable';
     FormsModule,
     IonHeader,
     IonToolbar,
-    IonTitle,
     IonContent,
     IonButton,
     IonButtons,
     IonBackButton,
     IonIcon,
-    IonList,
-    IonItem,
-    IonInput,
-    IonTextarea,
     IonSelect,
     IonSelectOption,
-    IonToggle,
-    IonCard,
-    IonCardHeader,
-    IonCardTitle,
-    IonCardContent,
-    IonNote
+    IonToggle
   ]
 })
 export class CustomerFormPage implements OnInit {
@@ -85,6 +85,7 @@ export class CustomerFormPage implements OnInit {
   notes = '';
   openingReceivableStr = '';
   isActive = true;
+  isWalkIn = false;
   currentReceivableMinor = 0;
 
   touched: Partial<Record<Field, boolean>> = {};
@@ -103,7 +104,21 @@ export class CustomerFormPage implements OnInit {
   }
 
   constructor() {
-    addIcons({ checkmarkOutline, trashOutline });
+    addIcons({
+      checkmarkOutline,
+      trashOutline,
+      personOutline,
+      businessOutline,
+      callOutline,
+      mailOutline,
+      locationOutline,
+      walletOutline,
+      chevronBackOutline
+    });
+  }
+
+  goCustomers(): void {
+    this.router.navigate(['/customers']);
   }
 
   async ngOnInit(): Promise<void> {
@@ -132,6 +147,7 @@ export class CustomerFormPage implements OnInit {
       this.address = c.address ?? '';
       this.notes = c.notes ?? '';
       this.isActive = c.isActive;
+      this.isWalkIn = c.isWalkIn ?? false;
       this.openingReceivableStr = MathEngine.minorToDecimalString(c.openingReceivableMinor);
       this.currentReceivableMinor = c.receivableBalanceMinor;
     }

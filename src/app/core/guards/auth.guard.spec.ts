@@ -9,8 +9,9 @@ describe('AuthGuards', () => {
 
   beforeEach(() => {
     routerSpy = jasmine.createSpyObj('Router', ['createUrlTree']);
-    authServiceSpy = jasmine.createSpyObj('AuthService', ['isAuthenticated', 'waitForAuthReady']);
+    authServiceSpy = jasmine.createSpyObj('AuthService', ['isAuthenticated', 'waitForAuthReady', 'user']);
     authServiceSpy.waitForAuthReady.and.resolveTo(true);
+    authServiceSpy.user.and.returnValue({ uid: 'test', email: 'test@example.com', emailVerified: true } as any);
 
     TestBed.configureTestingModule({
       providers: [

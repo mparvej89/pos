@@ -1,6 +1,6 @@
 import { Component, inject, OnInit, signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import {
   IonHeader,
   IonToolbar,
@@ -51,12 +51,12 @@ import { PURCHASE_STATUS_COLOR, PURCHASE_STATUS_LABEL } from '../../purchase-sta
   standalone: true,
   imports: [
     CommonModule,
+    RouterLink,
     IonHeader,
     IonToolbar,
     IonContent,
     IonButton,
     IonButtons,
-    IonBackButton,
     IonIcon,
     IonBadge,
     IonProgressBar,
@@ -170,6 +170,10 @@ export class PurchaseDetailPage implements OnInit {
     } finally {
       this.isLoading.set(false);
     }
+  }
+
+  goPurchases(): void {
+    this.router.navigate(['/purchases']);
   }
 
   format(minor: number): string {

@@ -1,7 +1,9 @@
 <ion-header class="ion-no-border modern-header">
   <ion-toolbar class="header-toolbar">
     <ion-buttons slot="start">
-      <ion-back-button defaultHref="/dashboard" class="back-nav-btn"></ion-back-button>
+      <ion-button fill="clear" (click)="goDashboard()" class="back-nav-btn" title="Back to Dashboard">
+        <ion-icon name="chevron-back-outline" slot="icon-only"></ion-icon>
+      </ion-button>
     </ion-buttons>
     <div class="header-title-wrap">
       <h1 class="header-main-title">Purchases &amp; Inbound Bills</h1>
@@ -111,15 +113,15 @@
         <ion-spinner name="crescent" color="primary"></ion-spinner>
         <p class="loading-text">Loading purchases…</p>
       </div>
-    } @else if (filtered().length === 0) {
+    } @else if (pagedPurchases().length === 0) {
       <!-- ── Empty State ────────────────────────────────────────── -->
       <div class="empty-state">
         <div class="empty-icon-wrap">
           <ion-icon name="receipt-outline"></ion-icon>
         </div>
-        <h3>{{ totalCount() === 0 ? 'No Purchases Recorded' : 'No Matching Purchases' }}</h3>
-        <p>{{ totalCount() === 0 ? 'Record your first purchase order to track vendor bills and receive incoming inventory.' : 'Try adjusting your search terms or filter selection.' }}</p>
-        @if (totalCount() === 0) {
+        <h3>{{ pager.currentPage === 1 && !search() ? 'No Purchases Recorded' : 'No Matching Purchases' }}</h3>
+        <p>{{ pager.currentPage === 1 && !search() ? 'Record your first purchase order to track vendor bills and receive incoming inventory.' : 'Try adjusting your search terms or filter selection.' }}</p>
+        @if (pager.currentPage === 1 && !search()) {
           <ion-button color="primary" (click)="create()" class="empty-cta-btn">
             <ion-icon name="add-outline" slot="start"></ion-icon>
             Create First Purchase
@@ -129,7 +131,7 @@
     } @else {
       <!-- ── Modern Purchase Orders List ────────────────────────── -->
       <div class="purchase-cards-list">
-        @for (p of filtered(); track p.id) {
+        @for (p of pagedPurchases(); track p.id) {
           <div class="po-card" (click)="open(p)">
             <div class="po-card-left">
               <div class="po-avatar" [class]="p.status.toLowerCase()">
@@ -176,6 +178,18 @@
           </div>
         }
       </div>
+
+      <!-- Server-side Pagination Bar -->
+      <app-pagination-controls
+        [page]="pager.currentPage"
+        [pageSize]="pager.pageSize"
+        [itemCount]="pagedPurchases().length"
+        [hasNextPage]="pager.hasNextPage"
+        [hasPrevPage]="pager.canGoPrev()"
+        [isLoading]="isLoading()"
+        (pageChange)="onPageChange($event)"
+        (pageSizeChange)="onPageSizeChange($event)">
+      </app-pagination-controls>
     }
 
   </div>

@@ -1,0 +1,118 @@
+.auth-content {
+  --background: var(--ion-color-light, #f4f5f8);
+}
+
+.auth-wrapper {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 100%;
+  padding: 16px;
+
+  @media (max-width: 360px) {
+    padding: 8px 6px;
+  }
+}
+
+.auth-card {
+  width: 100%;
+  max-width: 460px;
+  border-radius: 16px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+  background: #ffffff;
+  margin: 0;
+
+  @media (max-width: 360px) {
+    border-radius: 12px;
+  }
+}
+
+.icon-circle {
+  width: 80px;
+  height: 80px;
+  border-radius: 50%;
+  background: rgba(var(--ion-color-primary-rgb, 37, 99, 235), 0.1);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 8px auto 16px;
+
+  ion-icon {
+    font-size: 42px;
+  }
+}
+
+.card-title {
+  font-size: 22px;
+  font-weight: 700;
+  color: #1e293b;
+  margin-bottom: 4px;
+}
+
+.card-subtitle {
+  font-size: 13px;
+  color: #64748b;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.instruction-text {
+  font-size: 14px;
+  color: #475569;
+  margin-bottom: 8px;
+}
+
+.email-highlight-box {
+  background: #f1f5f9;
+  border: 1px dashed #cbd5e1;
+  border-radius: 8px;
+  padding: 10px 16px;
+  margin-bottom: 16px;
+
+  .user-email {
+    font-family: monospace;
+    font-size: 15px;
+    font-weight: 700;
+    color: #2563eb;
+    word-break: break-all;
+  }
+}
+
+.description-text {
+  font-size: 13px;
+  color: #64748b;
+  line-height: 1.5;
+  margin-bottom: 20px;
+}
+
+.action-btn {
+  --border-radius: 8px;
+  font-weight: 600;
+  height: 44px;
+}
+
+.btn-spinner {
+  width: 20px;
+  height: 20px;
+}
+
+.divider {
+  display: flex;
+  align-items: center;
+  text-align: center;
+
+  &::before,
+  &::after {
+    content: "";
+    flex: 1;
+    border-bottom: 1px solid var(--ion-color-light-shade, #e2e8f0);
+  }
+
+  ion-text {
+    padding: 0 12px;
+  }
+}
+
+.signout-btn {
+  font-size: 13px;
+}

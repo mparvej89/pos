@@ -1,7 +1,9 @@
 <ion-header class="ion-no-border modern-header">
   <ion-toolbar class="header-toolbar">
     <ion-buttons slot="start">
-      <ion-back-button defaultHref="/purchases" class="back-nav-btn"></ion-back-button>
+      <ion-button fill="clear" (click)="goPurchases()" class="back-nav-btn" title="Back to Purchases">
+        <ion-icon name="chevron-back-outline" slot="icon-only"></ion-icon>
+      </ion-button>
     </ion-buttons>
     <div class="header-title-wrap">
       <h1 class="header-main-title">{{ purchase()?.purchaseNumber || 'Purchase Order' }}</h1>

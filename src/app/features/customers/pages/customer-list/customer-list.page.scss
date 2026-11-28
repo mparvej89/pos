@@ -1,45 +1,511 @@
-.page-container {
-  max-width: 900px;
+// ── Modern SaaS Customer List Styling ────────────────────────────
+
+.modern-header {
+  background: #ffffff;
+  border-bottom: 1px solid #e2e8f0;
+
+  .header-toolbar {
+    --background: #ffffff;
+    --min-height: 64px;
+    padding: 6px 12px;
+  }
+
+  .back-nav-btn {
+    --color: #0f172a;
+    font-size: 20px;
+  }
+
+  .header-title-wrap {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding-left: 4px;
+
+    .header-main-title {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: #0f172a;
+      margin: 0;
+      line-height: 1.25;
+      letter-spacing: -0.02em;
+    }
+
+    .header-sub-title {
+      font-size: 0.75rem;
+      color: #64748b;
+      font-weight: 500;
+      margin-top: 2px;
+    }
+  }
+
+  .header-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .header-btn-secondary {
+    --border-radius: 8px;
+    font-weight: 600;
+    font-size: 0.85rem;
+  }
+
+  .header-btn-primary {
+    --border-radius: 8px;
+    font-weight: 600;
+    font-size: 0.85rem;
+    box-shadow: 0 1px 3px rgba(37, 99, 235, 0.25);
+  }
+
+  .search-toolbar {
+    --background: #ffffff;
+    --padding-top: 0;
+    --padding-bottom: 4px;
+    --min-height: 48px;
+
+    .custom-searchbar {
+      --background: #f1f5f9;
+      --border-radius: 10px;
+      --box-shadow: none;
+      --placeholder-color: #64748b;
+      --color: #0f172a;
+      padding: 0 12px;
+      font-size: 0.88rem;
+    }
+  }
+
+  .filter-toolbar {
+    --background: #ffffff;
+    --min-height: 44px;
+    padding: 0 12px 6px;
+
+    .custom-segment {
+      background: #f1f5f9;
+      border-radius: 10px;
+      padding: 3px;
+
+      ion-segment-button {
+        --color: #64748b;
+        --color-checked: #2563eb;
+        --indicator-color: #ffffff;
+        --indicator-box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+        min-height: 34px;
+        font-weight: 600;
+        font-size: 0.82rem;
+        border-radius: 8px;
+
+        .segment-badge {
+          margin-left: 6px;
+          font-size: 0.72rem;
+          font-weight: 700;
+          padding: 2px 6px;
+          border-radius: 10px;
+        }
+      }
+    }
+  }
+}
+
+.modern-page-content {
+  --background: #f8fafc;
+}
+
+.list-container {
+  max-width: 960px;
   margin: 0 auto;
-  padding: 8px 4px 96px;
+  padding: 16px 16px 60px;
 }
 
-.summary-card ion-card-content {
+// ── KPI Metric Highlights Grid ─────────────────────────────────
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin-bottom: 20px;
+
+  @media (max-width: 640px) {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+}
+
+.kpi-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 14px 16px;
   display: flex;
-  justify-content: space-between;
   align-items: center;
+  gap: 12px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
 
-  .summary-label { font-size: 13px; color: var(--ion-color-medium); font-weight: 600; }
-  .summary-value { font-size: 20px; font-weight: 800; color: var(--ion-color-danger); }
+  .kpi-icon-wrap {
+    width: 42px;
+    height: 42px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+
+    ion-icon {
+      font-size: 22px;
+    }
+
+    &.primary {
+      background: #eff6ff;
+      ion-icon { color: #2563eb; }
+    }
+    &.danger {
+      background: #fef2f2;
+      ion-icon { color: #dc2626; }
+    }
+    &.success {
+      background: #f0fdf4;
+      ion-icon { color: #16a34a; }
+    }
+  }
+
+  .kpi-content {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+
+    .kpi-label {
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: #64748b;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    .kpi-val {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: #0f172a;
+      line-height: 1.25;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+
+      &.danger { color: #dc2626; }
+      &.success { color: #16a34a; }
+    }
+
+    .kpi-sub {
+      font-size: 0.72rem;
+      color: #94a3b8;
+      margin-top: 2px;
+    }
+  }
 }
 
-.rounded-list { margin: 0 10px; border-radius: 12px; }
-
-ion-label p ion-icon { vertical-align: middle; margin-right: 2px; }
-
-.walkin-badge {
-  font-size: 10px;
-  margin-left: 6px;
-  vertical-align: middle;
-}
-
-.end-col {
+// ── Loading & Empty States ────────────────────────────────────
+.loading-container {
   display: flex;
   flex-direction: column;
-  align-items: flex-end;
-  gap: 4px;
-}
+  align-items: center;
+  justify-content: center;
+  padding: 80px 20px;
+  gap: 12px;
 
-.state-msg { text-align: center; color: var(--ion-color-medium); padding: 40px 0; }
+  .loading-text {
+    font-size: 0.88rem;
+    font-weight: 500;
+    color: #64748b;
+    margin: 0;
+  }
+}
 
 .empty-state {
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: center;
+  padding: 60px 20px;
   text-align: center;
-  padding: 48px 24px;
+  background: #ffffff;
+  border: 1px dashed #cbd5e1;
+  border-radius: 16px;
+  margin-top: 10px;
 
-  ion-icon { font-size: 64px; color: var(--ion-color-medium); }
-  h3 { margin: 12px 0 4px; font-weight: 700; }
-  p { color: var(--ion-color-medium); margin: 0 0 20px; }
+  .empty-icon-wrap {
+    width: 68px;
+    height: 68px;
+    border-radius: 50%;
+    background: #eff6ff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 14px;
+
+    ion-icon {
+      font-size: 32px;
+      color: #2563eb;
+    }
+  }
+
+  h3 {
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: #0f172a;
+    margin: 0 0 6px;
+  }
+
+  p {
+    font-size: 0.85rem;
+    color: #64748b;
+    max-width: 380px;
+    margin: 0 0 20px;
+    line-height: 1.45;
+  }
+
+  .empty-cta-btn {
+    --border-radius: 8px;
+    font-weight: 600;
+    font-size: 0.88rem;
+  }
+}
+
+// ── Modern Customer Cards List ────────────────────────────────
+.customer-cards-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.customer-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 14px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  cursor: pointer;
+  transition: all 0.18s cubic-bezier(0.4, 0, 0.2, 1);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
+
+  &.walkin-card {
+    border-left: 4px solid #2563eb;
+    cursor: default;
+  }
+
+  &:hover:not(.walkin-card) {
+    border-color: #cbd5e1;
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06);
+    transform: translateY(-1px);
+  }
+
+  &:active:not(.walkin-card) {
+    transform: translateY(0);
+    background: #f8fafc;
+  }
+
+  .customer-card-left {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-width: 0;
+  }
+
+  .customer-avatar {
+    width: 44px;
+    height: 44px;
+    border-radius: 10px;
+    background: #eff6ff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+
+    ion-icon {
+      font-size: 22px;
+      color: #2563eb;
+    }
+
+    &.walkin {
+      background: #e0e7ff;
+      ion-icon { color: #4338ca; }
+    }
+
+    &.inactive {
+      background: #f1f5f9;
+      ion-icon { color: #94a3b8; }
+    }
+  }
+
+  .customer-info {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+
+    .customer-title-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+
+      .customer-name {
+        font-size: 0.98rem;
+        font-weight: 700;
+        color: #0f172a;
+      }
+
+      .walkin-badge {
+        font-size: 0.72rem;
+        font-weight: 700;
+        background: #e0e7ff;
+        color: #3730a3;
+        padding: 2px 7px;
+        border-radius: 6px;
+      }
+
+      .company-badge {
+        font-size: 0.72rem;
+        font-weight: 600;
+        background: #f1f5f9;
+        color: #475569;
+        padding: 2px 7px;
+        border-radius: 6px;
+        border: 1px solid #e2e8f0;
+      }
+
+      .inactive-badge {
+        font-size: 0.7rem;
+        font-weight: 600;
+        background: #fee2e2;
+        color: #b91c1c;
+        padding: 1px 6px;
+        border-radius: 4px;
+      }
+    }
+
+    .customer-contact-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 4px;
+      flex-wrap: wrap;
+
+      .contact-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        font-size: 0.78rem;
+        color: #64748b;
+
+        ion-icon {
+          font-size: 13px;
+          color: #94a3b8;
+        }
+
+        &.phone {
+          .font-mono {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-weight: 600;
+            color: #334155;
+          }
+        }
+      }
+    }
+  }
+
+  .customer-card-right {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    flex-shrink: 0;
+
+    .receivable-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+
+      .receivable-label {
+        font-size: 0.68rem;
+        color: #94a3b8;
+        text-transform: uppercase;
+        font-weight: 600;
+      }
+
+      .receivable-val {
+        font-size: 1.05rem;
+        font-weight: 700;
+        color: #0f172a;
+
+        &.has-due {
+          color: #dc2626;
+          font-weight: 800;
+        }
+
+        &.zero {
+          color: #16a34a;
+        }
+      }
+    }
+
+    .arrow-icon {
+      font-size: 16px;
+      color: #94a3b8;
+      transition: transform 0.15s ease;
+    }
+  }
+
+  &:hover .arrow-icon {
+    transform: translateX(3px);
+    color: #2563eb;
+  }
+}
+
+// ── Mobile Responsiveness ─────────────────────────────────────
+@media (max-width: 640px) {
+  .modern-header {
+    .header-toolbar {
+      padding: 4px 8px;
+    }
+
+    .header-title-wrap {
+      .header-main-title {
+        font-size: 1.05rem;
+      }
+      .header-sub-title {
+        display: none;
+      }
+    }
+
+    .btn-text {
+      display: none;
+    }
+  }
+
+  .customer-card {
+    padding: 12px;
+    gap: 10px;
+
+    .customer-avatar {
+      width: 38px;
+      height: 38px;
+      border-radius: 8px;
+
+      ion-icon {
+        font-size: 18px;
+      }
+    }
+
+    .customer-card-right {
+      gap: 8px;
+
+      .receivable-wrap {
+        .receivable-val {
+          font-size: 0.95rem;
+        }
+      }
+
+      .arrow-icon {
+        display: none;
+      }
+    }
+  }
 }

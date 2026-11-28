@@ -1,6 +1,6 @@
 import { Component, inject, OnInit, signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import {
   IonHeader,
@@ -48,7 +48,12 @@ import {
   cashOutline,
   printOutline,
   personAddOutline,
-  chevronDownOutline
+  chevronDownOutline,
+  chevronBackOutline,
+  chevronForwardOutline,
+  arrowBackOutline,
+  gridOutline,
+  cloudUploadOutline
 } from 'ionicons/icons';
 import { ProductService } from '../../../../core/services/product.service';
 import { CustomerService } from '../../../../core/services/customer.service';
@@ -82,6 +87,7 @@ interface PosCartItem {
   standalone: true,
   imports: [
     CommonModule,
+    RouterLink,
     FormsModule,
     IonHeader,
     IonToolbar,
@@ -89,7 +95,6 @@ interface PosCartItem {
     IonContent,
     IonButton,
     IonButtons,
-    IonBackButton,
     IonIcon,
     IonSearchbar,
     IonGrid,
@@ -112,7 +117,7 @@ interface PosCartItem {
 export class PosPage implements OnInit {
   private productService = inject(ProductService);
   private customerService = inject(CustomerService);
-  private salesService = inject(SalesService);
+  readonly salesService = inject(SalesService);
   private businessService = inject(BusinessService);
   private router = inject(Router);
   private toastCtrl = inject(ToastController);
@@ -122,6 +127,8 @@ export class PosPage implements OnInit {
   selectedCategory = signal<string>('ALL');
 
   cart = signal<PosCartItem[]>([]);
+  mobileTab = signal<'catalog' | 'cart'>('catalog');
+  readonly cartItemCount = computed(() => this.cart().reduce((sum, item) => sum + item.qty, 0));
   selectedCustomerId = signal<string>('');
   invoiceDiscountStr = signal('');
   isCheckoutOpen = false;
@@ -240,13 +247,24 @@ export class PosPage implements OnInit {
       cardOutline,
       phonePortraitOutline,
       cashOutline,
-      printOutline
+      printOutline,
+      chevronBackOutline,
+      chevronForwardOutline,
+      arrowBackOutline,
+      gridOutline,
+      cloudUploadOutline
     });
+  }
+
+  goDashboard(): void {
+    this.router.navigate(['/dashboard']);
   }
 
   async ngOnInit(): Promise<void> {
     const business = this.businessService.currentBusiness();
     if (business) {
+      this.salesService.loadOutbox(business.id);
+      this.salesService.syncPendingOutbox(business.id).catch(() => {});
       await Promise.all([
         this.productService.loadProducts(business.id),
         this.productService.loadCategories(business.id),
@@ -461,6 +479,7 @@ export class PosPage implements OnInit {
     }
 
     this.isProcessing.set(true);
+    const clientSaleId = `sale_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
     try {
       const today = new Date().toISOString().substring(0, 10);
       const sale = await this.salesService.confirmSale(business.id, {
@@ -474,11 +493,15 @@ export class PosPage implements OnInit {
         taxPercentScaled: business.taxRatePercentScaled || 0,
         payments,
         branchId: business.defaultBranchId,
-        warehouseId: business.defaultWarehouseId
+        warehouseId: business.defaultWarehouseId,
+        clientSaleId,
+        terminalId: this.salesService.getTerminalId()
       });
 
-      // Refresh product stock cache
-      await this.productService.loadProducts(business.id);
+      // Apply immediate local stock deduction for offline responsiveness
+      this.productService.applyStockDeductions(sale.lines);
+      // Refresh product stock cache in background
+      this.productService.loadProducts(business.id).catch(() => {});
 
       this.isCheckoutOpen = false;
       this.clearCart();

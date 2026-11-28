@@ -1,10 +1,18 @@
 <ion-header [translucent]="true">
   <ion-toolbar color="primary">
     <ion-buttons slot="start">
-      <ion-back-button defaultHref="/dashboard"></ion-back-button>
+      <ion-button fill="clear" (click)="goDashboard()" class="back-nav-btn" title="Back to Dashboard">
+        <ion-icon name="chevron-back-outline" slot="icon-only"></ion-icon>
+      </ion-button>
     </ion-buttons>
     <ion-title>Point of Sale</ion-title>
     <ion-buttons slot="end">
+      @if (salesService.pendingCount() > 0) {
+        <ion-badge color="warning" class="pending-sync-badge" title="Offline sales pending cloud synchronization" style="margin-right: 8px; font-weight: 600; font-size: 11px; padding: 4px 8px; display: inline-flex; align-items: center; gap: 4px;">
+          <ion-icon name="cloud-upload-outline"></ion-icon>
+          {{ salesService.pendingCount() }} Queued
+        </ion-badge>
+      }
       <ion-button routerLink="/sales" title="Sales History">
         <ion-icon name="receipt-outline" slot="icon-only"></ion-icon>
       </ion-button>
@@ -13,7 +21,30 @@
 </ion-header>
 
 <ion-content [fullscreen]="true" class="pos-content">
-  <div class="pos-layout">
+  <!-- Mobile Tab Switcher (Visible only on screens < 768px) -->
+  <div class="pos-mobile-nav">
+    <button
+      type="button"
+      class="mobile-nav-btn"
+      [class.active]="mobileTab() === 'catalog'"
+      (click)="mobileTab.set('catalog')">
+      <ion-icon name="grid-outline"></ion-icon>
+      <span>Products ({{ availableProducts().length }})</span>
+    </button>
+    <button
+      type="button"
+      class="mobile-nav-btn"
+      [class.active]="mobileTab() === 'cart'"
+      (click)="mobileTab.set('cart')">
+      <ion-icon name="cart-outline"></ion-icon>
+      <span>Cart ({{ cartItemCount() }})</span>
+      @if (cart().length > 0) {
+        <span class="nav-cart-badge">{{ currency() }} {{ format(totals().totalMinor) }}</span>
+      }
+    </button>
+  </div>
+
+  <div class="pos-layout" [class.view-catalog]="mobileTab() === 'catalog'" [class.view-cart]="mobileTab() === 'cart'">
 
     <!-- ── Left Side: Product Catalog ────────────────────────── -->
     <div class="catalog-pane">
@@ -61,10 +92,30 @@
           </ion-row>
         </ion-grid>
       </div>
+
+      <!-- Floating Bottom Cart Bar for Mobile when cart has items -->
+      @if (cart().length > 0) {
+        <div class="mobile-floating-cart-bar" (click)="mobileTab.set('cart')">
+          <div class="cart-bar-info">
+            <ion-icon name="cart-outline"></ion-icon>
+            <span><strong>{{ cartItemCount() }} items</strong> · {{ currency() }} {{ format(totals().totalMinor) }}</span>
+          </div>
+          <div class="cart-bar-btn">
+            <span>View Cart</span>
+            <ion-icon name="chevron-forward-outline"></ion-icon>
+          </div>
+        </div>
+      }
     </div>
 
     <!-- ── Right Side: Cart & Checkout ───────────────────────── -->
     <div class="cart-pane">
+      <!-- Mobile Back to Products Bar -->
+      <div class="mobile-back-to-products" (click)="mobileTab.set('catalog')">
+        <ion-icon name="arrow-back-outline"></ion-icon>
+        <span>Back to Products</span>
+      </div>
+
       <div class="cart-header">
         <div class="customer-picker-wrap">
           <button
@@ -78,26 +129,24 @@
             </span>
             <ion-icon name="chevron-down-outline" class="picker-arrow"></ion-icon>
           </button>
-          <ion-button
-            fill="clear"
-            color="primary"
-            size="small"
+          <button
+            type="button"
             class="add-customer-btn"
             title="Add New Customer"
+            aria-label="Add New Customer"
             (click)="openAddCustomerModal()">
-            <ion-icon name="person-add-outline" slot="icon-only"></ion-icon>
-          </ion-button>
+            <ion-icon name="person-add-outline"></ion-icon>
+          </button>
         </div>
-        <ion-button
-          fill="clear"
-          color="danger"
-          size="small"
+        <button
+          type="button"
           class="clear-cart-btn"
           (click)="clearCart()"
           [disabled]="cart().length === 0"
-          title="Clear Cart">
-          <ion-icon name="trash-outline" slot="icon-only"></ion-icon>
-        </ion-button>
+          title="Clear Cart"
+          aria-label="Clear Cart">
+          <ion-icon name="trash-outline"></ion-icon>
+        </button>
       </div>
 
       <!-- Cart Item List -->
@@ -106,7 +155,7 @@
           <div class="empty-cart">
             <ion-icon name="cart-outline"></ion-icon>
             <p>Cart is empty</p>
-            <small>Tap items on the left to add them</small>
+            <small>Tap products to add them to your cart</small>
           </div>
         }
 
@@ -131,15 +180,14 @@
 
             <div class="cart-row-total">
               <strong>{{ currency() }} {{ format(item.qty * item.unitPriceMinor - item.discountMinor) }}</strong>
-              <ion-button
-                fill="clear"
-                color="medium"
-                size="small"
+              <button
+                type="button"
                 class="cart-row-del-btn"
                 (click)="removeFromCart(idx)"
-                title="Remove item">
-                <ion-icon name="trash-outline" slot="icon-only"></ion-icon>
-              </ion-button>
+                title="Remove item"
+                aria-label="Remove item">
+                <ion-icon name="trash-outline"></ion-icon>
+              </button>
             </div>
           </div>
         }

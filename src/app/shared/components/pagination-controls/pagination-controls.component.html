@@ -1,0 +1,61 @@
+<div class="pagination-bar">
+  <!-- Left: Record summary info -->
+  <div class="pagination-info">
+    <span class="info-text">
+      @if (itemCount > 0) {
+        Page <strong>{{ page }}</strong> · Showing <strong>{{ itemCount }}</strong> records
+      } @else if (!isLoading) {
+        No records to show
+      }
+    </span>
+    @if (isLoading) {
+      <ion-spinner name="crescent" class="loading-spinner"></ion-spinner>
+    }
+  </div>
+
+  <!-- Center/Right: Page Size Selector (10 / 20 / 50) -->
+  <div class="pagination-size-wrap">
+    <span class="size-label">Per page:</span>
+    <div class="size-buttons">
+      @for (s of pageSizes; track s) {
+        <button
+          type="button"
+          class="size-btn"
+          [class.active]="pageSize === s"
+          [disabled]="isLoading"
+          (click)="onSizeSelect(s)">
+          {{ s }}
+        </button>
+      }
+    </div>
+  </div>
+
+  <!-- Navigation buttons: Prev / Page indicator / Next -->
+  <div class="pagination-nav">
+    <ion-button
+      fill="outline"
+      size="small"
+      class="nav-btn prev-btn"
+      [disabled]="!hasPrevPage || isLoading"
+      (click)="onPrev()"
+      title="Previous Page">
+      <ion-icon name="chevron-back-outline" slot="icon-only"></ion-icon>
+      <span class="btn-text">Prev</span>
+    </ion-button>
+
+    <div class="page-indicator">
+      <span class="current-page-num">{{ page }}</span>
+    </div>
+
+    <ion-button
+      fill="outline"
+      size="small"
+      class="nav-btn next-btn"
+      [disabled]="!hasNextPage || isLoading"
+      (click)="onNext()"
+      title="Next Page">
+      <span class="btn-text">Next</span>
+      <ion-icon name="chevron-forward-outline" slot="icon-only"></ion-icon>
+    </ion-button>
+  </div>
+</div>

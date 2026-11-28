@@ -37,11 +37,14 @@ import {
   pricetagOutline,
   layersOutline,
   searchOutline,
-  storefrontOutline
+  storefrontOutline,
+  chevronBackOutline
 } from 'ionicons/icons';
 import { ProductService } from '../../../../core/services/product.service';
 import { BusinessService } from '../../../../core/services/business.service';
 import { Brand } from '../../../../core/models/product.model';
+import { PaginationControlsComponent } from '../../../../shared/components/pagination-controls/pagination-controls.component';
+import { CursorPager, PageSize } from '../../../../core/models/pagination.model';
 
 @Component({
   selector: 'app-brand-list',
@@ -51,12 +54,12 @@ import { Brand } from '../../../../core/models/product.model';
   imports: [
     CommonModule,
     FormsModule,
+    PaginationControlsComponent,
     IonHeader,
     IonToolbar,
     IonContent,
     IonButton,
     IonButtons,
-    IonBackButton,
     IonIcon,
     IonSearchbar,
     IonSegment,
@@ -81,6 +84,9 @@ export class BrandListPage implements OnInit {
   searchTerm = signal('');
   filter = signal<'all' | 'with_products' | 'no_products'>('all');
 
+  readonly pager = new CursorPager();
+  readonly pagedBrands = signal<Brand[]>([]);
+
   // Modal State
   isModalOpen = signal(false);
   modalMode = signal<'create' | 'edit'>('create');
@@ -92,7 +98,7 @@ export class BrandListPage implements OnInit {
   formDescription = '';
   formTouched = false;
 
-  readonly brands = computed(() => this.productService.brands().filter((b) => !b.isDeleted));
+  readonly brands = computed(() => this.pagedBrands());
   readonly isLoading = computed(() => this.productService.isLoading());
 
   readonly totalBrandsCount = computed(() => this.brands().length);
@@ -104,28 +110,6 @@ export class BrandListPage implements OnInit {
   readonly totalBrandedProducts = computed(() =>
     this.productService.products().filter((p) => !p.isDeleted && !!p.brandId).length
   );
-
-  readonly filteredBrands = computed(() => {
-    let list = this.brands();
-    const query = this.searchTerm().trim().toLowerCase();
-
-    if (query) {
-      list = list.filter(
-        (b) =>
-          b.name.toLowerCase().includes(query) ||
-          (b.description && b.description.toLowerCase().includes(query))
-      );
-    }
-
-    const currentFilter = this.filter();
-    if (currentFilter === 'with_products') {
-      list = list.filter((b) => this.getProductCount(b.id) > 0);
-    } else if (currentFilter === 'no_products') {
-      list = list.filter((b) => this.getProductCount(b.id) === 0);
-    }
-
-    return list;
-  });
 
   constructor() {
     addIcons({
@@ -140,28 +124,50 @@ export class BrandListPage implements OnInit {
       pricetagOutline,
       layersOutline,
       searchOutline,
-      storefrontOutline
+      storefrontOutline,
+      chevronBackOutline
     });
   }
 
   async ngOnInit(): Promise<void> {
+    await this.load();
+  }
+
+  private async load(): Promise<void> {
     const business = await this.businessService.getOrLoadCurrentBusiness();
     if (business) {
-      await Promise.all([
-        this.productService.loadBrands(business.id),
-        this.productService.loadProducts(business.id)
-      ]);
+      const res = await this.productService.loadBrandsPaginated(business.id, {
+        pageSize: this.pager.pageSize,
+        cursor: this.pager.currentCursor,
+        searchTerm: this.searchTerm(),
+        filter: this.filter()
+      });
+      this.pagedBrands.set(res.items);
+      this.pager.recordPage(res.nextCursor, res.hasNextPage);
+    }
+  }
+
+  async onPageChange(newPage: number): Promise<void> {
+    if (newPage > this.pager.currentPage) {
+      if (this.pager.nextPage()) {
+        await this.load();
+      }
+    } else if (newPage < this.pager.currentPage) {
+      if (this.pager.prevPage()) {
+        await this.load();
+      }
+    }
+  }
+
+  async onPageSizeChange(newSize: PageSize): Promise<void> {
+    if (this.pager.setPageSize(newSize)) {
+      await this.load();
     }
   }
 
   async handleRefresh(event: CustomEvent): Promise<void> {
-    const business = await this.businessService.getOrLoadCurrentBusiness();
-    if (business) {
-      await Promise.all([
-        this.productService.loadBrands(business.id),
-        this.productService.loadProducts(business.id)
-      ]);
-    }
+    this.pager.reset();
+    await this.load();
     (event.target as HTMLIonRefresherElement).complete();
   }
 
@@ -171,12 +177,16 @@ export class BrandListPage implements OnInit {
       .filter((p) => !p.isDeleted && p.brandId === brandId).length;
   }
 
-  onSearch(event: any): void {
+  async onSearch(event: any): Promise<void> {
     this.searchTerm.set(event.detail.value ?? '');
+    this.pager.reset();
+    await this.load();
   }
 
-  onFilter(event: any): void {
+  async onFilter(event: any): Promise<void> {
     this.filter.set(event.detail.value);
+    this.pager.reset();
+    await this.load();
   }
 
   openCreateModal(): void {
@@ -299,6 +309,6 @@ export class BrandListPage implements OnInit {
   }
 
   goProducts(): void {
-    this.router.navigate(['/products']);
+    this.router.navigate(['/products'], { replaceUrl: true });
   }
 }

@@ -1,7 +1,9 @@
 <ion-header class="ion-no-border modern-header">
   <ion-toolbar class="header-toolbar">
     <ion-buttons slot="start">
-      <ion-back-button defaultHref="/products" class="back-nav-btn"></ion-back-button>
+      <ion-button fill="clear" (click)="goProducts()" class="back-nav-btn" title="Back to Products">
+        <ion-icon name="chevron-back-outline" slot="icon-only"></ion-icon>
+      </ion-button>
     </ion-buttons>
     <div class="header-title-wrap">
       <h1 class="header-main-title">Product Categories</h1>
@@ -105,14 +107,14 @@
     }
 
     <!-- ── Empty State ────────────────────────────────────────── -->
-    @if (!isLoading() && filteredCategories().length === 0) {
+    @if (!isLoading() && pagedCategories().length === 0) {
       <div class="empty-state-card">
         <div class="empty-icon-wrap">
           <ion-icon name="folder-open-outline"></ion-icon>
         </div>
-        <h3>{{ categories().length === 0 ? 'No Categories Configured' : 'No Matching Categories' }}</h3>
-        <p>{{ categories().length === 0 ? 'Start grouping your inventory by creating your first product category.' : 'No category matched your search or filter criteria. Try adjusting the query.' }}</p>
-        @if (categories().length === 0) {
+        <h3>{{ pagedCategories().length === 0 ? 'No Categories Configured' : 'No Matching Categories' }}</h3>
+        <p>{{ pagedCategories().length === 0 ? 'Start grouping your inventory by creating your first product category.' : 'No category matched your search or filter criteria. Try adjusting the query.' }}</p>
+        @if (pagedCategories().length === 0) {
           <ion-button color="primary" class="empty-action-btn" (click)="openCreateModal()">
             <ion-icon name="add-outline" slot="start"></ion-icon>
             Create First Category
@@ -122,9 +124,9 @@
     }
 
     <!-- ── Categories Grid ────────────────────────────────────── -->
-    @if (!isLoading() && filteredCategories().length > 0) {
+    @if (!isLoading() && categories().length > 0) {
       <div class="category-grid">
-        @for (cat of filteredCategories(); track cat.id) {
+        @for (cat of categories(); track cat.id) {
           <div class="category-card">
             <div class="card-top-row">
               <div class="cat-icon-wrap">
@@ -179,6 +181,18 @@
           </div>
         }
       </div>
+
+      <!-- Server-side Pagination Bar -->
+      <app-pagination-controls
+        [page]="pager.currentPage"
+        [pageSize]="pager.pageSize"
+        [itemCount]="categories().length"
+        [hasNextPage]="pager.hasNextPage"
+        [hasPrevPage]="pager.canGoPrev()"
+        [isLoading]="isLoading()"
+        (pageChange)="onPageChange($event)"
+        (pageSizeChange)="onPageSizeChange($event)">
+      </app-pagination-controls>
     }
   </div>
 

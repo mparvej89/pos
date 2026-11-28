@@ -1,0 +1,94 @@
+<ion-header [translucent]="true">
+  <ion-toolbar color="primary">
+    <ion-title>Email Verification</ion-title>
+    <ion-buttons slot="end">
+      <ion-button (click)="signOut()" title="Sign Out">
+        <ion-icon name="log-out-outline" slot="icon-only"></ion-icon>
+      </ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content [fullscreen]="true" class="ion-padding auth-content">
+  <div class="auth-wrapper">
+    <ion-card class="auth-card verify-card">
+      <ion-card-header class="ion-text-center">
+        <div class="icon-circle">
+          <ion-icon name="mail-unread-outline" color="primary"></ion-icon>
+        </div>
+        <ion-card-title class="card-title">Verify Your Email</ion-card-title>
+        <ion-card-subtitle class="card-subtitle">
+          Universal Business Management POS
+        </ion-card-subtitle>
+      </ion-card-header>
+
+      <ion-card-content class="ion-text-center">
+        <p class="instruction-text">
+          We have sent an activation link to:
+        </p>
+
+        <div class="email-highlight-box">
+          <span class="user-email">{{ userEmail() }}</span>
+        </div>
+
+        <p class="description-text">
+          Please open your inbox and click the verification link. Once verified, return here to unlock your POS dashboard, sales, and inventory operations.
+        </p>
+
+        <!-- Primary Action: Check Verification Status -->
+        <ion-button
+          expand="block"
+          color="primary"
+          (click)="checkStatus()"
+          [disabled]="isChecking()"
+          class="action-btn check-btn ion-margin-top"
+        >
+          <ng-container *ngIf="!isChecking(); else checkingSpinner">
+            <ion-icon name="refresh-outline" slot="start"></ion-icon>
+            I've Verified My Email
+          </ng-container>
+          <ng-template #checkingSpinner>
+            <ion-spinner name="crescent" class="btn-spinner"></ion-spinner>
+            <span style="margin-left: 8px;">Checking Status...</span>
+          </ng-template>
+        </ion-button>
+
+        <!-- Secondary Action: Resend Verification Email -->
+        <ion-button
+          expand="block"
+          fill="outline"
+          color="secondary"
+          (click)="resendVerification()"
+          [disabled]="isResending() || cooldownSeconds() > 0"
+          class="action-btn resend-btn ion-margin-top"
+        >
+          <ng-container *ngIf="!isResending(); else resendingSpinner">
+            <ion-icon name="send-outline" slot="start"></ion-icon>
+            {{ cooldownSeconds() > 0 ? 'Resend in ' + cooldownSeconds() + 's' : 'Resend Verification Email' }}
+          </ng-container>
+          <ng-template #resendingSpinner>
+            <ion-spinner name="crescent" class="btn-spinner"></ion-spinner>
+            <span style="margin-left: 8px;">Sending...</span>
+          </ng-template>
+        </ion-button>
+
+        <div class="divider ion-margin-vertical">
+          <ion-text color="medium">
+            <small>Wrong email address?</small>
+          </ion-text>
+        </div>
+
+        <!-- Back to login / sign out -->
+        <ion-button
+          fill="clear"
+          size="small"
+          color="medium"
+          (click)="signOut()"
+          class="signout-btn"
+        >
+          Sign Out & Use Another Email
+        </ion-button>
+      </ion-card-content>
+    </ion-card>
+  </div>
+</ion-content>

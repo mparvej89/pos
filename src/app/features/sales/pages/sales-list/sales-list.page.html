@@ -1,82 +1,205 @@
-<ion-header [translucent]="true">
-  <ion-toolbar color="primary">
+<ion-header class="ion-no-border modern-header">
+  <ion-toolbar class="header-toolbar">
     <ion-buttons slot="start">
-      <ion-back-button defaultHref="/dashboard"></ion-back-button>
+      <ion-button fill="clear" (click)="goDashboard()" class="back-nav-btn" title="Back to Dashboard">
+        <ion-icon name="chevron-back-outline" slot="icon-only"></ion-icon>
+      </ion-button>
     </ion-buttons>
-    <ion-title>Sales Invoices</ion-title>
-    <ion-buttons slot="end">
-      <ion-button routerLink="/pos" title="Open POS">
-        <ion-icon name="cart-outline" slot="icon-only"></ion-icon>
+    <div class="header-title-wrap">
+      <h1 class="header-main-title">Sales Invoices &amp; Receipts</h1>
+      <span class="header-sub-title">Review customer transactions, payment receipts, dues, and offline orders</span>
+    </div>
+    <ion-buttons slot="end" class="header-actions">
+      <ion-button fill="outline" color="medium" (click)="goCustomers()" class="header-btn-secondary" title="Customer Accounts">
+        <ion-icon name="people-outline" slot="start"></ion-icon>
+        <span class="btn-text">Customers</span>
+      </ion-button>
+      <ion-button fill="solid" color="primary" (click)="openPos()" class="header-btn-primary" title="Point of Sale">
+        <ion-icon name="cart-outline" slot="start"></ion-icon>
+        <span class="btn-text">POS Terminal</span>
       </ion-button>
     </ion-buttons>
   </ion-toolbar>
 
-  <ion-toolbar>
+  <ion-toolbar class="search-toolbar">
     <ion-searchbar
-      placeholder="Search invoice number or customer…"
-      [debounce]="250"
-      (ionInput)="searchTerm.set(($event.detail.value ?? '').trim())">
+      placeholder="Search invoice number, customer name, or phone…"
+      [debounce]="200"
+      (ionInput)="onSearch($event)"
+      animated="false"
+      class="custom-searchbar">
     </ion-searchbar>
   </ion-toolbar>
 
-  <ion-toolbar>
-    <ion-segment [value]="filter()" (ionChange)="onFilterChange($event)" [scrollable]="true">
-      <ion-segment-button value="ALL"><ion-label>All</ion-label></ion-segment-button>
-      <ion-segment-button value="PAID"><ion-label>Paid</ion-label></ion-segment-button>
-      <ion-segment-button value="DUE"><ion-label>Has Dues</ion-label></ion-segment-button>
-      <ion-segment-button value="VOIDED"><ion-label>Voided</ion-label></ion-segment-button>
+  <ion-toolbar class="filter-toolbar">
+    <ion-segment [value]="filter()" (ionChange)="onFilterChange($event)" [scrollable]="true" class="custom-segment">
+      <ion-segment-button value="ALL">
+        <ion-label>All ({{ totalSalesCount() }})</ion-label>
+      </ion-segment-button>
+      <ion-segment-button value="PAID">
+        <ion-label>
+          Paid
+          @if (paidSalesCount() > 0) {
+            <ion-badge color="success" class="segment-badge">{{ paidSalesCount() }}</ion-badge>
+          }
+        </ion-label>
+      </ion-segment-button>
+      <ion-segment-button value="DUE">
+        <ion-label>
+          With Dues
+          @if (dueSalesCount() > 0) {
+            <ion-badge color="danger" class="segment-badge">{{ dueSalesCount() }}</ion-badge>
+          }
+        </ion-label>
+      </ion-segment-button>
+      <ion-segment-button value="VOIDED">
+        <ion-label>
+          Voided
+          @if (voidedSalesCount() > 0) {
+            <ion-badge color="medium" class="segment-badge">{{ voidedSalesCount() }}</ion-badge>
+          }
+        </ion-label>
+      </ion-segment-button>
     </ion-segment>
   </ion-toolbar>
 </ion-header>
 
-<ion-content [fullscreen]="true">
+<ion-content [fullscreen]="true" class="modern-page-content">
   <ion-refresher slot="fixed" (ionRefresh)="handleRefresh($event)">
     <ion-refresher-content></ion-refresher-content>
   </ion-refresher>
 
-  <div class="page-container">
+  <div class="list-container">
+
+    <!-- ── KPI Metric Highlights ──────────────────────────────── -->
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-icon-wrap primary">
+          <ion-icon name="trending-up-outline"></ion-icon>
+        </div>
+        <div class="kpi-content">
+          <span class="kpi-label">Sales Revenue</span>
+          <span class="kpi-val">{{ currency() }} {{ format(totalSalesAmount()) }}</span>
+          <span class="kpi-sub">Total invoice volume</span>
+        </div>
+      </div>
+
+      <div class="kpi-card">
+        <div class="kpi-icon-wrap danger">
+          <ion-icon name="wallet-outline"></ion-icon>
+        </div>
+        <div class="kpi-content">
+          <span class="kpi-label">Outstanding Dues</span>
+          <span class="kpi-val danger">{{ currency() }} {{ format(totalDueAmount()) }}</span>
+          <span class="kpi-sub">Uncollected credit balances</span>
+        </div>
+      </div>
+
+      <div class="kpi-card">
+        <div class="kpi-icon-wrap success">
+          <ion-icon name="receipt-outline"></ion-icon>
+        </div>
+        <div class="kpi-content">
+          <span class="kpi-label">Invoices</span>
+          <span class="kpi-val success">{{ totalSalesCount() }} Orders</span>
+          <span class="kpi-sub">Completed transactions</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Loading State ──────────────────────────────────────── -->
     @if (isLoading()) {
-      <p class="state-msg">Loading invoices…</p>
-    } @else if (filteredSales().length === 0) {
+      <div class="loading-container">
+        <ion-spinner name="crescent" color="primary"></ion-spinner>
+        <p class="loading-text">Loading sales invoices…</p>
+      </div>
+    } @else if (pagedSales().length === 0) {
+      <!-- ── Empty State ────────────────────────────────────────── -->
       <div class="empty-state">
-        <ion-icon name="receipt-outline"></ion-icon>
-        <h3>No sales recorded</h3>
-        <p>Complete orders in the POS terminal to generate invoices.</p>
-        <ion-button (click)="openPos()">
-          <ion-icon name="cart-outline" slot="start"></ion-icon>
-          Open POS Terminal
-        </ion-button>
+        <div class="empty-icon-wrap">
+          <ion-icon name="receipt-outline"></ion-icon>
+        </div>
+        <h3>{{ pager.currentPage === 1 && !searchTerm() ? 'No Sales Recorded' : 'No Matching Invoices' }}</h3>
+        <p>{{ pager.currentPage === 1 && !searchTerm() ? 'Complete orders in the POS terminal to generate sales invoices, customer receipts, and financial ledger entries.' : 'Try adjusting your search query or filter selection.' }}</p>
+        @if (pager.currentPage === 1 && !searchTerm()) {
+          <ion-button color="primary" (click)="openPos()" class="empty-cta-btn">
+            <ion-icon name="cart-outline" slot="start"></ion-icon>
+            Open POS Terminal
+          </ion-button>
+        }
       </div>
     } @else {
-      <ion-list lines="full" class="rounded-list">
-        @for (sale of filteredSales(); track sale.id) {
-          <ion-item button detail="true" (click)="openSale(sale)">
-            <ion-label>
-              <h2 class="inv-number">{{ sale.invoiceNumber }}</h2>
-              <p class="customer-line">{{ sale.customerName }}</p>
-              <p class="meta">{{ sale.saleDate }} · {{ sale.lines.length }} item(s)</p>
-            </ion-label>
+      <!-- ── Modern Invoice Cards List ─────────────────────────── -->
+      <div class="invoice-cards-list">
+        @for (sale of pagedSales(); track sale.id) {
+          <div class="invoice-card" [class.voided-card]="sale.status === 'VOIDED'" (click)="openSale(sale)">
+            <div class="invoice-card-left">
+              <div class="invoice-avatar"
+                [class.paid]="sale.status !== 'VOIDED' && sale.dueAmountMinor === 0"
+                [class.has-due]="sale.status !== 'VOIDED' && sale.dueAmountMinor > 0"
+                [class.voided]="sale.status === 'VOIDED'">
+                <ion-icon [name]="sale.status === 'VOIDED' ? 'close-circle-outline' : 'receipt-outline'"></ion-icon>
+              </div>
 
-            <div slot="end" class="end-col">
-              <strong class="total-text">{{ currency() }} {{ format(sale.totalMinor) }}</strong>
+              <div class="invoice-info">
+                <div class="invoice-title-row">
+                  <span class="invoice-number">{{ sale.invoiceNumber }}</span>
+                  <span class="customer-badge">{{ sale.customerName }}</span>
+                  @if (sale.syncStatus === 'PENDING') {
+                    <span class="sync-badge">
+                      <ion-icon name="cloud-upload-outline"></ion-icon> Offline
+                    </span>
+                  }
+                </div>
 
-              @if (sale.status === 'VOIDED') {
-                <ion-badge color="danger">VOIDED</ion-badge>
-              } @else if (sale.dueAmountMinor > 0) {
-                <ion-badge color="warning">Due {{ currency() }} {{ format(sale.dueAmountMinor) }}</ion-badge>
-              } @else {
-                <ion-badge color="success">PAID</ion-badge>
-              }
+                <div class="invoice-meta-row">
+                  <span class="meta-pill date">
+                    <ion-icon name="time-outline"></ion-icon>
+                    <span>{{ sale.saleDate }}</span>
+                  </span>
+                  <span class="meta-pill items">
+                    <span>{{ sale.lines.length }} item{{ sale.lines.length === 1 ? '' : 's' }}</span>
+                  </span>
+                  @if (sale.notes) {
+                    <span class="meta-pill notes">{{ sale.notes }}</span>
+                  }
+                </div>
+              </div>
             </div>
-          </ion-item>
-        }
-      </ion-list>
-    }
-  </div>
 
-  <ion-fab slot="fixed" vertical="bottom" horizontal="end">
-    <ion-fab-button (click)="openPos()">
-      <ion-icon name="add-outline"></ion-icon>
-    </ion-fab-button>
-  </ion-fab>
+            <div class="invoice-card-right">
+              <div class="amount-wrap">
+                <span class="amount-val">{{ currency() }} {{ format(sale.totalMinor) }}</span>
+                <div class="status-wrap">
+                  @if (sale.status === 'VOIDED') {
+                    <span class="status-pill voided">VOIDED</span>
+                  } @else if (sale.syncStatus === 'PENDING') {
+                    <span class="status-pill pending">QUEUED</span>
+                  } @else if (sale.dueAmountMinor > 0) {
+                    <span class="status-pill due">DUE {{ currency() }} {{ format(sale.dueAmountMinor) }}</span>
+                  } @else {
+                    <span class="status-pill paid">PAID</span>
+                  }
+                </div>
+              </div>
+              <ion-icon name="chevron-forward-outline" class="arrow-icon"></ion-icon>
+            </div>
+          </div>
+        }
+      </div>
+
+      <!-- Server-side Pagination Bar -->
+      <app-pagination-controls
+        [page]="pager.currentPage"
+        [pageSize]="pager.pageSize"
+        [itemCount]="pagedSales().length"
+        [hasNextPage]="pager.hasNextPage"
+        [hasPrevPage]="pager.canGoPrev()"
+        [isLoading]="isLoading()"
+        (pageChange)="onPageChange($event)"
+        (pageSizeChange)="onPageSizeChange($event)">
+      </app-pagination-controls>
+    }
+
+  </div>
 </ion-content>

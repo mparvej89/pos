@@ -7,10 +7,16 @@ import {
   where,
   getDocs,
   setDoc,
-  updateDoc
+  updateDoc,
+  limit,
+  orderBy,
+  startAfter,
+  QueryDocumentSnapshot,
+  QueryConstraint
 } from 'firebase/firestore';
 import { getAppFirestore } from '../firebase/firestore';
 import { Customer } from '../models/customer.model';
+import { PageSize, PaginatedResult } from '../models/pagination.model';
 
 export interface CustomerInput {
   name: string;
@@ -61,11 +67,102 @@ export class CustomerService {
         return a.name.localeCompare(b.name);
       });
 
+      try {
+        localStorage.setItem(`ubm_cached_customers_${businessId}`, JSON.stringify(list));
+      } catch {}
+
       this.customersSignal.set(list);
       return list;
     } catch (err) {
-      console.error('Failed to load customers:', err);
-      return [];
+      console.warn('Network issue loading customers, checking local storage cache:', err);
+      const cached = localStorage.getItem(`ubm_cached_customers_${businessId}`);
+      if (cached) {
+        try {
+          const list = JSON.parse(cached);
+          this.customersSignal.set(list);
+          return list;
+        } catch {}
+      }
+      const walkIn = this.getWalkInCustomer();
+      const defaultList = walkIn ? [walkIn] : [];
+      this.customersSignal.set(defaultList);
+      return defaultList;
+    } finally {
+      this.loadingSignal.set(false);
+    }
+  }
+
+  /**
+   * Server-side paginated customer query with Firestore limit & cursor navigation.
+   * Default pageSize is 10.
+   */
+  async loadCustomersPaginated(
+    businessId: string,
+    params: {
+      pageSize: PageSize;
+      cursor?: QueryDocumentSnapshot | null;
+      searchTerm?: string;
+      filter?: 'all' | 'due' | 'clear';
+    }
+  ): Promise<PaginatedResult<Customer>> {
+    this.loadingSignal.set(true);
+    try {
+      const constraints: QueryConstraint[] = [];
+
+      const term = params.searchTerm?.trim();
+      if (term) {
+        constraints.push(
+          where('name', '>=', term),
+          where('name', '<=', term + '\uf8ff'),
+          orderBy('name', 'asc')
+        );
+      } else {
+        constraints.push(orderBy('name', 'asc'));
+      }
+
+      constraints.push(limit(params.pageSize + 5));
+
+      if (params.cursor) {
+        constraints.push(startAfter(params.cursor));
+      }
+
+      const q = query(
+        collection(this.db, `businesses/${businessId}/customers`),
+        ...constraints
+      );
+      const snapshot = await getDocs(q);
+      const rawDocs = snapshot.docs;
+      let filtered = rawDocs
+        .map((d) => ({ id: d.id, ...d.data() } as Customer))
+        .filter((c) => !c.isDeleted);
+
+      if (params.filter === 'due') {
+        filtered = filtered.filter((c) => (c.receivableBalanceMinor || 0) > 0);
+      } else if (params.filter === 'clear') {
+        filtered = filtered.filter((c) => (c.receivableBalanceMinor || 0) === 0);
+      }
+
+      const hasNextPage = filtered.length > params.pageSize;
+      const items = hasNextPage ? filtered.slice(0, params.pageSize) : filtered;
+      const nextCursor = rawDocs.length > 0 ? rawDocs[Math.min(rawDocs.length - 1, params.pageSize - 1)] : null;
+
+      return {
+        items,
+        page: 1,
+        pageSize: params.pageSize,
+        hasNextPage,
+        hasPrevPage: !!params.cursor,
+        nextCursor
+      };
+    } catch (err) {
+      console.error('Failed to load paginated customers:', err);
+      return {
+        items: [],
+        page: 1,
+        pageSize: params.pageSize,
+        hasNextPage: false,
+        hasPrevPage: false
+      };
     } finally {
       this.loadingSignal.set(false);
     }
