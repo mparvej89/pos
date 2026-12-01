@@ -161,33 +161,71 @@
 
         @for (item of cart(); track item.lineId; let idx = $index) {
           <div class="cart-row">
-            <div class="cart-row-info">
-              <div class="title">{{ item.product.name }}</div>
-              <div class="price-calc">
-                {{ currency() }} {{ format(item.unitPriceMinor) }} / {{ item.unitShortCode }}
+            <!-- Row 1: Item name + Line Total + Delete -->
+            <div class="cart-row-top">
+              <div class="title" [title]="item.product.name">{{ item.product.name }}</div>
+              <div class="cart-row-total">
+                <strong>{{ currency() }} {{ format(item.qty * item.unitPriceMinor - item.discountMinor) }}</strong>
+                <button
+                  type="button"
+                  class="cart-row-del-btn"
+                  (click)="removeFromCart(idx)"
+                  title="Remove item"
+                  aria-label="Remove item">
+                  <ion-icon name="trash-outline"></ion-icon>
+                </button>
               </div>
             </div>
 
-            <div class="cart-row-controls">
-              <ion-button fill="clear" color="medium" size="small" (click)="decrementQty(idx)">
-                <ion-icon name="remove-outline" slot="icon-only"></ion-icon>
-              </ion-button>
-              <span class="qty-badge">{{ item.qty }}</span>
-              <ion-button fill="clear" color="medium" size="small" (click)="incrementQty(idx)">
-                <ion-icon name="add-outline" slot="icon-only"></ion-icon>
-              </ion-button>
-            </div>
+            <!-- Row 2: Editable Selling Price + Quantity Stepper -->
+            <div class="cart-row-bottom">
+              <div class="price-calc">
+                <span class="price-currency">{{ currency() }}</span>
+                <input
+                  type="number"
+                  inputmode="decimal"
+                  class="price-input"
+                  min="0"
+                  step="any"
+                  [value]="item.priceInputStr"
+                  (input)="onPriceInput(idx, $event)"
+                  (blur)="onPriceBlur(idx, $event)"
+                  (focus)="selectInput($event)"
+                  (keydown.enter)="$any($event.target).blur()"
+                  aria-label="Selling price" />
+                <span class="price-unit">/ {{ item.unitShortCode }}</span>
+              </div>
 
-            <div class="cart-row-total">
-              <strong>{{ currency() }} {{ format(item.qty * item.unitPriceMinor - item.discountMinor) }}</strong>
-              <button
-                type="button"
-                class="cart-row-del-btn"
-                (click)="removeFromCart(idx)"
-                title="Remove item"
-                aria-label="Remove item">
-                <ion-icon name="trash-outline"></ion-icon>
-              </button>
+              <div class="cart-row-controls">
+                <button
+                  type="button"
+                  class="qty-step-btn"
+                  (click)="decrementQty(idx)"
+                  title="Decrease quantity"
+                  aria-label="Decrease quantity">
+                  <ion-icon name="remove-outline"></ion-icon>
+                </button>
+                <input
+                  type="number"
+                  inputmode="decimal"
+                  class="qty-input"
+                  min="0.0001"
+                  step="any"
+                  [value]="item.qty"
+                  (input)="onQtyInput(idx, $event)"
+                  (blur)="onQtyBlur(idx, $event)"
+                  (focus)="selectInput($event)"
+                  (keydown.enter)="$any($event.target).blur()"
+                  aria-label="Quantity" />
+                <button
+                  type="button"
+                  class="qty-step-btn"
+                  (click)="incrementQty(idx)"
+                  title="Increase quantity"
+                  aria-label="Increase quantity">
+                  <ion-icon name="add-outline"></ion-icon>
+                </button>
+              </div>
             </div>
           </div>
         }
@@ -214,7 +252,7 @@
 
         @if (totals().taxMinor > 0) {
           <div class="summary-line">
-            <span>Tax</span>
+            <span>GST ({{ gstRatePercent() }}%)</span>
             <span>+ {{ currency() }} {{ format(totals().taxMinor) }}</span>
           </div>
         }

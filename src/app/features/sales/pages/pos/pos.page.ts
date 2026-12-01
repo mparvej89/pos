@@ -77,6 +77,7 @@ interface PosCartItem {
   baseUnitShortCode: string;
   qty: number;
   unitPriceMinor: number;
+  priceInputStr: string;
   discountMinor: number;
 }
 
@@ -128,7 +129,9 @@ export class PosPage implements OnInit {
 
   cart = signal<PosCartItem[]>([]);
   mobileTab = signal<'catalog' | 'cart'>('catalog');
-  readonly cartItemCount = computed(() => this.cart().reduce((sum, item) => sum + item.qty, 0));
+  readonly cartItemCount = computed(() =>
+    Math.round(this.cart().reduce((sum, item) => sum + item.qty, 0) * 10000) / 10000
+  );
   selectedCustomerId = signal<string>('');
   invoiceDiscountStr = signal('');
   isCheckoutOpen = false;
@@ -156,6 +159,10 @@ export class PosPage implements OnInit {
   paymentNotes = '';
 
   readonly currency = computed(() => this.businessService.currentBusiness()?.currencySymbol ?? '৳');
+  readonly gstRatePercent = computed(() => {
+    const scaled = this.businessService.currentBusiness()?.taxRatePercentScaled ?? 0;
+    return Math.round((scaled / 10000) * 100) / 100;
+  });
   readonly categories = computed(() => this.productService.categories().filter((c) => !c.isDeleted && c.isActive));
   readonly customers = computed(() => this.customerService.customers().filter((c) => !c.isDeleted && c.isActive));
 
@@ -308,6 +315,7 @@ export class PosPage implements OnInit {
         baseUnitShortCode: product.baseUnitName || 'pcs',
         qty: 1,
         unitPriceMinor: product.retailPriceMinor,
+        priceInputStr: MathEngine.minorToDecimalString(product.retailPriceMinor),
         discountMinor: 0
       };
       this.cart.update((c) => [...c, newItem]);
@@ -316,7 +324,8 @@ export class PosPage implements OnInit {
 
   incrementQty(index: number): void {
     const item = this.cart()[index];
-    const newQty = item.qty + 1;
+    if (!item) return;
+    const newQty = Math.round((item.qty + 1) * 10000) / 10000;
     const requiredBaseScaled = MathEngine.convertToBaseQuantityScaled(
       MathEngine.decimalToQuantityScaled(newQty),
       item.conversionNumerator,
@@ -331,11 +340,118 @@ export class PosPage implements OnInit {
 
   decrementQty(index: number): void {
     const item = this.cart()[index];
+    if (!item) return;
     if (item.qty <= 1) {
       this.removeFromCart(index);
       return;
     }
-    this.cart.update((c) => c.map((it, idx) => (idx === index ? { ...it, qty: it.qty - 1 } : it)));
+    const newQty = Math.round((item.qty - 1) * 10000) / 10000;
+    this.cart.update((c) => c.map((it, idx) => (idx === index ? { ...it, qty: newQty } : it)));
+  }
+
+  selectInput(event: FocusEvent): void {
+    const input = event.target as HTMLInputElement | null;
+    if (input) {
+      input.select();
+    }
+  }
+
+  onPriceInput(index: number, event: Event): void {
+    const input = event.target as HTMLInputElement | null;
+    const item = this.cart()[index];
+    if (!input || !item) return;
+
+    const raw = input.value;
+    const trimmed = raw.trim();
+    if (trimmed === '') {
+      // Allow clearing while typing; validated on blur
+      this.cart.update((c) => c.map((it, idx) => (idx === index ? { ...it, priceInputStr: '' } : it)));
+      return;
+    }
+
+    const parsed = parseFloat(trimmed);
+    if (isNaN(parsed) || parsed < 0) {
+      return;
+    }
+
+    const newUnitPriceMinor = MathEngine.decimalToMinor(parsed);
+    this.cart.update((c) =>
+      c.map((it, idx) =>
+        idx === index
+          ? { ...it, unitPriceMinor: newUnitPriceMinor, priceInputStr: raw }
+          : it
+      )
+    );
+  }
+
+  onPriceBlur(index: number, event: FocusEvent): void {
+    const input = event.target as HTMLInputElement | null;
+    const item = this.cart()[index];
+    if (!input || !item) return;
+
+    const parsed = parseFloat(input.value.trim());
+    const finalMinor = isNaN(parsed) || parsed < 0 ? item.unitPriceMinor : MathEngine.decimalToMinor(parsed);
+    const formatted = MathEngine.minorToDecimalString(finalMinor);
+    input.value = formatted;
+    this.cart.update((c) =>
+      c.map((it, idx) =>
+        idx === index
+          ? { ...it, unitPriceMinor: finalMinor, priceInputStr: formatted }
+          : it
+      )
+    );
+  }
+
+  onQtyInput(index: number, event: Event): void {
+    const input = event.target as HTMLInputElement | null;
+    const item = this.cart()[index];
+    if (!input || !item) return;
+
+    const raw = input.value.trim();
+    if (raw === '') {
+      // Allow user to clear input while typing; validated on blur
+      return;
+    }
+
+    const parsed = parseFloat(raw);
+    if (isNaN(parsed) || parsed <= 0) {
+      return;
+    }
+
+    const normalizedQty = Math.round(parsed * 10000) / 10000;
+    const requiredBaseScaled = MathEngine.convertToBaseQuantityScaled(
+      MathEngine.decimalToQuantityScaled(normalizedQty),
+      item.conversionNumerator,
+      item.conversionDenominator
+    );
+
+    if (requiredBaseScaled > item.product.currentStockScaled) {
+      const maxBaseScaled = item.product.currentStockScaled;
+      const maxUnitQty = Math.floor(
+        (maxBaseScaled * item.conversionDenominator) / item.conversionNumerator
+      ) / 10000;
+      const clampedQty = Math.max(0.0001, Math.round(maxUnitQty * 10000) / 10000);
+      input.value = String(clampedQty);
+      this.cart.update((c) => c.map((it, idx) => (idx === index ? { ...it, qty: clampedQty } : it)));
+      this.toast(`Cannot exceed available stock (${MathEngine.scaledToQuantityString(item.product.currentStockScaled)}).`, 'warning');
+      return;
+    }
+
+    this.cart.update((c) => c.map((it, idx) => (idx === index ? { ...it, qty: normalizedQty } : it)));
+  }
+
+  onQtyBlur(index: number, event: FocusEvent): void {
+    const input = event.target as HTMLInputElement | null;
+    const item = this.cart()[index];
+    if (!input || !item) return;
+
+    const parsed = parseFloat(input.value.trim());
+    if (isNaN(parsed) || parsed <= 0) {
+      // Restore last valid quantity
+      input.value = String(item.qty);
+    } else {
+      input.value = String(item.qty);
+    }
   }
 
   removeFromCart(index: number): void {

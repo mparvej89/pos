@@ -8,6 +8,13 @@ export const routes: Routes = [
     pathMatch: 'full'
   },
   {
+    path: 'invoice-pdf',
+    loadComponent: () =>
+      import('./features/sales/pages/public-invoice-pdf/public-invoice-pdf.page').then(
+        (m) => m.PublicInvoicePdfPage
+      )
+  },
+  {
     path: 'login',
     loadComponent: () => import('./features/auth/pages/login/login.page').then((m) => m.LoginPage),
     canActivate: [unauthGuard]

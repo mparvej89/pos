@@ -19,7 +19,7 @@ import {
   increment
 } from 'firebase/firestore';
 import { getAppFirestore } from '../firebase/firestore';
-import { Sale, SaleLine, SalePayment, SaleStatus } from '../models/sale.model';
+import { Sale, SaleLine, SalePayment, SaleStatus, PaymentMethod } from '../models/sale.model';
 import { Product, ProductBatch, StockLedgerEntry } from '../models/product.model';
 import { MathEngine } from '../utils/math-engine';
 import { computeSaleTotals } from '../utils/sales-calc';
@@ -53,6 +53,13 @@ export interface SaleCreateInput {
   warehouseId: string;
   clientSaleId?: string;
   terminalId?: string;
+}
+
+export interface CollectSalePaymentInput {
+  amountMinor: number;
+  method: PaymentMethod;
+  transactionRef?: string;
+  notes?: string;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -729,6 +736,85 @@ export class SalesService {
     });
 
     return sale;
+  }
+
+  /**
+   * Collects a full or partial due payment against an existing confirmed invoice.
+   * Atomically appends the payment record, reduces invoice dueAmountMinor,
+   * and decrements the customer's receivableBalanceMinor.
+   */
+  async collectDuePayment(
+    businessId: string,
+    saleId: string,
+    input: CollectSalePaymentInput
+  ): Promise<Sale> {
+    const amountMinor = Math.round(input.amountMinor);
+    if (amountMinor <= 0) {
+      throw new Error('Payment amount must be greater than zero.');
+    }
+
+    const now = new Date().toISOString();
+
+    const result = await runTransaction(this.db, async (tx) => {
+      const saleRef = doc(this.db, this.salesPath(businessId), saleId);
+      const snap = await tx.get(saleRef);
+      if (!snap.exists()) {
+        throw new Error('Invoice not found.');
+      }
+      const sale = snap.data() as Sale;
+
+      if (sale.status !== 'CONFIRMED') {
+        throw new Error('Only confirmed invoices can accept due payments.');
+      }
+      if (sale.dueAmountMinor <= 0) {
+        throw new Error('This invoice is already fully paid.');
+      }
+      if (amountMinor > sale.dueAmountMinor) {
+        throw new Error(
+          `Payment cannot exceed remaining due (${MathEngine.minorToDecimalString(sale.dueAmountMinor)}).`
+        );
+      }
+
+      // Read customer to decrement receivable balance atomically
+      const customerRef = doc(this.db, `businesses/${businessId}/customers`, sale.customerId);
+      const cSnap = await tx.get(customerRef);
+      const currentCustomerReceivable = cSnap.exists()
+        ? (cSnap.data()['receivableBalanceMinor'] as number) || 0
+        : 0;
+
+      const newPayment: SalePayment = {
+        paymentId: `pay_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
+        method: input.method,
+        amountMinor,
+        transactionRef: input.transactionRef?.trim() || undefined,
+        notes: input.notes?.trim() || undefined,
+        paidAt: now
+      };
+
+      const updatedSale: Sale = {
+        ...sale,
+        id: saleId,
+        payments: [...(sale.payments || []), newPayment],
+        paidAmountMinor: sale.paidAmountMinor + amountMinor,
+        dueAmountMinor: Math.max(0, sale.dueAmountMinor - amountMinor),
+        updatedAt: now
+      };
+
+      tx.set(saleRef, updatedSale);
+
+      if (cSnap.exists()) {
+        tx.update(customerRef, {
+          receivableBalanceMinor: Math.max(0, currentCustomerReceivable - amountMinor),
+          updatedAt: now
+        });
+      }
+
+      return updatedSale;
+    });
+
+    this.customerService.applyReceivableDelta(result.customerId, -amountMinor);
+    this.upsertLocal(result);
+    return result;
   }
 
   /**
